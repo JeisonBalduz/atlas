@@ -84,8 +84,9 @@ class RegistrosEmpleadosController extends BaseController
         $busqueda = trim((string) ($query['q'] ?? ''));
         $limite = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 30;
         $incluirPendientes = in_array((string) ($query['incluir_pendientes'] ?? ''), ['1', 'true'], true);
+        $sinUsuario = in_array((string) ($query['sin_usuario'] ?? ''), ['1', 'true'], true);
 
-        $this->jsonOk($this->catalogos->buscarEmpleadosActivosParaSelect($busqueda, $limite, $incluirPendientes));
+        $this->jsonOk($this->catalogos->buscarEmpleadosActivosParaSelect($busqueda, $limite, $incluirPendientes, $sinUsuario));
     }
 
     public function datatable(): void
@@ -248,7 +249,7 @@ class RegistrosEmpleadosController extends BaseController
                         'estatus_id' => (int) $empleado->estatus_id,
                         'estatus_actual' => (int) $empleado->estatus_actual,
                         'activo' => (int) $empleado->estatus_actual === 1,
-                        'pendiente' => (int) $empleado->estatus_actual === 3,
+                        'pendiente' => (int) $empleado->estatus_actual === 2,
                         'discapacidad' => $discapacidad,
                         'telefonos' => $telefonosLista,
                         'nivel_academico' => (string) ($empleado->nivelAcademico?->nivel_academico ?? ''),
@@ -633,11 +634,18 @@ class RegistrosEmpleadosController extends BaseController
         }
 
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($rutaAbsoluta);
+        $mimesPermitidos = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+        if (!is_string($mime) || !in_array($mime, $mimesPermitidos, true)) {
+            $this->app->halt(415, 'Tipo de archivo no permitido.');
+            return;
+        }
+
         $disposicion = ($this->app->request()->query['descargar'] ?? '') === '1' ? 'attachment' : 'inline';
         $nombreSeguro = str_replace(["\r", "\n", '"'], '', (string) $documento->nombre_original) ?: basename($rutaAbsoluta);
 
         header('X-Content-Type-Options: nosniff');
-        header('Content-Type: ' . (is_string($mime) && $mime !== '' ? $mime : 'application/octet-stream'));
+        header('Cache-Control: private, no-store');
+        header('Content-Type: ' . $mime);
         header('Content-Disposition: ' . $disposicion . '; filename="' . $nombreSeguro . '"');
         if (($tamano = filesize($rutaAbsoluta)) !== false) {
             header('Content-Length: ' . (string) $tamano);

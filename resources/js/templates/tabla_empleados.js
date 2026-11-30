@@ -35,8 +35,11 @@ const renderDiscapacidad = (discapacidad, fila) => {
 };
 
 const renderEstatus = (fila) => {
-  if (Number(fila.estatus_actual) === 3) {
+  if (Number(fila.estatus_actual) === 2) {
     return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadge('Pendiente', 'yellow')}</div>`;
+  }
+  if (Number(fila.estatus_actual) === 3) {
+    return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadge('Sin contratar', 'neutro')}</div>`;
   }
 
   const colorEstatus = fila.activo ? 'marca' : 'red';
@@ -48,7 +51,7 @@ const renderEstatus = (fila) => {
 
 // Función original preservada: genera los botones individuales de acciones por fila sin eliminarlos.
 export const renderAcciones = (fila) => {
-  if (Number(fila.estatus_actual) === 3) {
+  if (Number(fila.estatus_actual) === 2) {
     return crearGrupoBotones([
       crearBotonAccion({
         etiqueta: 'Pendiente',
@@ -101,7 +104,7 @@ export const renderAcciones = (fila) => {
 
 // Recibe los datos de fila del empleado; genera el nuevo Dropdown con Familiares (con badge), Teléfonos, Editar y Eliminar/Activar.
 const renderAccionesDropdown = (fila) => {
-  if (Number(fila.estatus_actual) === 3) {
+  if (Number(fila.estatus_actual) === 2) {
     return crearDropdownAcciones({
       etiqueta: 'Pendiente',
       icono: 'clock',

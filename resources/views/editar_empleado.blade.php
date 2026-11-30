@@ -95,8 +95,10 @@
                 </div>
                 <span id="badge-estatus-nomina-header"
                     class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-                    @if (((int) ($empleado->estatus_actual ?? 1)) === 3)
+                    @if (((int) ($empleado->estatus_actual ?? 1)) === 2)
                         Pendiente de Documentos
+                    @elseif (((int) ($empleado->estatus_actual ?? 1)) === 3)
+                        Sin Contratar
                     @elseif (((int) ($empleado->estatus_actual ?? 1)) === 1)
                         Activo en Nómina
                     @else
@@ -336,7 +338,7 @@
                         'id' => 'estatus_actual',
                         'name' => 'estatus_actual',
                         'required' => true,
-                        'options' => ['1' => 'Activo (1)', '3' => 'Pendiente (3)', '0' => 'Inactivo (0)'],
+                        'options' => ['1' => 'Activo / Contratado (1)', '2' => 'Pendiente de documentos (2)', '3' => 'Registrado sin contratar (3)', '0' => 'Inactivo (0)'],
                         'selected' => (string) ($empleado->estatus_actual ?? '1'),
                     ])
                     @endcomponent

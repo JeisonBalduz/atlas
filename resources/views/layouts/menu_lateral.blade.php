@@ -278,7 +278,7 @@
                             técnica</a>
                         <a href="#" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Cargar
                             archivos</a>
-                        <a href="#"
+                        <a href="/archivos"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Archivos</a>
                     </div>
                 </div>

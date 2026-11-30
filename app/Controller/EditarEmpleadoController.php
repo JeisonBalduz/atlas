@@ -374,7 +374,7 @@ final class EditarEmpleadoController extends BaseController
 
                 $activadoAutomaticamente = false;
                 if (
-                    (int) $empleado->estatus_actual === 3
+                    (int) $empleado->estatus_actual === 2
                     && $this->catalogos->recaudosObligatoriosCompletosEmpleado(
                         $estadoCivilId,
                         $nivelAcademicoId,

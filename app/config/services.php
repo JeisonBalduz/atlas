@@ -13,6 +13,7 @@
 
 use App\Services\BeneficiosService;
 use App\Services\CatalogosService;
+use App\Services\ExploradorArchivosService;
 use App\Services\GestorDocumentos;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
@@ -134,6 +135,10 @@ $raizDocumentos = str_starts_with($rutaRelativaDocs, DIRECTORY_SEPARATOR)
 
 $tamanoMaximoDocs = (int) $config->get('storage.max_file_size_bytes', 5242880);
 $gestorDocumentos = new GestorDocumentos($eloquentConnection, $raizDocumentos, $tamanoMaximoDocs);
+$exploradorArchivos = new ExploradorArchivosService(
+    $gestorDocumentos,
+    $projectRoot . $ds . 'app' . $ds . 'storage' . $ds . 'photos'
+);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions
@@ -149,6 +154,7 @@ $substitutions = [
     CatalogosService::class => $catalogosService,
     BeneficiosService::class => $beneficiosService,
     GestorDocumentos::class => $gestorDocumentos,
+    ExploradorArchivosService::class => $exploradorArchivos,
 ];
 
 $container = $container->addRule('*', [
@@ -162,6 +168,7 @@ $container = $container->addRule(ConnectionInterface::class, ['shared' => true])
 $container = $container->addRule(CatalogosService::class, ['shared' => true]);
 $container = $container->addRule(BeneficiosService::class, ['shared' => true]);
 $container = $container->addRule(GestorDocumentos::class, ['shared' => true]);
+$container = $container->addRule(ExploradorArchivosService::class, ['shared' => true]);
 
 if (DatabaseFactory::isEnabled($config)) {
     $container = $container->addRule(SimplePdo::class, [

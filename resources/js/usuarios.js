@@ -23,6 +23,17 @@ const leerJsonDataset = (nodo, clave, fallback) => {
   }
 };
 
+const leerMapaSelect = (selectEl) => {
+  const mapa = {};
+  if (!selectEl) return mapa;
+  Array.from(selectEl.options).forEach((opt) => {
+    if (opt.value) {
+      mapa[String(opt.value)] = String(opt.textContent || opt.value).trim();
+    }
+  });
+  return mapa;
+};
+
 const renderFormularioEditarUsuario = (usuario, rolesMapa) => `
   <form id="form-editar-usuario" class="space-y-4" novalidate>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -61,12 +72,18 @@ const renderFormularioEditarUsuario = (usuario, rolesMapa) => `
   </form>
 `;
 
-const renderMatrizPermisosModal = (catalogo, idsActivos) => {
+const renderGruposPermisos = (catalogo, idsActivos, soloPermitidos = false) => {
   const setActivos = new Set((idsActivos || []).map(Number));
 
   const bloques = (catalogo || [])
     .map((grupo) => {
-      const checks = (grupo.permisos || [])
+      const items = soloPermitidos
+        ? (grupo.permisos || []).filter((p) => setActivos.has(Number(p.id)))
+        : grupo.permisos || [];
+
+      if (items.length === 0) return '';
+
+      const checks = items
         .map((p) => {
           const marcado = setActivos.has(Number(p.id)) ? 'checked' : '';
           return `
@@ -84,11 +101,18 @@ const renderMatrizPermisosModal = (catalogo, idsActivos) => {
       return `
         <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
           <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-600">Módulo: ${grupo.modulo}</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${checks}</div>
+          <div class="grid grid-cols-1 gap-2">${checks}</div>
         </section>
       `;
     })
+    .filter(Boolean)
     .join('');
+
+  return bloques;
+};
+
+const renderMatrizPermisosModal = (catalogo, idsActivos) => {
+  const bloques = renderGruposPermisos(catalogo, idsActivos, false);
 
   return `
     <form id="form-permisos-usuario" class="space-y-3 max-h-[60vh] overflow-y-auto pr-1" novalidate>
@@ -107,25 +131,121 @@ const renderMatrizPermisosModal = (catalogo, idsActivos) => {
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
-  const formulario = document.getElementById('formulario-usuarios');
-  const rolesMapa = leerJsonDataset(formulario, 'roles', {});
-  const catalogoPermisos = leerJsonDataset(formulario, 'catalogoPermisos', []);
-  const filtroEstatus = document.getElementById('filtro-estatus-usuario');
+  const formCrear = document.getElementById('form-crear-usuario');
+  const selectCrearRol = document.getElementById('crear_rol_id');
+  const contenedorPermisosCrear = document.getElementById('contenedor-permisos-usuario');
+  const catalogoPermisos = leerJsonDataset(formCrear, 'catalogoPermisos', []);
+  const rolesMapa = leerMapaSelect(selectCrearRol);
 
+  const inputBuscar = document.getElementById('buscar-usuarios');
+  const botonesFiltro = document.querySelectorAll('.btn-filtro-usuario');
+
+  const modalCrear = new Modal('#modal-crear-usuario');
   const modalGestion = new Modal('#modal-gestion-usuario');
   const modalEstatus = new Modal('#modal-estatus-usuario');
 
+  const dialogConfirmarCrear = document.getElementById('modal-confirmar-crear-usuario');
+  const btnCancelarConfirmarCrear = document.getElementById('btn-cancelar-crear-usuario');
+  const btnAceptarConfirmarCrear = document.getElementById('btn-aceptar-crear-usuario');
+
+  let filtroEstadoActual = 'todos';
+  let permisosPorRol = new Map();
+  let resolverConfirmacionCrear = null;
+
+  const solicitarConfirmacionCrearUsuario = () => {
+    if (!dialogConfirmarCrear) return Promise.resolve(true);
+    if (resolverConfirmacionCrear || dialogConfirmarCrear.open) {
+      return Promise.resolve(false);
+    }
+
+    return new Promise((resolve) => {
+      resolverConfirmacionCrear = resolve;
+      dialogConfirmarCrear.returnValue = '';
+      dialogConfirmarCrear.showModal();
+    });
+  };
+
+  dialogConfirmarCrear?.addEventListener('close', () => {
+    const aceptado = dialogConfirmarCrear.returnValue === 'aceptar';
+    dialogConfirmarCrear.returnValue = '';
+    if (typeof resolverConfirmacionCrear === 'function') {
+      const resolver = resolverConfirmacionCrear;
+      resolverConfirmacionCrear = null;
+      resolver(aceptado);
+    }
+  });
+
+  if (dialogConfirmarCrear && !('closedBy' in HTMLDialogElement.prototype)) {
+    dialogConfirmarCrear.addEventListener('click', (evento) => {
+      if (evento.target !== dialogConfirmarCrear) return;
+      const rect = dialogConfirmarCrear.getBoundingClientRect();
+      const dentro =
+        rect.top <= evento.clientY &&
+        evento.clientY <= rect.top + rect.height &&
+        rect.left <= evento.clientX &&
+        evento.clientX <= rect.left + rect.width;
+      if (!dentro) dialogConfirmarCrear.close('cancelar');
+    });
+  }
+
+  btnCancelarConfirmarCrear?.addEventListener('click', () => {
+    dialogConfirmarCrear?.close('cancelar');
+  });
+
+  btnAceptarConfirmarCrear?.addEventListener('click', () => {
+    dialogConfirmarCrear?.close('aceptar');
+  });
+
   const actualizarResumenCards = (resumen) => {
     if (!resumen) return;
-    const actEl = document.getElementById('resumen-usuarios-activos');
     const totEl = document.getElementById('resumen-usuarios-totales');
-    const rolEl = document.getElementById('resumen-roles-total');
+    const desEl = document.getElementById('resumen-usuarios-desactivados');
 
-    if (actEl) actEl.textContent = String(resumen.activos ?? 0);
-    if (totEl) {
-      totEl.textContent = `${resumen.total_usuarios ?? 0} registradas · ${resumen.inactivos ?? 0} desactivadas`;
+    if (totEl) totEl.textContent = String(resumen.total_usuarios ?? 0);
+    if (desEl) desEl.textContent = String(resumen.inactivos ?? 0);
+  };
+
+  const aplicarFiltroEstado = () => {
+    const instancia = tabla.obtenerInstancia();
+    if (!instancia) return;
+    const patron = filtroEstadoActual === 'todos' ? '' : `^${filtroEstadoActual}$`;
+    instancia.column(4).search(patron, true, false).draw();
+  };
+
+  const asegurarPermisosPorRol = async () => {
+    if (permisosPorRol.size > 0) return;
+    const res = await Solicitud.get('/api/roles');
+    if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) return;
+
+    const nuevoMapa = new Map();
+    res.data.data.forEach((rol) => {
+      nuevoMapa.set(Number(rol.rol_id), new Set((rol.permiso_ids || []).map(Number)));
+    });
+    permisosPorRol = nuevoMapa;
+  };
+
+  const pintarPermisosDelRolEnCrear = async (rolId) => {
+    if (!contenedorPermisosCrear) return;
+    const id = Number(rolId || 0);
+    if (!id) {
+      contenedorPermisosCrear.innerHTML =
+        '<p class="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">Selecciona un rol para desplegar sus permisos.</p>';
+      return;
     }
-    if (rolEl && resumen.total_roles !== undefined) rolEl.textContent = String(resumen.total_roles);
+
+    contenedorPermisosCrear.innerHTML =
+      '<p class="col-span-full py-6 text-center text-sm text-zinc-500">Cargando permisos del rol...</p>';
+
+    await asegurarPermisosPorRol();
+    const idsRol = Array.from(permisosPorRol.get(id) || []);
+
+    if (idsRol.length === 0) {
+      contenedorPermisosCrear.innerHTML =
+        '<p class="col-span-full rounded-xl border border-dashed border-yellow-200 bg-yellow-50 px-4 py-6 text-center text-sm text-yellow-900">Este rol no tiene permisos asignados todavía.</p>';
+      return;
+    }
+
+    contenedorPermisosCrear.innerHTML = renderGruposPermisos(catalogoPermisos, idsRol, true);
   };
 
   const abrirModalPermisosUsuario = async (usuario) => {
@@ -255,7 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const tabla = new GestorDataTable('#tabla-usuarios', {
     datos: [],
-    ordenInicial: [[0, 'asc']],
+    ordenInicial: [[2, 'asc']],
     columnas: columnasTablaUsuarios(),
     alAccionar: (accion, registro) => {
       if (accion === 'permisos') return abrirModalPermisosUsuario(registro);
@@ -275,63 +395,102 @@ document.addEventListener('DOMContentLoaded', () => {
     const lista = Array.isArray(res.data.data) ? res.data.data : [];
     actualizarResumenCards(res.data.resumen);
     tabla.actualizarDatos(lista);
-    if (filtroEstatus?.value && filtroEstatus.value !== 'todos') {
-      tabla.filtrarColumna(4, filtroEstatus.value);
-    }
+    aplicarFiltroEstado();
   };
 
-  filtroEstatus?.addEventListener('change', (e) => {
-    tabla.filtrarColumna(4, e.target.value);
+  inputBuscar?.addEventListener('input', (e) => {
+    tabla.obtenerInstancia()?.search(e.target.value || '').draw();
   });
 
-  let enviando = false;
+  botonesFiltro.forEach((boton) => {
+    boton.addEventListener('click', () => {
+      filtroEstadoActual = boton.dataset.filtroEstado || 'todos';
+      botonesFiltro.forEach((btn) => {
+        const activo = btn === boton;
+        btn.classList.toggle('bg-marca', activo);
+        btn.classList.toggle('text-white', activo);
+        btn.classList.toggle('text-zinc-500', !activo);
+      });
+      aplicarFiltroEstado();
+    });
+  });
 
-  formulario?.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    if (enviando) return;
+  const manejarCrearUsuario = async () => {
+    const empleadoId = Number(document.getElementById('crear_empleado_id')?.value || 0);
+    const nombreUsuario = document.getElementById('crear_nombre_usuario')?.value?.trim() || '';
+    const contrasena = document.getElementById('crear_contrasena')?.value || '';
+    const rolId = Number(document.getElementById('crear_rol_id')?.value || 0);
+    const permisoIds = Array.from(
+      contenedorPermisosCrear?.querySelectorAll('input[name="permiso_ids[]"]:checked') || []
+    ).map((chk) => Number(chk.value));
 
-    const empleadoId = Number(document.getElementById('empleado_id')?.value || 0);
-    const nombreUsuario = document.getElementById('nombre_usuario')?.value?.trim() || '';
-    const rolId = Number(document.getElementById('rol_id')?.value || 0);
-    const contrasena = document.getElementById('contrasena')?.value || '';
-    const pin = document.getElementById('pin')?.value?.trim() || '';
+    if (!empleadoId || !nombreUsuario || !contrasena || !rolId) {
+      notificarErrorFormulario(formCrear, 'Completa el empleado titular, nombre de usuario, contraseña y rol.');
+      return false;
+    }
 
-    if (!empleadoId || !nombreUsuario || !rolId || !contrasena) {
-      notificarErrorFormulario(formulario, 'Completa el empleado titular, nombre de usuario, rol y contraseña.');
-      return;
+    if (nombreUsuario.length < 3 || nombreUsuario.length > 30) {
+      notificarErrorFormulario(formCrear, 'El nombre de usuario debe tener entre 3 y 30 caracteres.');
+      return false;
     }
 
     if (contrasena.length < 6) {
-      notificarErrorFormulario(formulario, 'La contraseña debe contener al menos 6 caracteres.');
-      return;
+      notificarErrorFormulario(formCrear, 'La contraseña debe contener al menos 6 caracteres.');
+      return false;
     }
 
-    enviando = true;
-    const btnSubmit = formulario.querySelector('button[type="submit"]');
-    if (btnSubmit) btnSubmit.disabled = true;
-
-    try {
-      const res = await Solicitud.post('/api/usuarios', {
-        empleado_id: empleadoId,
-        nombre_usuario: nombreUsuario,
-        rol_id: rolId,
-        contrasena,
-        pin: pin || null,
-      });
-
-      if (!res.ok || !res.data?.ok) {
-        notificarErrorFormulario(formulario, res.message || 'No se pudo registrar el usuario.');
-        return;
-      }
-
-      notificarExitoFormulario(formulario, res.data.message || 'Usuario registrado correctamente.');
-      formulario.reset();
-      limpiarAlertaFormulario(formulario);
-      await cargarUsuarios();
-    } finally {
-      enviando = false;
-      if (btnSubmit) btnSubmit.disabled = false;
+    if (permisoIds.length === 0) {
+      notificarErrorFormulario(formCrear, 'Debes mantener al menos un permiso habilitado para el usuario.');
+      return false;
     }
+
+    const confirmado = await solicitarConfirmacionCrearUsuario();
+    if (!confirmado) return false;
+
+    const res = await Solicitud.post('/api/usuarios', {
+      empleado_id: empleadoId,
+      nombre_usuario: nombreUsuario,
+      contrasena,
+      rol_id: rolId,
+      permiso_ids: permisoIds,
+    });
+
+    if (!res.ok || !res.data?.ok) {
+      notificarErrorFormulario(formCrear, res.message || 'No se pudo crear el usuario.');
+      return false;
+    }
+
+    notificarExitoFormulario(formCrear, res.data.message || 'Usuario creado correctamente.');
+    formCrear?.reset();
+    limpiarAlertaFormulario(formCrear);
+    await cargarUsuarios();
+    return true;
+  };
+
+  document.getElementById('btn-crear-usuario')?.addEventListener('click', () => {
+    formCrear?.reset();
+    limpiarAlertaFormulario(formCrear);
+    pintarPermisosDelRolEnCrear(0);
+    asegurarPermisosPorRol();
+    modalCrear.abrir({
+      mostrarConfirmar: true,
+      textoConfirmar: 'Crear usuario',
+      varianteConfirmar: 'marca',
+      alConfirmar: manejarCrearUsuario,
+    });
+  });
+
+  selectCrearRol?.addEventListener('change', (e) => {
+    pintarPermisosDelRolEnCrear(e.target.value);
+  });
+
+  formCrear?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-marcar-permisos]');
+    if (!btn) return;
+    const marcar = btn.dataset.marcarPermisos === '1';
+    contenedorPermisosCrear
+      ?.querySelectorAll('input[name="permiso_ids[]"]')
+      .forEach((chk) => (chk.checked = marcar));
   });
 
   cargarUsuarios();

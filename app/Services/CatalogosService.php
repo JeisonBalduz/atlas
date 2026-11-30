@@ -515,12 +515,12 @@ final class CatalogosService
     /**
      * @return list<array{value: string, label: string, sublabel: string}>
      */
-    public function buscarEmpleadosActivosParaSelect(string $busqueda = '', int $limite = 30, bool $incluirPendientes = false): array
+    public function buscarEmpleadosActivosParaSelect(string $busqueda = '', int $limite = 30, bool $incluirPendientes = false, bool $sinUsuario = false): array
     {
         $limiteSeguro = max(1, min($limite, 50));
         $query = EmpleadosModel::query()
             ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
-            ->whereIn('empleados.estatus_actual', $incluirPendientes ? [1, 3] : [1])
+            ->whereIn('empleados.estatus_actual', $incluirPendientes ? [1, 2] : [1])
             ->select([
                 'empleados.empleado_id',
                 'empleados.codigo_empleado',
@@ -536,6 +536,13 @@ final class CatalogosService
         $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];
 
         $baseQuery = $query->toBase();
+        if ($sinUsuario) {
+            $baseQuery->whereNotExists(static function (QueryBuilder $q): void {
+                $q->selectRaw('1')
+                    ->from('usuarios')
+                    ->whereColumn('usuarios.empleado_id', 'empleados.empleado_id');
+            });
+        }
         foreach ($terminos as $termino) {
             if ($termino === '') {
                 continue;
@@ -1260,7 +1267,7 @@ final class CatalogosService
         ];
     }
 
-    private static function formatearNombre(string $pNom, string $sNom, string $pApe, string $sApe): string
+    public static function formatearNombre(string $pNom, string $sNom, string $pApe, string $sApe): string
     {
         $partes = array_filter([
             trim($pNom),

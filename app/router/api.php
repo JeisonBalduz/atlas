@@ -10,6 +10,7 @@ declare(strict_types=1);
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
@@ -108,7 +109,9 @@ $router->group('/api', function (Router $router): void {
     $router->put('/roles/@id:[0-9]+', [RolesPermisosController::class, 'update']);
     $router->put('/roles/@id:[0-9]+/permisos', [RolesPermisosController::class, 'actualizarPermisos']);
 
-    // --- Gestión Documental (DocumentosInces, vigencia y reemplazo) ---
+    // --- Gestión Documental (DocumentosInces, vigencia, reemplazo y explorador) ---
+    $router->get('/archivos/raices', [ArchivosController::class, 'raices']);
+    $router->get('/archivos/empleado/@id:[0-9]+', [ArchivosController::class, 'empleado']);
     $router->post('/documentos', [RegistrosEmpleadosController::class, 'subirDocumento']);
     $router->post('/documentos/@id:[0-9]+/reemplazar', [RegistrosEmpleadosController::class, 'reemplazarDocumento']);
 

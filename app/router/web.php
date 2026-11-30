@@ -10,6 +10,7 @@ declare(strict_types=1);
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
@@ -94,7 +95,10 @@ $router->get('/usuarios', [UsuariosController::class, 'render'])
 $router->get('/roles-permisos', [RolesPermisosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
-// Descarga / vista previa segura de documentos en DocumentosInces
+// Explorador de archivos y descarga / vista previa segura de documentos en DocumentosInces
+$router->get('/archivos', [ArchivosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
 $router->get('/documentos/@id:[0-9]+', [RegistrosEmpleadosController::class, 'descargarDocumento'])
     ->addMiddleware(SesionMiddleware::class);
 

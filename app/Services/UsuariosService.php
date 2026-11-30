@@ -76,7 +76,7 @@ final class UsuariosService extends BaseVistaService
             return [
                 'total_usuarios' => UsuariosModel::query()->count(),
                 'activos' => UsuariosModel::query()->where('estatus', 1)->count(),
-                'inactivos' => UsuariosModel::query()->where('estatus', '!=', 1)->count(),
+                'inactivos' => UsuariosModel::query()->where('estatus', 0)->count(),
                 'total_roles' => RolModel::query()->count(),
                 'total_permisos' => PermisosModel::query()->count(),
             ];
@@ -137,7 +137,7 @@ final class UsuariosService extends BaseVistaService
     }
 
     /**
-     * Lista completa de usuarios enriquecida con su estatus numérico real y cantidad de permisos.
+     * Lista completa de usuarios enriquecida con cédula, estatus numérico real y cantidad de permisos.
      *
      * @return list<array<string, mixed>>
      */
@@ -148,32 +148,62 @@ final class UsuariosService extends BaseVistaService
             $conteoPermisos[(int) $r->usuario_id] = (int) $r->total;
         }
 
-        $metaUsuarios = [];
-        foreach (UsuariosModel::query()->select(['usuario_id', 'estatus', 'intentos'])->get() as $u) {
-            $metaUsuarios[(int) $u->usuario_id] = [
-                'estatus' => (int) $u->estatus,
-                'intentos' => (int) $u->intentos,
-            ];
-        }
+        $filas = UsuariosModel::query()
+            ->toBase()
+            ->join('empleados', 'empleados.empleado_id', '=', 'usuarios.empleado_id')
+            ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
+            ->leftJoin('rol', 'rol.rol_id', '=', 'usuarios.rol_id')
+            ->select([
+                'usuarios.usuario_id',
+                'usuarios.empleado_id',
+                'usuarios.rol_id',
+                'usuarios.nombre_usuario',
+                'usuarios.estatus',
+                'empleados.correo',
+                'personas.primer_nombre',
+                'personas.segundo_nombre',
+                'personas.primer_apellido',
+                'personas.segundo_apellido',
+                'personas.nacionalidad',
+                'personas.cedula',
+                'rol.rol',
+            ])
+            ->orderByDesc('usuarios.usuario_id')
+            ->get();
 
         $salida = [];
-        foreach ($this->listarUsuarios(['limite' => 300]) as $filaObj) {
-            $f = (array) $filaObj;
-            $id = (int) ($f['usuario_id'] ?? 0);
-            $meta = $metaUsuarios[$id] ?? ['estatus' => 1, 'intentos' => 0];
-            $activo = $meta['estatus'] === 1;
+        foreach ($filas as $f) {
+            $id = (int) ($f->usuario_id ?? 0);
+            $estatus = (int) ($f->estatus ?? 0);
+            $activo = $estatus === 1;
+            $estatusTexto = match ($estatus) {
+                1 => 'Activo',
+                0 => 'Desactivado',
+                default => 'Desconocido',
+            };
+            $cedulaNumero = isset($f->cedula) ? (int) $f->cedula : null;
+            $cedula = $cedulaNumero !== null
+                ? strtoupper((string) ($f->nacionalidad ?? 'V')) . '-' . (string) $cedulaNumero
+                : '—';
 
             $salida[] = [
                 'usuario_id' => $id,
-                'empleado_id' => (int) ($f['empleado_id'] ?? 0),
-                'rol_id' => (int) ($f['rol_id'] ?? 0),
-                'rol' => (string) ($f['rol'] ?? 'Sin rol'),
-                'nombre_usuario' => (string) ($f['nombre_usuario'] ?? ''),
-                'nombre_completo' => (string) ($f['nombre_completo'] ?? ''),
-                'correo' => (string) ($f['correo'] ?? '—'),
-                'estatus' => $meta['estatus'],
+                'empleado_id' => (int) ($f->empleado_id ?? 0),
+                'rol_id' => (int) ($f->rol_id ?? 0),
+                'rol' => (string) ($f->rol ?? 'Sin rol'),
+                'nombre_usuario' => (string) ($f->nombre_usuario ?? ''),
+                'nombre_completo' => CatalogosService::formatearNombre(
+                    (string) ($f->primer_nombre ?? ''),
+                    (string) ($f->segundo_nombre ?? ''),
+                    (string) ($f->primer_apellido ?? ''),
+                    (string) ($f->segundo_apellido ?? '')
+                ),
+                'cedula' => $cedula,
+                'cedula_numero' => $cedulaNumero,
+                'correo' => (string) ($f->correo ?? '—'),
+                'estatus' => $estatus,
                 'activo' => $activo,
-                'estatus_texto' => $activo ? 'Activo' : 'Desactivado',
+                'estatus_texto' => $estatusTexto,
                 'total_permisos' => $conteoPermisos[$id] ?? 0,
             ];
         }
@@ -182,14 +212,17 @@ final class UsuariosService extends BaseVistaService
     }
 
     /**
-     * Registra un nuevo usuario con hash Argon2id y le hereda los permisos base de su rol.
+     * Registra un nuevo usuario con hash Argon2id y asigna permisos del rol (opcionalmente filtrados por usuario).
+     *
+     * @param list<int>|null $permisoIds
      */
     public function crearUsuario(
         int $empleadoId,
         int $rolId,
         string $nombreUsuario,
         string $clavePlana,
-        ?int $pin = null
+        ?int $pin = null,
+        ?array $permisoIds = null
     ): UsuariosModel {
         $usuarioLimpio = strtolower(trim($nombreUsuario));
         if ($usuarioLimpio === '' || strlen($usuarioLimpio) < 3 || strlen($usuarioLimpio) > 30) {
@@ -216,7 +249,22 @@ final class UsuariosService extends BaseVistaService
             throw new InvalidArgumentException('El trabajador seleccionado ya posee una cuenta de usuario registrada.', 409);
         }
 
-        return DB::connection()->transaction(static function () use ($empleadoId, $rolId, $usuarioLimpio, $clavePlana, $pin): UsuariosModel {
+        $permisosDelRol = RolPermisoModel::query()
+            ->where('rol_id', $rolId)
+            ->pluck('permiso_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $permisosAsignar = $permisosDelRol;
+        if ($permisoIds !== null) {
+            $unicos = array_values(array_unique($permisoIds));
+            $permisosAsignar = array_values(array_intersect($permisosDelRol, $unicos));
+            if ($permisosAsignar === []) {
+                throw new InvalidArgumentException('Debe mantener al menos un permiso habilitado para el usuario.', 422);
+            }
+        }
+
+        return DB::connection()->transaction(static function () use ($empleadoId, $rolId, $usuarioLimpio, $clavePlana, $pin, $permisosAsignar): UsuariosModel {
             /** @var UsuariosModel $creado */
             $creado = UsuariosModel::query()->create([
                 'empleado_id' => $empleadoId,
@@ -228,13 +276,7 @@ final class UsuariosService extends BaseVistaService
                 'intentos' => 0,
             ]);
 
-            $permisosDelRol = RolPermisoModel::query()
-                ->where('rol_id', $rolId)
-                ->pluck('permiso_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $creado->permisos()->sync($permisosDelRol);
+            $creado->permisos()->sync($permisosAsignar);
 
             return $creado;
         });

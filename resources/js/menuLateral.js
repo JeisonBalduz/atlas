@@ -18,7 +18,7 @@ const menusData = {
   archivo: [
     { label: 'Ficha técnica', url: '#' },
     { label: 'Cargar archivos', url: '#' },
-    { label: 'Archivos', url: '#' },
+    { label: 'Archivos', url: '/archivos' },
   ],
   administrador: [
     { label: 'Base de datos', url: '#' },

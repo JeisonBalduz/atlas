@@ -42,7 +42,7 @@ class RegistrarFamiliarController extends BaseController
 
         $empleadoValido = $empleadoId > 0 && EmpleadosModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereIn('estatus_actual', [1, 3])
+            ->whereIn('estatus_actual', [1, 2])
             ->exists();
 
         $empleadoSeleccionado = $empleadoValido ? (string) $empleadoId : '';

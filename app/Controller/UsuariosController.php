@@ -66,13 +66,25 @@ final class UsuariosController extends BaseController
         $pinRaw = $input->get('pin');
         $pin = is_numeric($pinRaw) && trim((string) $pinRaw) !== '' ? (int) $pinRaw : null;
 
+        $datos = $this->app->request()->data->getData();
+        $permisoIds = null;
+        if (array_key_exists('permiso_ids', $datos) && is_array($datos['permiso_ids'])) {
+            $permisoIds = [];
+            foreach ($datos['permiso_ids'] as $val) {
+                if (is_numeric($val) && (int) $val > 0) {
+                    $permisoIds[] = (int) $val;
+                }
+            }
+        }
+
         try {
             $creado = $this->usuariosService->crearUsuario(
                 (int) $input->get('empleado_id'),
                 (int) $input->get('rol_id'),
                 (string) $input->get('nombre_usuario'),
                 (string) $input->get('contrasena'),
-                $pin
+                $pin,
+                $permisoIds
             );
 
             $this->jsonOk(['usuario_id' => (int) $creado->usuario_id], 'Usuario registrado correctamente.', 201);

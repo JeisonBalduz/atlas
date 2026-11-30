@@ -197,7 +197,7 @@ class RegistrarEmpleadoController extends BaseController
                     'nivel_academico_id' => $nivelAcademicoId,
                     'carrera_id' => $carreraId,
                     'codigo_empleado' => $codigoEmpleado,
-                    'estatus_actual' => 3,
+                    'estatus_actual' => 2,
                     'correo' => $correo,
                 ]);
 
@@ -256,7 +256,7 @@ class RegistrarEmpleadoController extends BaseController
                     'empleado_id' => $empId,
                     'persona_id' => (int) $persona->persona_id,
                     'codigo_empleado' => (string) $empleado->codigo_empleado,
-                    'estatus_actual' => 3,
+                    'estatus_actual' => 2,
                     'documento_id' => $documentosIds[0] ?? null,
                     'documentos_ids' => $documentosIds,
                 ];

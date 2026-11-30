@@ -120,9 +120,10 @@
                     'selected' => 'todos',
                     'options' => [
                         'todos' => 'Todos los estados',
-                        '1' => 'Solo activos',
-                        '3' => 'Solo pendientes',
-                        '0' => 'Solo inactivos',
+                        '1' => 'Solo activos (1)',
+                        '2' => 'Docs. pendientes (2)',
+                        '3' => 'Sin contratar (3)',
+                        '0' => 'Solo inactivos (0)',
                     ],
                 ])
                 @endcomponent
