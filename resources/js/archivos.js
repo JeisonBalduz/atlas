@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <i data-lucide="${iconoInfo.icono}" class="mt-0.5 h-5 w-5 shrink-0 ${iconoInfo.clase}" aria-hidden="true"></i>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-medium text-zinc-900 break-words">${escaparHtml(nombreSeguro)}</span>
+                  <span class="text-sm font-medium text-zinc-900 wrap-break-word">${escaparHtml(nombreSeguro)}</span>
                   ${badgeVigencia}
                   ${badgeFaltante}
                 </div>
