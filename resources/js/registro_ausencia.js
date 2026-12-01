@@ -23,25 +23,109 @@ import {
   formatearFecha,
   inicializarCampoFechaDobleFormato,
   inicializarRangoFechasDobleFormato,
-  obtenerFechaHoyLocalIso,
   parsearFechaFlexible,
 } from '/js/utils/formatearFecha.js';
 
-const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
+// Calcula la fecha siguiente (`YYYY-MM-DD`) a una fecha ISO dada para establecer mínimos en calendarios de prórroga.
+const sumarUnDiaIso = (fechaCruda) => {
+  const iso = parsearFechaFlexible(fechaCruda)?.iso || '';
+  if (!iso) return '';
+  const [anio, mes, dia] = iso.split('-').map(Number);
+  const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia + 1));
+  return fechaUtc.toISOString().slice(0, 10);
+};
+
+// Renderiza la línea de tiempo cronológica del historial de permisos/reposos con enlaces a documentos.
+const renderHistorialAusencia = (historial = []) => {
+  if (!Array.isArray(historial) || historial.length === 0) {
+    return '<p class="text-xs text-zinc-500">Sin eventos registrados en historial.</p>';
+  }
+
+  const mapaVariantesEvento = {
+    REGISTRO: 'sky',
+    EXTENSION: 'yellow',
+    CONVALIDACION: 'green',
+    MODIFICACION: 'neutro',
+  };
+
+  const elementosHtml = historial
+    .map((eventoHistorial) => {
+      const tipoEvento = eventoHistorial.tipo_evento || 'REGISTRO';
+      const variante = mapaVariantesEvento[tipoEvento] || 'neutro';
+      const enlaceDocumento = eventoHistorial.url_documento
+        ? `
+          <div class="pt-1">
+            <a
+              href="${eventoHistorial.url_documento}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800 transition-colors hover:bg-marca-100"
+            >
+              <i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              <span>${eventoHistorial.documento_nombre || 'Ver documento adjunto'}</span>
+              <i data-lucide="external-link" class="h-3 w-3" aria-hidden="true"></i>
+            </a>
+          </div>`
+        : '';
+
+      return `
+        <li class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${crearBadge(tipoEvento, variante)}
+            <span class="text-[11px] font-medium text-zinc-500">${eventoHistorial.fecha_registro_visual || '—'}</span>
+          </div>
+          <p class="text-xs font-semibold text-zinc-900">
+            ${eventoHistorial.fecha_inicio_visual || '—'} al ${eventoHistorial.fecha_fin_visual || '—'} · ${eventoHistorial.dias_ausencia ?? 0} días
+          </p>
+          ${eventoHistorial.observacion ? `<p class="text-xs text-zinc-600">${eventoHistorial.observacion}</p>` : ''}
+          ${enlaceDocumento}
+        </li>
+      `;
+    })
+    .join('');
+
+  return `<ul class="space-y-2 max-h-60 overflow-y-auto pr-1">${elementosHtml}</ul>`;
+};
+
+const renderDetalleAusencia = (detalle) => {
+  const familiarItem = detalle.familiar
+    ? [
+        {
+          etiqueta: 'Familiar vinculado',
+          valorHtml: `${detalle.familiar.nombre_completo || 'Familiar'} (${detalle.familiar.parentesco || 'Familiar'})`,
+          anchoCompleto: true,
+        },
+      ]
+    : [];
+
+  const historialSeccion = `
+    <div class="space-y-2 pt-1">
+      <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Historial y soportes documentales</p>
+      ${renderHistorialAusencia(detalle.historial)}
+    </div>
+  `;
+
   if (detalle.tipo_texto === 'Permiso') {
-    return crearListaDetalle([
-      { etiqueta: 'Tipo de permiso', valorHtml: detalle.tipo_catalogo || 'Permiso administrativo' },
-      {
-        etiqueta: 'Remunerable',
-        valorHtml: crearBadge(detalle.remunerable ? 'Sí' : 'No', detalle.remunerable ? 'green' : 'red'),
-      },
-      { etiqueta: 'Departamento', valorHtml: detalle.departamento || '—' },
-      { etiqueta: 'Fecha de solicitud', valorHtml: formatearFecha(detalle.fecha_solicitud) },
-      { etiqueta: 'Motivo', valorHtml: detalle.motivo || '—', anchoCompleto: true },
-    ]);
+    return `
+      <div class="space-y-4">
+        ${crearListaDetalle([
+          ...familiarItem,
+          { etiqueta: 'Tipo de permiso', valorHtml: detalle.tipo_catalogo || 'Permiso administrativo' },
+          {
+            etiqueta: 'Remunerable',
+            valorHtml: crearBadge(detalle.remunerable ? 'Sí' : 'No', detalle.remunerable ? 'green' : 'red'),
+          },
+          { etiqueta: 'Departamento', valorHtml: detalle.departamento || '—' },
+          { etiqueta: 'Fecha de solicitud', valorHtml: formatearFecha(detalle.fecha_solicitud) },
+          { etiqueta: 'Motivo', valorHtml: detalle.motivo || '—', anchoCompleto: true },
+        ])}
+        ${historialSeccion}
+      </div>
+    `;
   }
 
   const baseItems = [
+    ...familiarItem,
     { etiqueta: 'Tipo de reposo', valorHtml: detalle.tipo_catalogo || 'Reposo médico' },
     { etiqueta: 'Institución emisora', valorHtml: detalle.institucion || 'No especificada' },
     { etiqueta: 'Médico tratante', valorHtml: detalle.doctor || 'No especificado' },
@@ -49,63 +133,62 @@ const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
     { etiqueta: 'Descripción médica', valorHtml: detalle.descripcion || '—', anchoCompleto: true },
   ];
 
-  const validado = detalle.reposo_validado;
-  if (validado) {
-    baseItems.push({
-      etiqueta: 'Validación IVSS / Aseguradora',
-      valorHtml: `${crearBadge('Validado', 'green')} · Código ${validado.codigo || '—'}`,
-      subvalorHtml: `${validado.institucion_emisora || ''} · Expedido ${formatearFecha(validado.fecha_expide)} · Médico ${validado.medico || '—'}`,
-      anchoCompleto: true,
-    });
-    return crearListaDetalle(baseItems);
-  }
+  const bloqueExtensionHtml = `
+    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Prórroga del reposo médico</p>
+          <p class="text-xs text-zinc-500">Culminación actual: <strong>${formatearFecha(detalle.fecha_fin)}</strong></p>
+        </div>
+        <button
+          type="button"
+          id="btn-toggle-extender-reposo"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 cursor-pointer"
+        >
+          <i data-lucide="calendar-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
+          <span>Extender reposo</span>
+        </button>
+      </div>
 
-  if (!detalle.dtreposo_id) {
-    return crearListaDetalle(baseItems);
-  }
-
-  const hoy = obtenerFechaHoyLocalIso();
-  const selectInstHtml = crearMarkupSelectPersonalizado({
-    id: 'val-reposo-institucion',
-    nombre: 'tpinstitucion_emisora_id',
-    etiqueta: 'Institución convalidadora',
-    opciones: institucionesMapa,
-    placeholder: 'Seleccionar institución...',
-    requerido: true,
-  });
+      <form id="form-extender-reposo" class="hidden space-y-3 pt-2 border-t border-slate-200" enctype="multipart/form-data" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ext-reposo-fecha-fin" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha fin *</label>
+            <div class="relative">
+              <input id="ext-reposo-fecha-fin" type="text" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+              <input type="hidden" id="ext-reposo-fecha-fin-iso" name="nueva_fecha_fin" />
+            </div>
+          </div>
+          <div>
+            <label for="ext-reposo-observacion" class="block text-xs font-medium text-zinc-900 mb-1">Motivo de prórroga *</label>
+            <input id="ext-reposo-observacion" name="observacion" type="text" maxlength="255" required placeholder="Ej. Extensión por orden médica" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+          </div>
+        </div>
+        <div>
+          <label for="ext-reposo-documento-ivss" class="block text-xs font-medium text-zinc-900 mb-1">Constancia del IVSS de la prórroga *</label>
+          <input id="ext-reposo-documento-ivss" name="documento_ivss" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-xs text-zinc-600 file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-slate-300 file:bg-slate-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-zinc-900 hover:file:bg-slate-100" />
+          <p class="mt-1 text-[11px] text-zinc-500">Obligatorio para registrar la extensión (PDF o imagen, máx. 5 MB).</p>
+        </div>
+        <div data-slot-cruce-extender class="hidden space-y-2"></div>
+        <div class="flex justify-end">
+          <button
+            type="button"
+            id="btn-confirmar-extension-reposo"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+          >
+            <i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            <span>Confirmar extensión</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
 
   return `
     <div class="space-y-4">
       ${crearListaDetalle(baseItems)}
-      <form id="form-validar-reposo" class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3" novalidate>
-        <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Convalidar reposo médico IVSS</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>${selectInstHtml}</div>
-          <div>
-            <label for="val-reposo-codigo" class="block text-sm font-medium text-zinc-900 mb-1.5">Código de reposo *</label>
-            <input id="val-reposo-codigo" name="codigo" type="text" maxlength="50" required placeholder="Ej. IVSS-2026-01" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-          </div>
-          <div>
-            <label for="val-reposo-aseg" class="block text-sm font-medium text-zinc-900 mb-1.5">N.° Aseguradora *</label>
-            <input id="val-reposo-aseg" name="num_aseguradora" type="number" min="1" required placeholder="Ej. 10452" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-          </div>
-          <div>
-            <label for="val-reposo-clave" class="block text-sm font-medium text-zinc-900 mb-1.5">Clave *</label>
-            <input id="val-reposo-clave" name="clave" type="number" min="1" required placeholder="Ej. 8812" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-          </div>
-          <div>
-            <label for="val-reposo-fecha" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha expedición *</label>
-            <div class="relative">
-              <input id="val-reposo-fecha" type="text" value="${fechaIsoAVisual(hoy)}" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-              <input type="hidden" id="val-reposo-fecha-iso" name="fecha_expide" value="${hoy}" />
-            </div>
-          </div>
-          <div>
-            <label for="val-reposo-medico" class="block text-sm font-medium text-zinc-900 mb-1.5">Médico aval *</label>
-            <input id="val-reposo-medico" name="medico" type="text" maxlength="100" value="${detalle.doctor || ''}" required placeholder="Nombre del médico" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-          </div>
-        </div>
-      </form>
+      ${bloqueExtensionHtml}
+      ${historialSeccion}
     </div>
   `;
 };
@@ -181,32 +264,35 @@ const construirNodoEditarAusencia = (detalle, permisosMapa, repososMapa) => {
   return frag;
 };
 
-// Clona <template id="tpl-form-reanudar-ausencia"> y carga alerta informativa y fecha límite.
-const construirNodoReanudarAusencia = (registro) => {
-  const tpl = document.getElementById('tpl-form-reanudar-ausencia');
-  const frag = tpl.content.cloneNode(true);
-  const inicioIso = parsearFechaFlexible(registro.fecha_inicio)?.iso || '';
+// Construye el HTML de advertencia y listado de vacaciones activas que serán suspendidas por el reposo.
+const construirHtmlConfirmacionCruceVacaciones = (nombreTrabajador, vacacionesAfectadas = []) => {
+  const tarjetasVacaciones = vacacionesAfectadas
+    .map((vacacion) => `
+      <li class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-zinc-900">${vacacion.fecha_inicio_visual || formatearFecha(vacacion.fecha_inicio)} al ${vacacion.fecha_final_visual || formatearFecha(vacacion.fecha_final)}</span>
+          ${crearBadge(vacacion.estatus_texto || 'Aprobada', 'sky')}
+        </div>
+        <p class="mt-1 text-xs text-zinc-500">
+          Días solicitados: <strong class="text-zinc-900">${vacacion.dias_solicitado ?? 0}</strong> · Período en choque: <strong class="text-zinc-900">${vacacion.inicio_cruce_visual || '—'} al ${vacacion.fin_cruce_visual || '—'}</strong>
+        </p>
+      </li>
+    `)
+    .join('');
 
-  const slotAlerta = frag.querySelector('[data-slot-alerta-reanudar]');
-  if (slotAlerta) {
-    slotAlerta.innerHTML = crearAlertaConfirmacion({
-      variante: 'green',
-      icono: 'rotate-ccw',
-      mensajeHtml: `Usa esta opción si <strong>${registro.nombre_completo}</strong> retomó labores antes del <strong>${formatearFecha(registro.fecha_fin)}</strong> o no llegó a tomar la ausencia. Los días restantes serán devueltos.`,
-    });
-  }
-
-  const inpRean = frag.querySelector('#reanudar-fecha');
-  const inpReanIso = frag.querySelector('#reanudar-fecha-iso');
-  const txtAyuda = frag.querySelector('[data-reanudar-ayuda]');
-
-  if (inpRean) inpRean.value = fechaIsoAVisual(inicioIso);
-  if (inpReanIso) inpReanIso.value = inicioIso;
-  if (txtAyuda) {
-    txtAyuda.textContent = `Si seleccionas la misma fecha de inicio, ${formatearFecha(registro.fecha_inicio)}, se devolverán los ${registro.dias_ausencia} días.`;
-  }
-
-  return frag;
+  return `
+    <div class="space-y-4">
+      ${crearAlertaConfirmacion({
+        variante: 'yellow',
+        icono: 'alert-triangle',
+        mensajeHtml: `<strong>${nombreTrabajador}</strong> posee vacaciones activas cuyas fechas se cruzan con este reposo médico. Si confirmas, el sistema realizará automáticamente lo siguiente:<br><span class="mt-1.5 block text-xs">1. Suspender/interrumpir las vacaciones activas afectadas.<br>2. Devolver los días no disfrutados al saldo de períodos del trabajador.<br>3. Registrar el reposo médico.</span>`,
+      })}
+      <div class="space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Vacaciones activas afectadas (${vacacionesAfectadas.length})</p>
+        <ul class="space-y-2 max-h-56 overflow-y-auto pr-1">${tarjetasVacaciones}</ul>
+      </div>
+    </div>
+  `;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -221,7 +307,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const inputDias = document.getElementById('dias_ausencia');
   const nodoTabla = document.getElementById('tabla-ausencias');
 
-  const institucionesMapa = leerMapaOpcionesSelect('tipo_institucion_emisora_id');
   const permisosMapa = leerMapaOpcionesSelect('tppermiso_id');
   const repososMapa = leerMapaOpcionesSelect('tpreposo_id');
 
@@ -254,6 +339,60 @@ document.addEventListener('DOMContentLoaded', () => {
     if (inputDias) inputDias.value = dias > 0 ? String(dias) : '';
   };
 
+  const selectEmpleadoPrincipal = document.getElementById('empleado_id');
+  const checkPorFamiliar = document.getElementById('es_por_familiar');
+  const contenedorFamiliar = document.getElementById('contenedor-familiar-ausencia');
+  const selectFamiliar = document.getElementById('familia_id');
+  const ayudaFamiliar = document.getElementById('ayuda-familiar-ausencia');
+
+  // Carga los familiares del empleado seleccionado para vincular opcionalmente la ausencia a un familiar.
+  const cargarFamiliaresEmpleado = async (empleadoId) => {
+    if (!selectFamiliar) return;
+    if (!empleadoId) {
+      selectFamiliar.innerHTML = '<option value="">Selecciona primero un trabajador...</option>';
+      selectFamiliar.disabled = true;
+      return;
+    }
+
+    selectFamiliar.innerHTML = '<option value="">Cargando familiares...</option>';
+    selectFamiliar.disabled = true;
+
+    const respuesta = await Solicitud.get(`/api/ausencias/familiares-empleado/${empleadoId}`, {
+      claveCancelacion: 'familiares-ausencia',
+    });
+    if (respuesta.aborted) return;
+
+    const listaFamiliares = respuesta.ok && Array.isArray(respuesta.data?.data) ? respuesta.data.data : [];
+    if (listaFamiliares.length === 0) {
+      selectFamiliar.innerHTML = '<option value="">Sin familiares registrados para este trabajador</option>';
+      if (ayudaFamiliar) {
+        ayudaFamiliar.textContent = 'Este trabajador no posee familiares registrados en su expediente.';
+      }
+      return;
+    }
+
+    const opcionesHtml = listaFamiliares
+      .map((familiar) => `<option value="${familiar.familia_id}">${familiar.etiqueta}</option>`)
+      .join('');
+    selectFamiliar.innerHTML = `<option value="">Seleccionar familiar...</option>${opcionesHtml}`;
+    selectFamiliar.disabled = false;
+    if (ayudaFamiliar) {
+      ayudaFamiliar.textContent = 'El documento de soporte se archivará automáticamente en la carpeta del familiar seleccionado.';
+    }
+  };
+
+  checkPorFamiliar?.addEventListener('change', () => {
+    const activo = Boolean(checkPorFamiliar.checked);
+    contenedorFamiliar?.classList.toggle('hidden', !activo);
+    if (!activo && selectFamiliar) {
+      selectFamiliar.value = '';
+    }
+  });
+
+  selectEmpleadoPrincipal?.addEventListener('change', () => {
+    cargarFamiliaresEmpleado(Number(selectEmpleadoPrincipal.value || 0));
+  });
+
   const rangoFechas = inicializarRangoFechasDobleFormato(inputInicio, inputFin, {
     alCambiarRango: actualizarDias,
   });
@@ -278,48 +417,100 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const detalle = res.data.data;
-    const puedeConvalidar = detalle.tipo_texto === 'Reposo' && detalle.dtreposo_id && !detalle.reposo_validado;
 
     modalDetalle.abrir({
       titulo: `${detalle.tipo_texto} · ${detalle.nombre_completo}`,
       subtitulo: `${formatearFecha(detalle.fecha_inicio)} al ${formatearFecha(detalle.fecha_fin)} · ${detalle.dias_ausencia} días`,
-      contenidoHtml: renderDetalleAusencia(detalle, institucionesMapa),
-      mostrarConfirmar: Boolean(puedeConvalidar),
-      textoConfirmar: 'Guardar convalidación',
-      varianteConfirmar: 'marca',
-      alConfirmar: puedeConvalidar
-        ? async (dlg) => {
-            const formVal = dlg.querySelector('#form-validar-reposo');
-            const payloadVal = {
-              tpinstitucion_emisora_id: Number(formVal?.elements?.tpinstitucion_emisora_id?.value || 0),
-              codigo: formVal?.elements?.codigo?.value?.trim() || '',
-              num_aseguradora: Number(formVal?.elements?.num_aseguradora?.value || 0),
-              clave: Number(formVal?.elements?.clave?.value || 0),
-              fecha_expide: formVal?.elements?.fecha_expide?.value || '',
-              medico: formVal?.elements?.medico?.value?.trim() || '',
-            };
-
-            if (!payloadVal.tpinstitucion_emisora_id || !payloadVal.codigo || !payloadVal.num_aseguradora || !payloadVal.clave || !payloadVal.medico) {
-              notificarErrorFormulario(formVal, 'Completa todos los datos de convalidación del reposo.');
-              return false;
-            }
-
-            const resVal = await Solicitud.post(`/api/ausencias/reposos/validar/${detalle.dtreposo_id}`, payloadVal);
-            if (!resVal.ok || !resVal.data?.ok) {
-              notificarErrorFormulario(formVal, resVal.message || 'No se pudo convalidar el reposo médico.');
-              return false;
-            }
-
-            notificarExitoFormulario(formVal, resVal.data.message || 'Reposo médico convalidado.');
-            await cargarAusencias();
-            return true;
-          }
-        : null,
+      contenidoHtml: renderDetalleAusencia(detalle),
+      mostrarConfirmar: false,
+      alConfirmar: null,
     });
 
-    if (puedeConvalidar && modalDetalle.dialogo) {
-      const inputExpide = modalDetalle.dialogo.querySelector('#val-reposo-fecha');
-      inicializarCampoFechaDobleFormato(inputExpide);
+    if (detalle.tipo_texto === 'Reposo' && modalDetalle.dialogo) {
+      const botonToggleExtender = modalDetalle.dialogo.querySelector('#btn-toggle-extender-reposo');
+      const formExtender = modalDetalle.dialogo.querySelector('#form-extender-reposo');
+      const inputNuevaFechaFin = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-fin');
+      const inputNuevaFechaFinIso = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-fin-iso');
+      const botonConfirmarExtender = modalDetalle.dialogo.querySelector('#btn-confirmar-extension-reposo');
+      const slotCruceExtender = modalDetalle.dialogo.querySelector('[data-slot-cruce-extender]');
+      const fechaMinimaExtension = sumarUnDiaIso(detalle.fecha_fin);
+
+      inicializarCampoFechaDobleFormato(inputNuevaFechaFin, {
+        inputIso: inputNuevaFechaFinIso,
+        minDate: fechaMinimaExtension || undefined,
+      });
+
+      botonToggleExtender?.addEventListener('click', () => {
+        formExtender?.classList.toggle('hidden');
+      });
+
+      botonConfirmarExtender?.addEventListener('click', async () => {
+        if (!formExtender) return;
+        const nuevaFechaFinIso = inputNuevaFechaFinIso?.value?.trim() || '';
+        const observacionExt = modalDetalle.dialogo.querySelector('#ext-reposo-observacion')?.value?.trim() || '';
+        const inputArchivoIvss = modalDetalle.dialogo.querySelector('#ext-reposo-documento-ivss');
+        const archivoIvss = inputArchivoIvss?.files?.[0] || null;
+        const confirmarCruceExt = Boolean(modalDetalle.dialogo.querySelector('#confirmar-cruce-extender')?.checked);
+
+        if (!nuevaFechaFinIso || nuevaFechaFinIso <= (parsearFechaFlexible(detalle.fecha_fin)?.iso || '')) {
+          notificarErrorFormulario(formExtender, 'La nueva fecha fin debe ser posterior a la culminación actual del reposo.');
+          return;
+        }
+        if (!observacionExt) {
+          notificarErrorFormulario(formExtender, 'Indica el motivo o detalle médico de la extensión del reposo.');
+          return;
+        }
+        if (!archivoIvss) {
+          notificarErrorFormulario(formExtender, 'Para extender el reposo debes adjuntar la Constancia del IVSS correspondiente.');
+          return;
+        }
+        if (archivoIvss.size > 5 * 1024 * 1024) {
+          notificarErrorFormulario(formExtender, 'La Constancia del IVSS supera el tamaño máximo permitido de 5 MB.');
+          return;
+        }
+
+        const datosExtension = new FormData();
+        datosExtension.append('nueva_fecha_fin', nuevaFechaFinIso);
+        datosExtension.append('observacion', observacionExt);
+        datosExtension.append('documento_ivss', archivoIvss);
+        if (confirmarCruceExt) {
+          datosExtension.append('confirmar_interrupcion_vacaciones', '1');
+        }
+
+        botonConfirmarExtender.disabled = true;
+        try {
+          const respuestaExt = await Solicitud.post(`/api/ausencias/extender/${detalle.ausencia_id}`, datosExtension);
+
+          if (respuestaExt.status === 409 && respuestaExt.data?.requiere_confirmacion && slotCruceExtender) {
+            slotCruceExtender.innerHTML = `
+              ${construirHtmlConfirmacionCruceVacaciones(detalle.nombre_completo || 'El trabajador', respuestaExt.data.vacaciones_afectadas || [])}
+              <label class="flex items-start gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-xs font-medium text-yellow-800 cursor-pointer">
+                <input id="confirmar-cruce-extender" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+                <span>Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y extender este reposo médico.</span>
+              </label>
+            `;
+            slotCruceExtender.classList.remove('hidden');
+            window.lucide?.createIcons();
+            notificarErrorFormulario(formExtender, 'Confirma la interrupción de vacaciones activas antes de aplicar la extensión.');
+            return;
+          }
+
+          if (!respuestaExt.ok || !respuestaExt.data?.ok) {
+            notificarErrorFormulario(formExtender, respuestaExt.message || 'No se pudo extender el reposo médico.');
+            return;
+          }
+
+          notificarExitoFormulario(formExtender, respuestaExt.data.message || 'Reposo médico extendido correctamente.');
+          await cargarAusencias();
+          await verDetalleAusencia({
+            ...registro,
+            fecha_fin: nuevaFechaFinIso,
+            dias_ausencia: respuestaExt.data?.data?.dias_ausencia ?? registro.dias_ausencia,
+          });
+        } finally {
+          botonConfirmarExtender.disabled = false;
+        }
+      });
     }
   };
 
@@ -372,9 +563,31 @@ document.addEventListener('DOMContentLoaded', () => {
           tpreposo_id: form?.elements?.tpreposo_id?.value || null,
           doctor: form?.elements?.doctor?.value?.trim() || '',
           descripcion: form?.elements?.descripcion?.value?.trim() || '',
+          confirmar_interrupcion_vacaciones: Boolean(dlg.querySelector('#confirmar-cruce-editar')?.checked),
         };
 
         const resUpd = await Solicitud.put(`/api/ausencias/${registro.ausencia_id}`, payload);
+        if (resUpd.status === 409 && resUpd.data?.requiere_confirmacion) {
+          let bloqueConfirmacion = dlg.querySelector('[data-bloque-cruce-editar]');
+          if (!bloqueConfirmacion) {
+            bloqueConfirmacion = document.createElement('div');
+            bloqueConfirmacion.setAttribute('data-bloque-cruce-editar', '');
+            bloqueConfirmacion.className = 'space-y-3';
+            form?.appendChild(bloqueConfirmacion);
+          }
+
+          bloqueConfirmacion.innerHTML = `
+            ${construirHtmlConfirmacionCruceVacaciones(detalle.nombre_completo || 'El trabajador', resUpd.data.vacaciones_afectadas || [])}
+            <label class="flex items-start gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-xs font-medium text-yellow-800 cursor-pointer">
+              <input id="confirmar-cruce-editar" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+              <span>Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y guardar este reposo médico.</span>
+            </label>
+          `;
+          window.lucide?.createIcons();
+          notificarErrorFormulario(form, 'Confirma la interrupción de vacaciones activas en la casilla inferior antes de guardar.');
+          return false;
+        }
+
         if (!resUpd.ok || !resUpd.data?.ok) {
           notificarErrorFormulario(form, resUpd.message || 'No se pudo actualizar la ausencia.');
           return false;
@@ -387,54 +600,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
-  const abrirModalReanudarAusencia = (registro) => {
-    modalAccion.abrir({
-      titulo: `Reanudar labores · ${registro.nombre_completo}`,
-      subtitulo: `${registro.tipo_texto} · ${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)}`,
-      contenidoNodo: construirNodoReanudarAusencia(registro),
-      mostrarConfirmar: true,
-      textoConfirmar: 'Reanudar y devolver días',
-      varianteConfirmar: 'green',
-      alAbrir: (dlg) => {
-        const inputRean = dlg.querySelector('#reanudar-fecha');
-        inicializarCampoFechaDobleFormato(inputRean, {
-          minDate: registro.fecha_inicio || undefined,
-          maxDate: registro.fecha_fin || undefined,
-        });
-      },
-      alConfirmar: async (dlg) => {
-        const form = dlg.querySelector('#form-reanudar-ausencia');
-        const fechaReincorp = form?.elements?.fecha_reincorporacion?.value || '';
+  // Abre el modal de confirmación cuando un reposo médico coincide con vacaciones activas del trabajador.
+  const solicitarConfirmacionCruceVacaciones = (nombreTrabajador, vacacionesAfectadas = []) =>
+    new Promise((resolver) => {
+      let fueConfirmado = false;
 
-        if (!fechaReincorp) {
-          notificarErrorFormulario(form, 'Indica la fecha efectiva de reincorporación.');
-          return false;
+      const alCerrarModal = () => {
+        if (!fueConfirmado) {
+          resolver(false);
         }
+      };
 
-        const resRean = await Solicitud.post(`/api/ausencias/reanudar/${registro.ausencia_id}`, {
-          fecha_reincorporacion: fechaReincorp,
-        });
+      modalAccion.dialogo.addEventListener('close', alCerrarModal, { once: true });
 
-        if (!resRean.ok || !resRean.data?.ok) {
-          notificarErrorFormulario(form, resRean.message || 'No se pudo procesar la reanudación.');
-          return false;
-        }
-
-        notificarExitoFormulario(form, resRean.data.message || 'Ausencia reanudada correctamente.');
-        await cargarAusencias();
-        return true;
-      },
+      modalAccion.abrir({
+        titulo: 'Choque de reposo médico con vacaciones activas',
+        subtitulo: 'Cláusula 61 INCES · Interrupción y devolución de días',
+        contenidoHtml: construirHtmlConfirmacionCruceVacaciones(nombreTrabajador, vacacionesAfectadas),
+        mostrarConfirmar: true,
+        textoCancelar: 'Cancelar',
+        textoConfirmar: 'Confirmar, suspender y registrar',
+        varianteConfirmar: 'marca',
+        alConfirmar: () => {
+          fueConfirmado = true;
+          resolver(true);
+          return true;
+        },
+      });
     });
-  };
 
   const tabla = new GestorDataTable('#tabla-ausencias', {
     datos: [],
-    ordenInicial: [[4, 'desc']],
+    ordenInicial: [[3, 'desc']],
     columnas: columnasTablaAusencias(),
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return verDetalleAusencia(registro);
       if (accion === 'editar') return abrirModalEditarAusencia(registro);
-      if (accion === 'reanudar') return abrirModalReanudarAusencia(registro);
     },
   });
 
@@ -480,6 +681,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tipo = Number(document.querySelector('input[name="tipo_ausencia"]:checked')?.value || 1);
     const empleadoId = Number(document.getElementById('empleado_id')?.value || 0);
+    const esPorFamiliar = Boolean(checkPorFamiliar?.checked);
+    const familiaId = esPorFamiliar ? Number(selectFamiliar?.value || 0) : 0;
     const inicio = rangoFechas?.inicio?.obtenerIso() || '';
     const fin = rangoFechas?.fin?.obtenerIso() || '';
     const dias = calcularDiasEntreFechas(inicio, fin);
@@ -489,37 +692,92 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (esPorFamiliar && !familiaId) {
+      notificarErrorFormulario(formulario, 'Selecciona el familiar al cual corresponde esta ausencia.');
+      return;
+    }
+
     if (!validarRangoFechas(inicio, fin) || dias <= 0) {
       notificarErrorFormulario(formulario, 'La fecha fin debe ser mayor o igual a la fecha de inicio.');
       return;
     }
 
-    const payload = {
-      tipo_ausencia: tipo,
-      empleado_id: empleadoId,
-      fecha_inicio: inicio,
-      fecha_fin: fin,
-      dias_ausencia: dias,
-    };
+    const datosFormulario = new FormData();
+    datosFormulario.append('tipo_ausencia', String(tipo));
+    datosFormulario.append('empleado_id', String(empleadoId));
+    datosFormulario.append('fecha_inicio', inicio);
+    datosFormulario.append('fecha_fin', fin);
+    datosFormulario.append('dias_ausencia', String(dias));
+    if (familiaId > 0) {
+      datosFormulario.append('familia_id', String(familiaId));
+    }
+
+    const limiteBytes = 5 * 1024 * 1024;
 
     if (tipo === 1) {
-      payload.tppermiso_id = Number(document.getElementById('tppermiso_id')?.value || 0);
-      payload.motivo = document.getElementById('motivo')?.value.trim() || '';
-      payload.remunerable = Boolean(document.getElementById('remunerable')?.checked);
+      const tpPermisoId = Number(document.getElementById('tppermiso_id')?.value || 0);
+      const motivoTexto = document.getElementById('motivo')?.value.trim() || '';
+      const esRemunerable = Boolean(document.getElementById('remunerable')?.checked);
+      const archivoSoporte = document.getElementById('documento_soporte')?.files?.[0] || null;
+      const tipoDocSoporteId = Number(document.getElementById('tipo_documento_soporte_id')?.value || 15);
 
-      if (!payload.tppermiso_id || !payload.motivo) {
+      if (!tpPermisoId || !motivoTexto) {
         notificarErrorFormulario(formulario, 'Selecciona el tipo de permiso e indica el motivo.');
         return;
       }
-    } else {
-      payload.tpreposo_id = Number(document.getElementById('tpreposo_id')?.value || 0);
-      payload.tipo_institucion_emisora_id = Number(document.getElementById('tipo_institucion_emisora_id')?.value || 0);
-      payload.doctor = document.getElementById('doctor')?.value.trim() || '';
-      payload.descripcion = document.getElementById('descripcion')?.value.trim() || '';
 
-      if (!payload.tpreposo_id || !payload.descripcion) {
+      if (archivoSoporte && archivoSoporte.size > limiteBytes) {
+        notificarErrorFormulario(formulario, 'El documento justificativo del permiso supera el límite de 5 MB.');
+        return;
+      }
+
+      datosFormulario.append('tppermiso_id', String(tpPermisoId));
+      datosFormulario.append('motivo', motivoTexto);
+      datosFormulario.append('remunerable', esRemunerable ? '1' : '0');
+      if (archivoSoporte) {
+        datosFormulario.append('tipo_documento_soporte_id', String(tipoDocSoporteId));
+        datosFormulario.append('documento_soporte', archivoSoporte);
+      }
+    } else {
+      const tpReposoId = Number(document.getElementById('tpreposo_id')?.value || 0);
+      const instEmisoraId = Number(document.getElementById('tipo_institucion_emisora_id')?.value || 0);
+      const medicoTratante = document.getElementById('doctor')?.value.trim() || '';
+      const descripcionMedica = document.getElementById('descripcion')?.value.trim() || '';
+      const archivoIvss = document.getElementById('documento_ivss')?.files?.[0] || null;
+      const archivoInforme = document.getElementById('documento_informe_medico')?.files?.[0] || null;
+
+      if (!tpReposoId || !descripcionMedica) {
         notificarErrorFormulario(formulario, 'Selecciona el tipo de reposo e indica la descripción médica.');
         return;
+      }
+
+      if (!archivoIvss) {
+        notificarErrorFormulario(
+          formulario,
+          'Para registrar un reposo médico es obligatorio adjuntar la Constancia de Reposo Médico IVSS / MPPS.'
+        );
+        return;
+      }
+
+      if (archivoIvss.size > limiteBytes) {
+        notificarErrorFormulario(formulario, 'La Constancia de Reposo Médico IVSS supera el límite de 5 MB.');
+        return;
+      }
+
+      if (archivoInforme && archivoInforme.size > limiteBytes) {
+        notificarErrorFormulario(formulario, 'El informe médico adjunto supera el límite de 5 MB.');
+        return;
+      }
+
+      datosFormulario.append('tpreposo_id', String(tpReposoId));
+      if (instEmisoraId > 0) {
+        datosFormulario.append('tipo_institucion_emisora_id', String(instEmisoraId));
+      }
+      datosFormulario.append('doctor', medicoTratante);
+      datosFormulario.append('descripcion', descripcionMedica);
+      datosFormulario.append('documento_ivss', archivoIvss);
+      if (archivoInforme) {
+        datosFormulario.append('documento_informe_medico', archivoInforme);
       }
     }
 
@@ -528,7 +786,50 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnSubmit) btnSubmit.disabled = true;
 
     try {
-      const res = await Solicitud.post('/api/ausencias', payload);
+      const nombreTrabajador =
+        selectEmpleadoPrincipal?.options?.[selectEmpleadoPrincipal.selectedIndex]?.textContent?.trim() ||
+        'El trabajador seleccionado';
+
+      // Pre-verificar si el reposo médico coincide con vacaciones activas antes de enviarlo
+      if (tipo === 2) {
+        const resCruce = await Solicitud.get('/api/ausencias/verificar-cruce-vacaciones', {
+          params: {
+            empleado_id: empleadoId,
+            fecha_inicio: inicio,
+            fecha_fin: fin,
+          },
+          claveCancelacion: 'verificar-cruce-vacaciones',
+        });
+
+        if (resCruce.aborted) return;
+
+        if (resCruce.ok && resCruce.data?.data?.tiene_cruce) {
+          const vacacionesAfectadas = Array.isArray(resCruce.data.data.vacaciones_afectadas)
+            ? resCruce.data.data.vacaciones_afectadas
+            : [];
+          const confirmado = await solicitarConfirmacionCruceVacaciones(nombreTrabajador, vacacionesAfectadas);
+          if (!confirmado) {
+            return;
+          }
+          datosFormulario.append('confirmar_interrupcion_vacaciones', '1');
+        }
+      }
+
+      let res = await Solicitud.post('/api/ausencias', datosFormulario);
+
+      // Respaldo defensivo en caso de respuesta HTTP 409 desde el backend
+      if (res.status === 409 && res.data?.requiere_confirmacion) {
+        const vacacionesBackend = Array.isArray(res.data.vacaciones_afectadas)
+          ? res.data.vacaciones_afectadas
+          : [];
+        const confirmadoBackend = await solicitarConfirmacionCruceVacaciones(nombreTrabajador, vacacionesBackend);
+        if (!confirmadoBackend) {
+          return;
+        }
+        datosFormulario.set('confirmar_interrupcion_vacaciones', '1');
+        res = await Solicitud.post('/api/ausencias', datosFormulario);
+      }
+
       if (!res.ok || !res.data?.ok) {
         notificarErrorFormulario(formulario, res.message || 'No se pudo registrar la ausencia justificada.');
         return;
@@ -536,6 +837,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       notificarExitoFormulario(formulario, res.data.message || 'Ausencia justificada registrada correctamente.');
       formulario.reset();
+      contenedorFamiliar?.classList.add('hidden');
+      if (selectFamiliar) {
+        selectFamiliar.innerHTML = '<option value="">Selecciona primero un trabajador...</option>';
+        selectFamiliar.disabled = true;
+      }
       limpiarAlertaFormulario(formulario);
       alternarBloques();
       await cargarAusencias();

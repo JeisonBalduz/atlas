@@ -247,6 +247,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const selectEmpleado = document.getElementById('empleado_id');
   const tarjetaSaldo = document.getElementById('tarjeta-saldo-vacaciones');
+  const alertaReposoActivo = document.getElementById('alerta-reposo-activo-vacaciones');
+  const textoAlertaReposo = document.getElementById('texto-alerta-reposo-vacaciones');
   const nodoDiasPendientes = document.getElementById('saldo-dias-pendientes');
   const nodoPeriodosActivos = document.getElementById('saldo-periodos-activos');
   const inputInicio = document.getElementById('fecha_inicio');
@@ -260,6 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const filtroEstatus = document.getElementById('filtro-estatus-vacaciones');
 
   let saldoActualEmpleado = null;
+  let reposoActivoEmpleado = null;
   let calEditInicioActivo = null;
   let recalcularEditActivo = null;
 
@@ -297,8 +300,40 @@ document.addEventListener('DOMContentLoaded', () => {
       saldoMaximo: saldoActualEmpleado,
     });
 
+  // Muestra u oculta la alerta de reposo médico activo y bloquea el envío del formulario de vacaciones hasta su culminación.
+  const actualizarEstadoBloqueoReposo = (reposoActivo, mensajeBloqueo = '') => {
+    reposoActivoEmpleado = reposoActivo || null;
+    const formularioVacaciones = document.getElementById('formulario-vacaciones');
+    const botonSubmit = formularioVacaciones?.querySelector('button[type="submit"]');
+
+    if (reposoActivoEmpleado) {
+      const fechaCulminacion = reposoActivoEmpleado.fecha_fin_visual || formatearFecha(reposoActivoEmpleado.fecha_fin);
+      const textoFinal =
+        mensajeBloqueo ||
+        `El trabajador posee un reposo médico activo (${reposoActivoEmpleado.tipo_reposo || 'Reposo médico'}) vigente hasta el ${fechaCulminacion}. No puede solicitar vacaciones hasta que culmine.`;
+
+      if (textoAlertaReposo) textoAlertaReposo.textContent = textoFinal;
+      alertaReposoActivo?.classList.remove('hidden');
+      window.lucide?.createIcons();
+
+      if (botonSubmit) {
+        botonSubmit.disabled = true;
+        botonSubmit.classList.add('opacity-60', 'cursor-not-allowed');
+      }
+      return;
+    }
+
+    if (textoAlertaReposo) textoAlertaReposo.textContent = '';
+    alertaReposoActivo?.classList.add('hidden');
+    if (botonSubmit) {
+      botonSubmit.disabled = false;
+      botonSubmit.classList.remove('opacity-60', 'cursor-not-allowed');
+    }
+  };
+
   const consultarSaldoEmpleado = async (empleadoId) => {
     saldoActualEmpleado = null;
+    actualizarEstadoBloqueoReposo(null);
     if (inputDias) inputDias.removeAttribute('max');
 
     if (!empleadoId) {
@@ -332,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (nodoPeriodosActivos) nodoPeriodosActivos.textContent = periodosTexto;
     tarjetaSaldo?.classList.remove('hidden');
+    actualizarEstadoBloqueoReposo(saldo.reposo_activo || null, saldo.mensaje_bloqueo_reposo || '');
     recalcularPrincipal();
   };
 
@@ -710,6 +746,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (reposoActivoEmpleado) {
+      notificarErrorFormulario(
+        formulario,
+        textoAlertaReposo?.textContent ||
+          'El trabajador posee un reposo médico activo y no puede solicitar vacaciones hasta su culminación.'
+      );
+      return;
+    }
+
     const calculo = recalcularPrincipal();
     if (!calculo.inicio) {
       notificarErrorFormulario(formulario, 'Selecciona una fecha de inicio válida.');
@@ -777,6 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
       limpiarAlertaFormulario(formulario);
       tarjetaSaldo?.classList.add('hidden');
       saldoActualEmpleado = null;
+      actualizarEstadoBloqueoReposo(null);
       await cargarSolicitudes();
     } finally {
       enviando = false;

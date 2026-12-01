@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * @property int $ausencia_id
  * @property int $empleado_id
+ * @property int|null $familia_id
  * @property \Illuminate\Support\Carbon $fecha_inicio
  * @property \Illuminate\Support\Carbon $fecha_fin
  * @property int $dias_ausencia
@@ -42,6 +43,7 @@ class AusenciaJustificadaModel extends Model
     /** @var list<string> */
     protected $fillable = [
         'empleado_id',
+        'familia_id',
         'fecha_inicio',
         'fecha_fin',
         'dias_ausencia',
@@ -52,6 +54,7 @@ class AusenciaJustificadaModel extends Model
     protected $casts = [
         'ausencia_id' => 'integer',
         'empleado_id' => 'integer',
+        'familia_id' => 'integer',
         'fecha_inicio' => 'date',
         'fecha_fin' => 'date',
         'dias_ausencia' => 'integer',

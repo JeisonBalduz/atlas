@@ -22,13 +22,17 @@ final class VacacionesService extends AbstractPrecargaService
     public const CLAUSULA_VACACIONES_COLECTIVAS = 'Cláusula 29 — Convención Colectiva de Trabajo INCES';
 
     private UtilidadesService $utilidades;
+    private AusenciasRepososService $ausenciasRepososService;
 
     /** @var array<int, list<string>> */
     private array $feriadosPorAnioCache = [];
 
-    public function __construct(?UtilidadesService $utilidades = null)
-    {
+    public function __construct(
+        ?UtilidadesService $utilidades = null,
+        ?AusenciasRepososService $ausenciasRepososService = null,
+    ) {
         $this->utilidades = $utilidades ?? new UtilidadesService();
+        $this->ausenciasRepososService = $ausenciasRepososService ?? new AusenciasRepososService();
     }
 
     private const FERIADOS_FIJOS_MM_DD = [
@@ -338,6 +342,19 @@ final class VacacionesService extends AbstractPrecargaService
             throw new InvalidArgumentException('La fecha final no puede ser menor que la fecha de inicio.', 422);
         }
 
+        // Regla de negocio: un trabajador con reposo activo no puede solicitar ni registrar vacaciones hasta culminarlo
+        $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones(
+            $empleadoId,
+            $fechaInicio,
+            $fechaFinal
+        );
+        if ($reposoActivo !== null) {
+            throw new InvalidArgumentException(
+                $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo),
+                422
+            );
+        }
+
         $row = DB::connection()->selectOne(
             'SELECT * FROM public.fn_registrar_solicitud_vacaciones(?, ?, ?, ?, ?)',
             [$empleadoId, $diasSolicitados, $fechaInicio, $fechaFinal, $gerencia]
@@ -506,6 +523,19 @@ final class VacacionesService extends AbstractPrecargaService
 
         $solicitudId = (int) $solicitud->solicitud_vacaciones_id;
         $empleadoId = (int) $solicitud->empleado_id;
+
+        // Validar que el trabajador no posea un reposo médico activo o solapado que aún no culmine
+        $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones(
+            $empleadoId,
+            $fechaInicio,
+            $fechaFinal
+        );
+        if ($reposoActivo !== null) {
+            throw new InvalidArgumentException(
+                $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo),
+                422
+            );
+        }
 
         DB::connection()->transaction(function () use (
             $solicitud,
@@ -971,7 +1001,92 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Ejecuta `public.fn_reintegrar_vacaciones_por_reposo(...)`.
+     * Busca las solicitudes de vacaciones aprobadas activas (`estatus` 2 o 4) de un trabajador
+     * cuyo rango de disfrute se cruce con el período de un reposo médico.
+     *
+     * @return list<array{
+     *     solicitud_vacaciones_id: int,
+     *     estatus: int,
+     *     estatus_texto: string,
+     *     fecha_inicio: string,
+     *     fecha_inicio_visual: string,
+     *     fecha_final: string,
+     *     fecha_final_visual: string,
+     *     dias_solicitado: int,
+     *     inicio_cruce_visual: string,
+     *     fin_cruce_visual: string
+     * }>
+     */
+    public function buscarVacacionesActivasSolapadas(
+        int $empleadoId,
+        string $fechaInicioReposo,
+        string $fechaFinReposo,
+        ?int $detalleReposoIdExcluir = null
+    ): array {
+        $inicioReposo = trim($fechaInicioReposo);
+        $finReposo = trim($fechaFinReposo);
+
+        if ($empleadoId <= 0 || $inicioReposo === '' || $finReposo === '' || $finReposo < $inicioReposo) {
+            return [];
+        }
+
+        $consultaSolicitudes = DB::table('solicitud_vacaciones')
+            ->where('empleado_id', $empleadoId)
+            ->whereIn('estatus', [2, 4])
+            ->where('fecha_inicio', '<=', $finReposo)
+            ->where('fecha_final', '>=', $inicioReposo);
+
+        if ($detalleReposoIdExcluir !== null && $detalleReposoIdExcluir > 0) {
+            $consultaSolicitudes->whereNotExists(static function ($subconsulta) use ($detalleReposoIdExcluir): void {
+                $subconsulta->select(DB::raw('1'))
+                    ->from('detalle_solicitud_reposo')
+                    ->whereColumn('detalle_solicitud_reposo.solicitud_vacaciones_id', 'solicitud_vacaciones.solicitud_vacaciones_id')
+                    ->where('detalle_solicitud_reposo.dtreposo_id', $detalleReposoIdExcluir);
+            });
+        }
+
+        $solicitudes = $consultaSolicitudes
+            ->orderBy('fecha_inicio', 'asc')
+            ->get([
+                'solicitud_vacaciones_id',
+                'estatus',
+                'fecha_inicio',
+                'fecha_final',
+                'dias_solicitado',
+            ]);
+
+        $resultado = [];
+        foreach ($solicitudes as $solicitudVacacion) {
+            $fechaInicioVac = substr((string) ($solicitudVacacion->fecha_inicio ?? ''), 0, 10);
+            $fechaFinalVac = substr((string) ($solicitudVacacion->fecha_final ?? ''), 0, 10);
+            if ($fechaInicioVac === '' || $fechaFinalVac === '') {
+                continue;
+            }
+
+            $estatus = (int) ($solicitudVacacion->estatus ?? 0);
+            $inicioCruce = $fechaInicioVac >= $inicioReposo ? $fechaInicioVac : $inicioReposo;
+            $finCruce = $fechaFinalVac <= $finReposo ? $fechaFinalVac : $finReposo;
+
+            $resultado[] = [
+                'solicitud_vacaciones_id' => (int) ($solicitudVacacion->solicitud_vacaciones_id ?? 0),
+                'estatus' => $estatus,
+                'estatus_texto' => $estatus === 4 ? 'Aprobada por Gerencia' : 'Aprobada por RRHH',
+                'fecha_inicio' => $fechaInicioVac,
+                'fecha_inicio_visual' => date('d-m-Y', strtotime($fechaInicioVac)),
+                'fecha_final' => $fechaFinalVac,
+                'fecha_final_visual' => date('d-m-Y', strtotime($fechaFinalVac)),
+                'dias_solicitado' => (int) ($solicitudVacacion->dias_solicitado ?? 0),
+                'inicio_cruce_visual' => date('d-m-Y', strtotime($inicioCruce)),
+                'fin_cruce_visual' => date('d-m-Y', strtotime($finCruce)),
+            ];
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Ejecuta `public.fn_reintegrar_vacaciones_por_reposo(...)` garantizando idempotencia para evitar
+     * devoluciones duplicadas si un mismo detalle de reposo ya fue procesado.
      */
     public function reintegrarVacacionesPorReposo(
         int $empleadoId,
@@ -979,6 +1094,21 @@ final class VacacionesService extends AbstractPrecargaService
         string $fechaFinReposo,
         int $detalleReposoId
     ): string {
+        if ($detalleReposoId <= 0) {
+            return '';
+        }
+
+        // Verificar si aún existen solicitudes aprobadas no vinculadas a este reposo (permite reintegrar en prórrogas)
+        $solicitudesPendientes = $this->buscarVacacionesActivasSolapadas(
+            $empleadoId,
+            $fechaInicioReposo,
+            $fechaFinReposo,
+            $detalleReposoId
+        );
+        if ($solicitudesPendientes === []) {
+            return 'Este reposo médico ya aplicó previamente el reintegro de vacaciones; no se duplicó la devolución de días.';
+        }
+
         $row = DB::connection()->selectOne(
             'SELECT public.fn_reintegrar_vacaciones_por_reposo(?, ?, ?, ?) AS resultado',
             [$empleadoId, $fechaInicioReposo, $fechaFinReposo, $detalleReposoId]

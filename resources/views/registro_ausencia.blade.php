@@ -29,7 +29,7 @@
                 <span>Control de Ausencias <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Ausencias Justificadas</h1>
-            <p class="text-sm text-zinc-400">Gestiona permisos administrativos y reposos médicos con reintegro automático vacacional y reanudación anticipada</p>
+            <p class="text-sm text-zinc-400">Gestiona permisos administrativos y reposos médicos con historial de prórrogas, soportes documentales y control vacacional</p>
         </div>
     </header>
 
@@ -72,7 +72,7 @@
             <p class="text-sm text-zinc-500">Los campos se adaptan según selecciones Permiso o Reposo.</p>
         </header>
 
-        <form id="formulario-ausencia" class="space-y-5" novalidate>
+        <form id="formulario-ausencia" class="space-y-5" enctype="multipart/form-data" novalidate>
             @component('components.alerta_formulario')
             @endcomponent
 
@@ -101,6 +101,26 @@
                 'options' => $empleados ?? [],
             ])
             @endcomponent
+
+            {{-- Asignación opcional a un familiar del trabajador --}}
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <span class="text-sm font-medium text-zinc-900">¿Esta ausencia corresponde a un familiar?</span>
+                    <input type="checkbox" id="es_por_familiar" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+                </label>
+
+                <div id="contenedor-familiar-ausencia" class="hidden space-y-1.5">
+                    <label for="familia_id" class="block text-xs font-medium text-zinc-700">Familiar vinculado</label>
+                    <select
+                        id="familia_id"
+                        name="familia_id"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    >
+                        <option value="">Selecciona primero un trabajador...</option>
+                    </select>
+                    <p id="ayuda-familiar-ausencia" class="text-xs text-zinc-500">El documento de soporte se archivará automáticamente en la carpeta del familiar seleccionado.</p>
+                </div>
+            </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
@@ -197,6 +217,25 @@
                     <span class="text-sm font-medium text-zinc-900">Permiso remunerable</span>
                     <input type="checkbox" id="remunerable" name="remunerable" checked class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
                 </label>
+
+                @component('components.select', [
+                    'label' => 'Tipo de documento soporte (opcional)',
+                    'id' => 'tipo_documento_soporte_id',
+                    'name' => 'tipo_documento_soporte_id',
+                    'placeholder' => 'Seleccionar tipo de documento...',
+                    'options' => $tipos_documentos ?? [],
+                    'selected' => 15,
+                ])
+                @endcomponent
+
+                @component('components.file', [
+                    'label' => 'Documento justificativo del permiso (opcional)',
+                    'id' => 'documento_soporte',
+                    'name' => 'documento_soporte',
+                    'accept' => '.pdf,.jpg,.jpeg,.png,.webp',
+                    'hint' => 'PDF o imagen (máx. 5 MB). Se archivará como soporte del permiso.',
+                ])
+                @endcomponent
             </div>
 
             {{-- Campos específicos de DetalleReposo --}}
@@ -238,6 +277,25 @@
                     'maxlength' => 255,
                 ])
                 @endcomponent
+
+                @component('components.file', [
+                    'label' => 'Constancia de Reposo Médico IVSS / MPPS *',
+                    'id' => 'documento_ivss',
+                    'name' => 'documento_ivss',
+                    'accept' => '.pdf,.jpg,.jpeg,.png,.webp',
+                    'hint' => 'Obligatorio para reposos médicos. PDF o imagen (máx. 5 MB).',
+                    'required' => true,
+                ])
+                @endcomponent
+
+                @component('components.file', [
+                    'label' => 'Informe médico y tratamiento (opcional)',
+                    'id' => 'documento_informe_medico',
+                    'name' => 'documento_informe_medico',
+                    'accept' => '.pdf,.jpg,.jpeg,.png,.webp',
+                    'hint' => 'Soporte clínico adicional si aplica (máx. 5 MB).',
+                ])
+                @endcomponent
             </div>
 
             <button
@@ -272,7 +330,6 @@
                     <th>Cédula</th>
                     <th>Empleado</th>
                     <th class="text-center">Tipo</th>
-                    <th>Detalle / Motivo</th>
                     <th>Inicio</th>
                     <th>Fin</th>
                     <th class="text-center">Días</th>
@@ -284,7 +341,7 @@
     @endcomponent
 </div>
 
-{{-- Modal de detalle / convalidación de ausencia --}}
+{{-- Modal de detalle, historial y prórroga de ausencia --}}
 @component('components.modal_detalle', [
     'id' => 'modal-detalle-ausencia',
     'titulo' => 'Detalle de ausencia justificada',
@@ -293,11 +350,11 @@
 ])
 @endcomponent
 
-{{-- Modal reutilizable para editar o reanudar ausencias --}}
+{{-- Modal reutilizable para editar ausencias y confirmar interrupción de vacaciones --}}
 @component('components.modal', [
     'id' => 'modal-accion-ausencia',
     'titulo' => 'Gestionar ausencia justificada',
-    'subtitulo' => 'Edita o reanuda anticipadamente la ausencia seleccionada.',
+    'subtitulo' => 'Edita los datos de la ausencia seleccionada.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
@@ -392,29 +449,6 @@
         </div>
     </form>
 </template>
-
-{{-- Plantilla HTML reutilizable para reanudar labores anticipadamente --}}
-<template id="tpl-form-reanudar-ausencia">
-    <form id="form-reanudar-ausencia" class="space-y-4" novalidate>
-        <div data-slot-alerta-reanudar></div>
-        <div>
-            <label for="reanudar-fecha" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha efectiva de reincorporación *</label>
-            <div class="relative">
-                <input
-                    id="reanudar-fecha"
-                    type="text"
-                    placeholder="dd-mm-yyyy"
-                    autocomplete="off"
-                    required
-                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
-                />
-                <input type="hidden" id="reanudar-fecha-iso" name="fecha_reincorporacion" />
-            </div>
-            <p data-reanudar-ayuda class="mt-1 text-xs text-zinc-500"></p>
-        </div>
-    </form>
-</template>
-@include('components.templates.form_validar_reposo')
 @endsection
 
 @push('scripts')

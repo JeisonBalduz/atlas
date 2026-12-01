@@ -70,8 +70,9 @@ $router->group('/api', function (Router $router): void {
 
     // --- Ausencias Justificadas (Permisos y Reposos Médicos) ---
     $router->get('/ausencias', [RegistroAusenciaController::class, 'listar']);
-    $router->post('/ausencias/reanudar/@id:[0-9]+', [RegistroAusenciaController::class, 'reanudar']);
-    $router->post('/ausencias/reposos/validar/@id:[0-9]+', [RegistroAusenciaController::class, 'validarReposo']);
+    $router->get('/ausencias/verificar-cruce-vacaciones', [RegistroAusenciaController::class, 'verificarCruceVacaciones']);
+    $router->get('/ausencias/familiares-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'familiaresEmpleado']);
+    $router->post('/ausencias/extender/@id:[0-9]+', [RegistroAusenciaController::class, 'extenderReposo']);
     $router->get('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'show']);
     $router->post('/ausencias', [RegistroAusenciaController::class, 'store']);
     $router->put('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'update']);

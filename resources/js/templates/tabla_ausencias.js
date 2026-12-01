@@ -29,14 +29,14 @@ export const columnasTablaAusencias = () => [
     name: 'tipo_ausencia_descripcion',
     className: 'text-center',
     defaultContent: 'Permiso',
-    render: (valorCelda) => crearBadge(valorCelda || 'Permiso', valorCelda === 'Permiso' ? 'sky' : 'yellow'),
-  },
-  {
-    data: 'detalle',
-    name: 'detalle',
-    orderable: false,
-    defaultContent: '—',
-    render: (valorCelda) => valorCelda || '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => {
+      const badgeHtml = crearBadge(valorCelda || 'Permiso', valorCelda === 'Permiso' ? 'sky' : 'yellow');
+      if (!filaRegistro?.familiar_nombre) {
+        return badgeHtml;
+      }
+
+      return `<div class="flex flex-col items-center gap-1">${badgeHtml}<span class="text-[11px] font-medium text-zinc-500">Familiar: ${filaRegistro.familiar_nombre}</span></div>`;
+    },
   },
   {
     data: 'fecha_inicio',
@@ -77,15 +77,6 @@ export const columnasTablaAusencias = () => [
           etiqueta: 'Editar',
           icono: 'pencil',
           variante: 'zinc',
-        }),
-        crearBotonAccion({
-          accion: 'reanudar',
-          id: filaRegistro.ausencia_id,
-          etiqueta: 'Reanudar',
-          titulo: 'Reanudar labores y devolver días no disfrutados',
-          icono: 'rotate-ccw',
-          variante: 'green',
-          deshabilitado: Number(filaRegistro.dias_ausencia || 0) <= 0,
         }),
       ]),
   },

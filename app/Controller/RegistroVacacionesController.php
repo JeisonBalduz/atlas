@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Http\LimpiarInputs;
 use App\Model\Vacaciones\SolicitudVacacionesModel;
+use App\Services\AusenciasRepososService;
 use App\Services\CatalogosService;
 use App\Services\ContextoSesion;
 use App\Services\VacacionesService;
@@ -19,15 +20,18 @@ use Throwable;
 final class RegistroVacacionesController extends BaseController
 {
     private VacacionesService $vacacionesService;
+    private AusenciasRepososService $ausenciasRepososService;
 
     public function __construct(
         Engine $app,
         Config $config,
         private CatalogosService $catalogos,
         ?VacacionesService $vacacionesService = null,
+        ?AusenciasRepososService $ausenciasRepososService = null,
     ) {
         parent::__construct($app, $config);
-        $this->vacacionesService = $vacacionesService ?? new VacacionesService();
+        $this->ausenciasRepososService = $ausenciasRepososService ?? new AusenciasRepososService();
+        $this->vacacionesService = $vacacionesService ?? new VacacionesService(null, $this->ausenciasRepososService);
     }
 
     public function render(): void
@@ -300,6 +304,7 @@ final class RegistroVacacionesController extends BaseController
             }
 
             $diasPendientes = (int) ($resumen['total_dias_pendientes'] ?? 0);
+            $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones($id);
 
             $this->jsonOk([
                 'empleado_id' => $id,
@@ -308,6 +313,10 @@ final class RegistroVacacionesController extends BaseController
                 'resumen_periodos' => $etiquetasPeriodos !== []
                     ? 'Períodos: ' . implode(', ', $etiquetasPeriodos)
                     : 'Sin períodos vacacionales abiertos',
+                'reposo_activo' => $reposoActivo,
+                'mensaje_bloqueo_reposo' => $reposoActivo !== null
+                    ? $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo)
+                    : null,
             ]);
         } catch (Throwable) {
             $this->jsonError('No se pudo consultar el saldo vacacional del trabajador.', 500);

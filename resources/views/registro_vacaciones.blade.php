@@ -110,6 +110,21 @@
                 </div>
             </article>
 
+            {{-- Alerta de bloqueo por reposo médico activo --}}
+            <article
+                id="alerta-reposo-activo-vacaciones"
+                role="alert"
+                class="hidden rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+            >
+                <div class="flex items-start gap-3">
+                    <i data-lucide="shield-alert" class="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        <p class="font-semibold text-red-800">Solicitud bloqueada por reposo médico activo</p>
+                        <p id="texto-alerta-reposo-vacaciones" class="text-xs leading-relaxed text-red-800"></p>
+                    </div>
+                </div>
+            </article>
+
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
                     <label
