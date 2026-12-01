@@ -25,6 +25,13 @@ export const crearListaDetalle = (items = [], columnas = 2) => {
   return `<dl class="grid grid-cols-1 gap-3 ${claseCols} text-sm">${tarjetas}</dl>`;
 };
 
+const TAMANOS_MODAL = {
+  sm: "max-w-md",
+  md: "max-w-xl",
+  lg: "max-w-3xl",
+  xl: "max-w-5xl",
+};
+
 /**
  * Componente único y reutilizable de ventana modal sobre `<dialog>` (`components/modal.blade.php`).
  * Recibe cualquier contenido dinámico: tablas, detalle estático o formularios.
@@ -45,6 +52,7 @@ export class Modal {
     this.nodoTitulo = this.dialogo.querySelector("[data-modal-titulo]");
     this.nodoSubtitulo = this.dialogo.querySelector("[data-modal-subtitulo]");
     this.nodoCuerpo = this.dialogo.querySelector("[data-modal-cuerpo]");
+    this.botonCancelar = this.dialogo.querySelector("[data-modal-pie] [data-modal-cerrar]");
     this.botonConfirmar = this.dialogo.querySelector("[data-modal-confirmar]");
     this.accionConfirmarActual = null;
     this.textoCargandoActual = "Procesando...";
@@ -53,6 +61,13 @@ export class Modal {
   }
 
   abrir(opciones = {}) {
+    if (opciones.tamano && TAMANOS_MODAL[opciones.tamano]) {
+      Object.values(TAMANOS_MODAL).forEach((clase) => {
+        this.dialogo.classList.remove(clase);
+      });
+      this.dialogo.classList.add(TAMANOS_MODAL[opciones.tamano]);
+    }
+
     if (opciones.titulo !== undefined && this.nodoTitulo) {
       this.nodoTitulo.textContent = opciones.titulo;
     }
@@ -62,7 +77,13 @@ export class Modal {
       this.nodoSubtitulo.classList.toggle("hidden", !opciones.subtitulo);
     }
 
-    if (opciones.contenidoHtml !== undefined) {
+    if (opciones.textoCancelar && this.botonCancelar) {
+      this.botonCancelar.textContent = opciones.textoCancelar;
+    }
+
+    if (opciones.contenidoNodo instanceof Node) {
+      this.establecerContenido(opciones.contenidoNodo);
+    } else if (opciones.contenidoHtml !== undefined) {
       this.establecerContenido(opciones.contenidoHtml);
     }
 
@@ -70,6 +91,10 @@ export class Modal {
 
     if (!this.dialogo.open) {
       this.dialogo.showModal();
+    }
+
+    if (typeof opciones.alAbrir === "function") {
+      opciones.alAbrir(this.dialogo);
     }
 
     window.lucide?.createIcons();
@@ -81,9 +106,13 @@ export class Modal {
     }
   }
 
-  establecerContenido(html) {
+  establecerContenido(contenido) {
     if (!this.nodoCuerpo) return;
-    this.nodoCuerpo.innerHTML = html;
+    if (contenido instanceof Node) {
+      this.nodoCuerpo.replaceChildren(contenido);
+    } else {
+      this.nodoCuerpo.innerHTML = contenido;
+    }
     inicializarSelectsPersonalizados(this.nodoCuerpo);
     inicializarCalendariosContenedor(this.nodoCuerpo);
     window.lucide?.createIcons();

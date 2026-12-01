@@ -85,8 +85,9 @@ class RegistrosEmpleadosController extends BaseController
         $limite = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 30;
         $incluirPendientes = in_array((string) ($query['incluir_pendientes'] ?? ''), ['1', 'true'], true);
         $sinUsuario = in_array((string) ($query['sin_usuario'] ?? ''), ['1', 'true'], true);
+        $excluirJubilados = in_array((string) ($query['excluir_jubilados'] ?? ''), ['1', 'true'], true);
 
-        $this->jsonOk($this->catalogos->buscarEmpleadosActivosParaSelect($busqueda, $limite, $incluirPendientes, $sinUsuario));
+        $this->jsonOk($this->catalogos->buscarEmpleadosActivosParaSelect($busqueda, $limite, $incluirPendientes, $sinUsuario, $excluirJubilados));
     }
 
     public function datatable(): void
@@ -386,6 +387,37 @@ class RegistrosEmpleadosController extends BaseController
             return;
         }
 
+        $this->responderFamiliaresEmpleado($empleado);
+    }
+
+    /**
+     * [GET] Lista los familiares asociados a un trabajador buscando a partir de su `persona_id`.
+     */
+    public function familiaresPorPersona(string $personaId): void
+    {
+        $id = $this->idPositivo($personaId, 'persona');
+        if ($id === null) {
+            return;
+        }
+
+        $empleado = EmpleadosModel::query()
+            ->with(['persona', 'cargo', 'departamento', 'familiares.persona', 'familiares.tipoParentesco'])
+            ->where('persona_id', $id)
+            ->first();
+
+        if (!$empleado instanceof EmpleadosModel) {
+            $this->jsonError('El trabajador seleccionado no existe.', 404);
+            return;
+        }
+
+        $this->responderFamiliaresEmpleado($empleado);
+    }
+
+    /**
+     * Serializa y responde la carga familiar de un empleado ya hidratado.
+     */
+    private function responderFamiliaresEmpleado(EmpleadosModel $empleado): void
+    {
         $hoy = new DateTimeImmutable('today');
         $familiaresData = [];
 
@@ -426,6 +458,7 @@ class RegistrosEmpleadosController extends BaseController
             'ok' => true,
             'empleado' => [
                 'empleado_id' => (int) $empleado->empleado_id,
+                'persona_id' => (int) $empleado->persona_id,
                 'codigo_empleado' => (string) ($empleado->codigo_empleado ?? ''),
                 'cedula' => $personaTitular instanceof PersonasModel
                     ? strtoupper((string) $personaTitular->nacionalidad) . '-' . (string) $personaTitular->cedula

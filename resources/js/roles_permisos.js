@@ -9,23 +9,14 @@ import { Modal } from '/js/components/modal/Modal.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaRoles } from '/js/templates/tabla_roles.js';
 
-const renderFormularioModalRol = (rolEditar = null) => `
-  <form id="form-modal-rol" class="space-y-4" novalidate>
-    <div>
-      <label for="input-nombre-rol" class="block text-sm font-medium text-zinc-900 mb-1.5">Nombre del rol *</label>
-      <input
-        id="input-nombre-rol"
-        name="rol"
-        type="text"
-        maxlength="50"
-        value="${rolEditar?.rol || ''}"
-        placeholder="Ej: Coordinador Regional"
-        required
-        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
-      />
-    </div>
-  </form>
-`;
+// Clona <template id="tpl-form-rol"> y precarga el nombre del rol si corresponde a edición.
+const construirNodoModalRol = (rolEditar = null) => {
+  const tpl = document.getElementById('tpl-form-rol');
+  const frag = tpl.content.cloneNode(true);
+  const inputNombre = frag.querySelector('#input-nombre-rol');
+  if (inputNombre) inputNombre.value = rolEditar?.rol || '';
+  return frag;
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   const modalRol = new Modal('#modal-formulario-rol');
@@ -62,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalRol.abrir({
       titulo: rolEditar ? `Editar rol · ${rolEditar.rol}` : 'Crear nuevo rol',
       subtitulo: 'Se guarda directamente en la tabla public.rol.',
-      contenidoHtml: renderFormularioModalRol(rolEditar),
+      contenidoNodo: construirNodoModalRol(rolEditar),
       mostrarConfirmar: true,
       textoConfirmar: rolEditar ? 'Actualizar rol' : 'Crear rol',
       varianteConfirmar: 'marca',
@@ -148,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnGuardar) btnGuardar.disabled = true;
 
     try {
-      const res = await Solicitud.put(`/api/roles/${rolSeleccionado.rol_id}/permisos`, {
+      const res = await Solicitud.put(`/api/roles/permisos/${rolSeleccionado.rol_id}`, {
         permiso_ids: permisoIds,
         sincronizar_usuarios: sincronizarUsuarios,
       });

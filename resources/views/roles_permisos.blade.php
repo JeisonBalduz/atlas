@@ -185,6 +185,23 @@
     'varianteConfirmar' => 'marca',
 ])
 @endcomponent
+
+<template id="tpl-form-rol">
+    <form id="form-modal-rol" class="space-y-4" novalidate>
+        <div>
+            <label for="input-nombre-rol" class="block text-sm font-medium text-zinc-900 mb-1.5">Nombre del rol *</label>
+            <input
+                id="input-nombre-rol"
+                name="rol"
+                type="text"
+                maxlength="50"
+                placeholder="Ej: Coordinador Regional"
+                required
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+            />
+        </div>
+    </form>
+</template>
 @endsection
 
 @push('scripts')

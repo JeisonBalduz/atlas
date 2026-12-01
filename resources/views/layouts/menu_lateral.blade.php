@@ -274,7 +274,7 @@
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-1 py-2 ml-6">
                         <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
-                        <a href="#" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Ficha
+                        <a href="/ficha-tecnica" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Ficha
                             técnica</a>
                         <a href="#" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Cargar
                             archivos</a>

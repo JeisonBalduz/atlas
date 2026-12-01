@@ -121,48 +121,18 @@
 </div>
 
 {{-- Modal de confirmación de descarga --}}
-<dialog
-    id="modal-confirmar-descarga"
-    role="alertdialog"
-    aria-modal="true"
-    aria-labelledby="modal-confirmar-descarga-titulo"
-    aria-describedby="modal-confirmar-descarga-descripcion"
-    closedby="any"
-    class="z-60 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
->
-    <section class="p-6 space-y-4">
-        <header class="flex items-center justify-between gap-3">
-            <h2 id="modal-confirmar-descarga-titulo" class="text-zinc-900 font-semibold text-base">
-                Confirmar descarga
-            </h2>
-        </header>
-
-        <div
-            id="modal-confirmar-descarga-descripcion"
-            class="bg-yellow-50 border border-yellow-200 text-yellow-900 rounded-lg p-4 text-sm leading-relaxed"
-        >
-            <p>¿Estás seguro de descargar este archivo?</p>
-            <p id="descarga-nombre-archivo" class="mt-1 font-semibold"></p>
-        </div>
-
-        <footer class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
-            <button
-                type="button"
-                id="btn-cancelar-descarga"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 cursor-pointer"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                id="btn-aceptar-descarga"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 cursor-pointer"
-            >
-                Aceptar
-            </button>
-        </footer>
-    </section>
-</dialog>
+@component('components.modal_alerta_confirmacion', [
+    'id' => 'modal-confirmar-descarga',
+    'titulo' => 'Confirmar descarga',
+    'mensaje' => '¿Estás seguro de descargar este archivo?',
+    'submensajeId' => 'descarga-nombre-archivo',
+    'variante' => 'yellow',
+    'varianteCancelar' => 'red',
+    'textoCancelar' => 'Cancelar',
+    'varianteAceptar' => 'green',
+    'textoAceptar' => 'Aceptar',
+])
+@endcomponent
 @endsection
 
 @push('scripts')

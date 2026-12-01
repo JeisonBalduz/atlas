@@ -73,7 +73,7 @@
     </article>
 
     {{-- Bloque 1: Formulario de marcaje Entrada / Salida --}}
-    <section class="col-span-full lg:col-span-5 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Registrar Entrada o Salida</h2>
             <p class="text-sm text-zinc-500">Selecciona al trabajador activo para registrar su movimiento.</p>

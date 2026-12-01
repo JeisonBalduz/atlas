@@ -48,7 +48,10 @@ export const columnasTablaBeneficios = () => [
   {
     data: 'estatus',
     className: 'text-center',
-    render: (v) => crearBadge(v || 'Pendiente', v === 'Aprobado' ? 'green' : 'yellow'),
+    render: (v) => {
+      const variante = v === 'Aprobado' ? 'green' : v === 'Negado' ? 'red' : 'yellow';
+      return crearBadge(v || 'Pendiente', variante);
+    },
   },
   {
     data: null,

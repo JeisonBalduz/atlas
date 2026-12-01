@@ -145,6 +145,8 @@
     'textoConfirmar' => 'Eliminar registro',
 ])
 @endcomponent
+
+@include('components.templates.form_discapacidad')
 @endsection
 
 @push('scripts') {{-- CARGAR SCRIPTS DE JS --}}

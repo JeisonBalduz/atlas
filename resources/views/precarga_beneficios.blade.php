@@ -1,0 +1,228 @@
+@extends('layouts.app')
+
+@section('titulo', 'Precarga de Beneficios Masivos')
+
+@push('styles')
+    @include('components.datatables_assets')
+@endpush
+
+@section('main_class', 'ml-20 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+
+@section('menu_lateral')
+    @include('layouts.menu_lateral')
+@endsection
+
+@section('header')
+    @include('layouts.header')
+@endsection
+
+@section('contenido')
+<div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
+
+    {{-- Card 1 (Bento Marca): Título de Precarga y enlace para volver --}}
+    <header class="col-span-full lg:col-span-8 rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-marca-100">
+                <i data-lucide="layers" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <span>Bienestar Social · Revisión Previa</span>
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">PRECARGA de beneficios masivos</h1>
+            <p class="text-sm text-marca-100">Revisa, depura o agrega beneficiarios pendientes antes de confirmar la asignación definitiva y su fecha de aprobación.</p>
+        </div>
+
+        <nav aria-label="Navegación de precarga" class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+                href="/beneficios"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-marca"
+            >
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Regresar a Beneficios</span>
+            </a>
+        </nav>
+    </header>
+
+    {{-- Card 2 (Bento Blanca): Contador en tiempo real de personas incluidas --}}
+    <article class="col-span-full lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personas en Precarga</span>
+            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 border border-sky-200 text-sky-800">
+                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+            </div>
+        </div>
+        <div class="mt-4">
+            <p id="contador-precarga-beneficios" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_pendientes ?? 0 }}</p>
+            <p id="subtitulo-contador-precarga" class="mt-2 text-xs font-medium text-zinc-500">Empleados y familiares seleccionados en tiempo real</p>
+        </div>
+    </article>
+
+    {{-- Barra de filtros y botón Agregar persona --}}
+    <section class="col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div class="md:col-span-4">
+                @component('components.select', [
+                    'label' => 'Filtrar por beneficiario',
+                    'id' => 'filtro-tipo-persona-precarga',
+                    'name' => 'tipo_persona',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Empleados y Familiares',
+                        'empleado' => 'Solo Empleados',
+                        'familiar' => 'Solo Familiares',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div class="md:col-span-5">
+                @component('components.select', [
+                    'label' => 'Filtrar por tipo de beneficio',
+                    'id' => 'filtro-beneficio-precarga',
+                    'name' => 'beneficio_id',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los beneficios'] + ($tipos_beneficio ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div class="md:col-span-3 flex md:justify-end">
+                <button
+                    type="button"
+                    id="btn-agregar-persona-precarga"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Agregar persona</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    {{-- Tabla principal de precarga --}}
+    @component('components.contenedor_tabla', [
+        'idTitulo' => 'titulo-tabla-precarga-beneficios',
+        'icono' => 'list-checks',
+        'titulo' => 'Listado de Precarga Pendiente',
+        'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
+    ])
+        <table id="tabla-precarga-beneficios" class="w-full text-sm text-left">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+                <tr>
+                    <th class="w-12 text-center">
+                        <input
+                            type="checkbox"
+                            id="chk-maestro-precarga-beneficios"
+                            checked
+                            aria-label="Seleccionar o desmarcar visibles"
+                            class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-2 focus:ring-marca-500 cursor-pointer"
+                        />
+                    </th>
+                    <th>Nombre y Apellido</th>
+                    <th>Cédula</th>
+                    <th>Edad</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-zinc-700"></tbody>
+        </table>
+
+        {{-- 3 Botones inferiores de acción --}}
+        <footer class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-slate-200 pt-5">
+            <button
+                type="button"
+                id="btn-actualizar-precarga"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="refresh-cw" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Actualizar cambios</span>
+            </button>
+
+            <button
+                type="button"
+                id="btn-aceptar-precarga"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="check-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Aceptar</span>
+            </button>
+
+            <button
+                type="button"
+                id="btn-cancelar-precarga"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="trash-2" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Cancelar</span>
+            </button>
+        </footer>
+    @endcomponent
+</div>
+
+{{-- Modal para agregar manualmente una persona a la precarga --}}
+@component('components.modal', [
+    'id' => 'modal-agregar-persona-precarga',
+    'titulo' => 'Agregar persona a la precarga',
+    'subtitulo' => 'Selecciona un empleado o familiar y el beneficio a incluir.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Agregar a precarga',
+    'varianteConfirmar' => 'marca',
+])
+    <form id="form-agregar-persona-precarga" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        @component('components.select', [
+            'label' => 'Persona (Empleado o Familiar)',
+            'id' => 'precarga_persona_id',
+            'name' => 'persona_id',
+            'placeholder' => 'Buscar por nombre o cédula...',
+            'required' => true,
+            'search' => true,
+            'remoteUrl' => '/api/select/personas',
+            'options' => [],
+        ])
+        @endcomponent
+
+        @component('components.select', [
+            'label' => 'Tipo de beneficio',
+            'id' => 'precarga_beneficio_id',
+            'name' => 'beneficio_id',
+            'placeholder' => 'Seleccionar beneficio...',
+            'required' => true,
+            'search' => true,
+            'options' => $tipos_beneficio ?? [],
+        ])
+        @endcomponent
+    </form>
+@endcomponent
+
+{{-- Modal confirmación Aceptar precarga --}}
+@component('components.modal_alerta_confirmacion', [
+    'id' => 'modal-confirmar-aceptar-precarga',
+    'titulo' => 'Confirmar carga masiva',
+    'mensaje' => '¿Estás seguro de realizar/generar esta carga masiva?',
+    'variante' => 'yellow',
+    'varianteCancelar' => 'red',
+    'textoCancelar' => 'Cancelar',
+    'varianteAceptar' => 'green',
+    'textoAceptar' => 'Aceptar',
+])
+@endcomponent
+
+{{-- Modal advertencia Cancelar precarga --}}
+@component('components.modal_alerta_confirmacion', [
+    'id' => 'modal-confirmar-cancelar-precarga',
+    'titulo' => 'Cancelar precarga masiva',
+    'mensaje' => 'Al cancelar estas asignaciones no hay vuelta atrás, se cancelarán en su totalidad y deberá generar otra.',
+    'variante' => 'red',
+    'varianteCancelar' => 'neutro',
+    'textoCancelar' => 'Volver',
+    'varianteAceptar' => 'red',
+    'textoAceptar' => 'Cancelar totalidad',
+])
+@endcomponent
+@endsection
+
+@push('scripts')
+    <script type="module" src="/js/precarga_beneficios.js"></script>
+@endpush

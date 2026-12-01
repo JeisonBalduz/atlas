@@ -187,6 +187,8 @@
     'textoConfirmar' => 'Confirmar baja',
 ])
 @endcomponent
+
+@include('components.templates.form_discapacidad')
 @endsection
 
 @push('scripts') {{-- CARGAR SCRIPTS DE JS --}}

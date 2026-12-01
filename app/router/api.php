@@ -14,6 +14,7 @@ use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
+use App\Controller\FichaTecnicaController;
 use App\Controller\InicioController;
 use App\Controller\RegistrarEmpleadoController;
 use App\Controller\RegistrarFamiliarController;
@@ -40,24 +41,25 @@ $router->group('/api', function (Router $router): void {
     // --- Trabajadores ---
     $router->post('/empleados/datatable', [RegistrosEmpleadosController::class, 'datatable']);
     $router->get('/empleados/datatable', [RegistrosEmpleadosController::class, 'datatable']);
-    $router->get('/empleados/@id:[0-9]+/familiares', [RegistrosEmpleadosController::class, 'familiares']);
-    $router->get('/empleados/@id:[0-9]+/documentos', [RegistrosEmpleadosController::class, 'listarDocumentos']);
-    $router->get('/empleados/@id:[0-9]+/recaudos', [EditarEmpleadoController::class, 'recaudos']);
+    $router->get('/empleados/familiares/@id:[0-9]+', [RegistrosEmpleadosController::class, 'familiares']);
+    $router->get('/empleados/familiares-persona/@personaId:[0-9]+', [RegistrosEmpleadosController::class, 'familiaresPorPersona']);
+    $router->get('/empleados/documentos/@id:[0-9]+', [RegistrosEmpleadosController::class, 'listarDocumentos']);
+    $router->get('/empleados/recaudos/@id:[0-9]+', [EditarEmpleadoController::class, 'recaudos']);
+    $router->post('/empleados/activar/@id:[0-9]+', [RegistrosEmpleadosController::class, 'activar']);
+    $router->post('/empleados/activar', [RegistrosEmpleadosController::class, 'activar']);
+    $router->post('/empleados/discapacidad/@id:[0-9]+', [RegistrosEmpleadosController::class, 'asignarDiscapacidad']);
     $router->get('/empleados/@id:[0-9]+', [RegistrosEmpleadosController::class, 'show']);
     $router->post('/empleados', [RegistrarEmpleadoController::class, 'store']);
     $router->put('/empleados/@id:[0-9]+', [EditarEmpleadoController::class, 'update']);
     $router->post('/empleados/@id:[0-9]+', [EditarEmpleadoController::class, 'update']);
-    $router->post('/empleados/activar', [RegistrosEmpleadosController::class, 'activar']);
-    $router->post('/empleados/@id:[0-9]+/activar', [RegistrosEmpleadosController::class, 'activar']);
-    $router->post('/empleados/@id:[0-9]+/discapacidad', [RegistrosEmpleadosController::class, 'asignarDiscapacidad']);
     $router->get('/discapacidad/catalogos', [RegistrosEmpleadosController::class, 'catalogosDiscapacidad']);
     $router->delete('/empleados/@id:[0-9]+', [RegistrosEmpleadosController::class, 'destroy']);
 
     // --- Familiares ---
     $router->post('/familiares/datatable', [RegistrosFamiliaresController::class, 'datatable']);
     $router->get('/familiares/datatable', [RegistrosFamiliaresController::class, 'datatable']);
-    $router->get('/familiares/@id:[0-9]+/recaudos', [EditarFamiliarController::class, 'recaudos']);
-    $router->post('/familiares/@id:[0-9]+/discapacidad', [RegistrosFamiliaresController::class, 'asignarDiscapacidad']);
+    $router->get('/familiares/recaudos/@id:[0-9]+', [EditarFamiliarController::class, 'recaudos']);
+    $router->post('/familiares/discapacidad/@id:[0-9]+', [RegistrosFamiliaresController::class, 'asignarDiscapacidad']);
     $router->get('/familiares/@id:[0-9]+', [RegistrosFamiliaresController::class, 'show']);
     $router->post('/familiares', [RegistrarFamiliarController::class, 'store']);
     $router->put('/familiares/@id:[0-9]+', [EditarFamiliarController::class, 'update']);
@@ -66,20 +68,27 @@ $router->group('/api', function (Router $router): void {
 
     // --- Ausencias Justificadas (Permisos y Reposos Médicos) ---
     $router->get('/ausencias', [RegistroAusenciaController::class, 'listar']);
+    $router->post('/ausencias/reanudar/@id:[0-9]+', [RegistroAusenciaController::class, 'reanudar']);
+    $router->post('/ausencias/reposos/validar/@id:[0-9]+', [RegistroAusenciaController::class, 'validarReposo']);
     $router->get('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'show']);
     $router->post('/ausencias', [RegistroAusenciaController::class, 'store']);
     $router->put('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'update']);
-    $router->post('/ausencias/@id:[0-9]+/reanudar', [RegistroAusenciaController::class, 'reanudar']);
-    $router->post('/ausencias/reposos/@id:[0-9]+/validar', [RegistroAusenciaController::class, 'validarReposo']);
 
-    // --- Vacaciones ---
+    // --- Vacaciones y Colectivas ---
     $router->get('/vacaciones', [RegistroVacacionesController::class, 'listar']);
     $router->get('/vacaciones/feriados', [RegistroVacacionesController::class, 'feriados']);
+    $router->get('/vacaciones/colectivas/info', [RegistroVacacionesController::class, 'infoColectivas']);
+    $router->post('/vacaciones/colectivas/generar', [RegistroVacacionesController::class, 'generarColectivas']);
+    $router->get('/vacaciones/colectivas/precarga', [RegistroVacacionesController::class, 'listarPrecargaColectivas']);
+    $router->post('/vacaciones/colectivas/precarga/agregar', [RegistroVacacionesController::class, 'agregarPrecargaColectivas']);
+    $router->post('/vacaciones/colectivas/precarga/actualizar', [RegistroVacacionesController::class, 'actualizarPrecargaColectivas']);
+    $router->post('/vacaciones/colectivas/precarga/aprobar', [RegistroVacacionesController::class, 'aprobarPrecargaColectivas']);
+    $router->post('/vacaciones/colectivas/precarga/cancelar', [RegistroVacacionesController::class, 'cancelarPrecargaColectivas']);
     $router->get('/vacaciones/saldo/@empleadoId:[0-9]+', [RegistroVacacionesController::class, 'saldo']);
+    $router->post('/vacaciones/estatus/@id:[0-9]+', [RegistroVacacionesController::class, 'cambiarEstatus']);
     $router->get('/vacaciones/@id:[0-9]+', [RegistroVacacionesController::class, 'show']);
     $router->post('/vacaciones', [RegistroVacacionesController::class, 'store']);
     $router->put('/vacaciones/@id:[0-9]+', [RegistroVacacionesController::class, 'update']);
-    $router->post('/vacaciones/@id:[0-9]+/estatus', [RegistroVacacionesController::class, 'cambiarEstatus']);
 
     // --- Asistencia Diaria (Entrada / Salida y bloqueo por reposo) ---
     $router->get('/asistencia', [AsistenciaController::class, 'listar']);
@@ -87,33 +96,41 @@ $router->group('/api', function (Router $router): void {
     $router->post('/asistencia/entrada', [AsistenciaController::class, 'entrada']);
     $router->post('/asistencia/salida', [AsistenciaController::class, 'salida']);
 
-    // --- Beneficios Socioeconómicos ---
+    // --- Beneficios Socioeconómicos y Precarga Masiva ---
     $router->get('/beneficios', [RegistroBeneficiosController::class, 'listar']);
     $router->get('/beneficios/estado-documental', [RegistroBeneficiosController::class, 'estadoDocumental']);
+    $router->get('/beneficios/precarga', [RegistroBeneficiosController::class, 'listarPrecarga']);
+    $router->post('/beneficios/precarga/agregar', [RegistroBeneficiosController::class, 'agregarPrecarga']);
+    $router->post('/beneficios/precarga/actualizar', [RegistroBeneficiosController::class, 'actualizarPrecarga']);
+    $router->post('/beneficios/precarga/aprobar', [RegistroBeneficiosController::class, 'aprobarPrecarga']);
+    $router->post('/beneficios/precarga/cancelar', [RegistroBeneficiosController::class, 'cancelarPrecarga']);
     $router->post('/beneficios', [RegistroBeneficiosController::class, 'store']);
     $router->post('/beneficios/carga-masiva', [RegistroBeneficiosController::class, 'cargaMasiva']);
+    $router->post('/beneficios/aprobar/@id:[0-9]+', [RegistroBeneficiosController::class, 'aprobar']);
     $router->put('/beneficios/@id:[0-9]+', [RegistroBeneficiosController::class, 'update']);
     $router->post('/beneficios/@id:[0-9]+', [RegistroBeneficiosController::class, 'update']);
-    $router->post('/beneficios/@id:[0-9]+/aprobar', [RegistroBeneficiosController::class, 'aprobar']);
 
     // --- Seguridad: Usuarios, Roles y Permisos ---
     $router->get('/usuarios', [UsuariosController::class, 'listar']);
     $router->post('/usuarios', [UsuariosController::class, 'store']);
+    $router->post('/usuarios/estatus/@id:[0-9]+', [UsuariosController::class, 'cambiarEstatus']);
+    $router->get('/usuarios/permisos/@id:[0-9]+', [UsuariosController::class, 'permisos']);
+    $router->put('/usuarios/permisos/@id:[0-9]+', [UsuariosController::class, 'actualizarPermisos']);
     $router->put('/usuarios/@id:[0-9]+', [UsuariosController::class, 'update']);
-    $router->post('/usuarios/@id:[0-9]+/estatus', [UsuariosController::class, 'cambiarEstatus']);
-    $router->get('/usuarios/@id:[0-9]+/permisos', [UsuariosController::class, 'permisos']);
-    $router->put('/usuarios/@id:[0-9]+/permisos', [UsuariosController::class, 'actualizarPermisos']);
 
     $router->get('/roles', [RolesPermisosController::class, 'listar']);
     $router->post('/roles', [RolesPermisosController::class, 'store']);
+    $router->put('/roles/permisos/@id:[0-9]+', [RolesPermisosController::class, 'actualizarPermisos']);
     $router->put('/roles/@id:[0-9]+', [RolesPermisosController::class, 'update']);
-    $router->put('/roles/@id:[0-9]+/permisos', [RolesPermisosController::class, 'actualizarPermisos']);
 
-    // --- Gestión Documental (DocumentosInces, vigencia, reemplazo y explorador) ---
+    // --- Gestión Documental y Ficha Técnica ---
+    $router->post('/ficha-tecnica/datatable', [FichaTecnicaController::class, 'datatable']);
+    $router->get('/ficha-tecnica/datatable', [FichaTecnicaController::class, 'datatable']);
+    $router->get('/ficha-tecnica/empleado/@id:[0-9]+', [FichaTecnicaController::class, 'obtenerDatosFicha']);
     $router->get('/archivos/raices', [ArchivosController::class, 'raices']);
     $router->get('/archivos/empleado/@id:[0-9]+', [ArchivosController::class, 'empleado']);
     $router->post('/documentos', [RegistrosEmpleadosController::class, 'subirDocumento']);
-    $router->post('/documentos/@id:[0-9]+/reemplazar', [RegistrosEmpleadosController::class, 'reemplazarDocumento']);
+    $router->post('/documentos/reemplazar/@id:[0-9]+', [RegistrosEmpleadosController::class, 'reemplazarDocumento']);
 
     // --- Selects dependientes de Ubicación ---
     $router->get('/ubicacion/municipios/@estadoId:[0-9]+', [RegistrarEmpleadoController::class, 'municipios']);
@@ -126,7 +143,7 @@ $router->group('/api', function (Router $router): void {
     // --- Catálogos / Tablas Maestras ---
     $router->get('/catalogos/@tipo', [TablasMaestrasController::class, 'index']);
     $router->post('/catalogos/@tipo', [TablasMaestrasController::class, 'store']);
+    $router->post('/catalogos/@tipo/activar/@id:[0-9]+', [TablasMaestrasController::class, 'activar']);
     $router->put('/catalogos/@tipo/@id:[0-9]+', [TablasMaestrasController::class, 'update']);
-    $router->post('/catalogos/@tipo/@id:[0-9]+/activar', [TablasMaestrasController::class, 'activar']);
     $router->delete('/catalogos/@tipo/@id:[0-9]+', [TablasMaestrasController::class, 'destroy']);
 }, [SesionMiddleware::class]);

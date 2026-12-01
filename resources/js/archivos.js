@@ -2,16 +2,14 @@ import { Solicitud } from '/js/class/Solicitud.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
-
-const escaparHtml = (texto) =>
-  String(texto ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+import {
+  escaparHtml,
+  obtenerIniciales,
+  renderAvatarCircular,
+} from '/js/utils/html.js';
 
 const formatearTamano = (bytes) => {
   const num = Number(bytes || 0);
@@ -27,12 +25,6 @@ const iconoPorFormato = (formato) => {
   return { icono: 'file', clase: 'text-zinc-600' };
 };
 
-const obtenerIniciales = (nombres, apellidos) => {
-  const p1 = String(nombres || '').trim().charAt(0);
-  const p2 = String(apellidos || '').trim().charAt(0);
-  return `${p1}${p2}`.toUpperCase() || 'TR';
-};
-
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
@@ -44,58 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const tituloCarpetas = document.getElementById('titulo-carpetas');
   const contArbol = document.getElementById('arbol-carpetas');
 
-  const dialogDescarga = document.getElementById('modal-confirmar-descarga');
-  const descargaNombreEl = document.getElementById('descarga-nombre-archivo');
-  const btnCancelarDescarga = document.getElementById('btn-cancelar-descarga');
-  const btnAceptarDescarga = document.getElementById('btn-aceptar-descarga');
+  const confirmarDescarga = crearConfirmadorDialogo('#modal-confirmar-descarga');
 
   const cacheArboles = new Map();
   const nombresArchivos = new Map();
-  let resolverConfirmacionDescarga = null;
-
-  const solicitarConfirmacionDescarga = () => {
-    if (!dialogDescarga) return Promise.resolve(true);
-    if (resolverConfirmacionDescarga || dialogDescarga.open) {
-      return Promise.resolve(false);
-    }
-
-    return new Promise((resolve) => {
-      resolverConfirmacionDescarga = resolve;
-      dialogDescarga.returnValue = '';
-      dialogDescarga.showModal();
-    });
-  };
-
-  dialogDescarga?.addEventListener('close', () => {
-    const aceptado = dialogDescarga.returnValue === 'aceptar';
-    dialogDescarga.returnValue = '';
-    if (typeof resolverConfirmacionDescarga === 'function') {
-      const resolver = resolverConfirmacionDescarga;
-      resolverConfirmacionDescarga = null;
-      resolver(aceptado);
-    }
-  });
-
-  if (dialogDescarga && !('closedBy' in HTMLDialogElement.prototype)) {
-    dialogDescarga.addEventListener('click', (evento) => {
-      if (evento.target !== dialogDescarga) return;
-      const rect = dialogDescarga.getBoundingClientRect();
-      const dentro =
-        rect.top <= evento.clientY &&
-        evento.clientY <= rect.top + rect.height &&
-        rect.left <= evento.clientX &&
-        evento.clientX <= rect.left + rect.width;
-      if (!dentro) dialogDescarga.close('cancelar');
-    });
-  }
-
-  btnCancelarDescarga?.addEventListener('click', () => {
-    dialogDescarga?.close('cancelar');
-  });
-
-  btnAceptarDescarga?.addEventListener('click', () => {
-    dialogDescarga?.close('aceptar');
-  });
 
   const mostrarFallbackIniciales = (nombres, apellidos) => {
     if (perfilFoto) {
@@ -280,10 +224,15 @@ document.addEventListener('DOMContentLoaded', () => {
       contArbol.innerHTML = carpetas
         .map((r) => {
           const badgeDocs = crearBadge(`${r.total_documentos ?? 0} archivos`, Number(r.total_documentos) > 0 ? 'marca' : 'neutro');
+          const avatarHtml = renderAvatarCircular({
+            src: r.foto_url,
+            nombre: r.nombre_completo,
+          });
           return `
             <details data-empleado-id="${Number(r.empleado_id)}" class="rounded-2xl border border-slate-200 bg-white">
               <summary class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 select-none">
                 <div class="flex items-center gap-3 min-w-0">
+                  ${avatarHtml}
                   <i data-lucide="folder" class="h-5 w-5 text-marca-600 shrink-0" aria-hidden="true"></i>
                   <div class="min-w-0">
                     <span class="block text-sm font-semibold text-zinc-900 truncate">${escaparHtml(r.nombre_completo)}</span>
@@ -357,10 +306,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (accion === 'descargar') {
-      if (descargaNombreEl) {
-        descargaNombreEl.textContent = nombresArchivos.get(Number(id)) || `Documento #${id}`;
-      }
-      const confirmado = await solicitarConfirmacionDescarga();
+      const confirmado = await confirmarDescarga({
+        submensaje: nombresArchivos.get(Number(id)) || `Documento #${id}`,
+      });
       if (!confirmado) return;
 
       const enlace = document.createElement('a');

@@ -6,6 +6,7 @@ import {
   notificarErrorFormulario,
   notificarExitoFormulario,
 } from '/js/components/alerta/alerta.js';
+import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import {
   crearMarkupSelectPersonalizado,
@@ -34,43 +35,27 @@ const leerMapaSelect = (selectEl) => {
   return mapa;
 };
 
-const renderFormularioEditarUsuario = (usuario, rolesMapa) => `
-  <form id="form-editar-usuario" class="space-y-4" novalidate>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label for="edit-usr-nombre" class="block text-sm font-medium text-zinc-900 mb-1.5">Nombre de usuario *</label>
-        <input id="edit-usr-nombre" name="nombre_usuario" type="text" maxlength="30" value="${usuario.nombre_usuario || ''}" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-      <div>
-        ${crearMarkupSelectPersonalizado({
-          id: 'edit-usr-rol',
-          nombre: 'rol_id',
-          etiqueta: 'Rol asignado *',
-          opciones: rolesMapa,
-          valorSeleccionado: String(usuario.rol_id || ''),
-          requerido: true,
-        })}
-      </div>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label for="edit-usr-clave" class="block text-sm font-medium text-zinc-900 mb-1.5">Nueva contraseña (opcional)</label>
-        <input id="edit-usr-clave" name="contrasena" type="password" placeholder="Dejar vacío para mantener" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-      <div>
-        <label for="edit-usr-pin" class="block text-sm font-medium text-zinc-900 mb-1.5">PIN (opcional)</label>
-        <input id="edit-usr-pin" name="pin" type="number" placeholder="Ej: 1234" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-    </div>
-    <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
-      <div>
-        <span class="block text-sm font-medium text-zinc-900">Restablecer permisos base del rol</span>
-        <span class="block text-xs text-zinc-500">Sincroniza los permisos de este usuario con la plantilla de su rol.</span>
-      </div>
-      <input type="checkbox" name="heredar_permisos_rol" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-    </label>
-  </form>
-`;
+// Clona <template id="tpl-form-editar-usuario"> y puebla sus campos de manera segura en DOM.
+const construirNodoEditarUsuario = (usuario, rolesMapa) => {
+  const tpl = document.getElementById('tpl-form-editar-usuario');
+  const frag = tpl.content.cloneNode(true);
+  const inputNombre = frag.querySelector('#edit-usr-nombre');
+  const slotRol = frag.querySelector('[data-slot-rol]');
+
+  if (inputNombre) inputNombre.value = usuario.nombre_usuario || '';
+  if (slotRol) {
+    slotRol.innerHTML = crearMarkupSelectPersonalizado({
+      id: 'edit-usr-rol',
+      nombre: 'rol_id',
+      etiqueta: 'Rol asignado *',
+      opciones: rolesMapa,
+      valorSeleccionado: String(usuario.rol_id || ''),
+      requerido: true,
+    });
+  }
+
+  return frag;
+};
 
 const renderGruposPermisos = (catalogo, idsActivos, soloPermitidos = false) => {
   const setActivos = new Set((idsActivos || []).map(Number));
@@ -144,57 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalGestion = new Modal('#modal-gestion-usuario');
   const modalEstatus = new Modal('#modal-estatus-usuario');
 
-  const dialogConfirmarCrear = document.getElementById('modal-confirmar-crear-usuario');
-  const btnCancelarConfirmarCrear = document.getElementById('btn-cancelar-crear-usuario');
-  const btnAceptarConfirmarCrear = document.getElementById('btn-aceptar-crear-usuario');
+  const confirmarCrearUsuario = crearConfirmadorDialogo('#modal-confirmar-crear-usuario');
 
   let filtroEstadoActual = 'todos';
   let permisosPorRol = new Map();
-  let resolverConfirmacionCrear = null;
-
-  const solicitarConfirmacionCrearUsuario = () => {
-    if (!dialogConfirmarCrear) return Promise.resolve(true);
-    if (resolverConfirmacionCrear || dialogConfirmarCrear.open) {
-      return Promise.resolve(false);
-    }
-
-    return new Promise((resolve) => {
-      resolverConfirmacionCrear = resolve;
-      dialogConfirmarCrear.returnValue = '';
-      dialogConfirmarCrear.showModal();
-    });
-  };
-
-  dialogConfirmarCrear?.addEventListener('close', () => {
-    const aceptado = dialogConfirmarCrear.returnValue === 'aceptar';
-    dialogConfirmarCrear.returnValue = '';
-    if (typeof resolverConfirmacionCrear === 'function') {
-      const resolver = resolverConfirmacionCrear;
-      resolverConfirmacionCrear = null;
-      resolver(aceptado);
-    }
-  });
-
-  if (dialogConfirmarCrear && !('closedBy' in HTMLDialogElement.prototype)) {
-    dialogConfirmarCrear.addEventListener('click', (evento) => {
-      if (evento.target !== dialogConfirmarCrear) return;
-      const rect = dialogConfirmarCrear.getBoundingClientRect();
-      const dentro =
-        rect.top <= evento.clientY &&
-        evento.clientY <= rect.top + rect.height &&
-        rect.left <= evento.clientX &&
-        evento.clientX <= rect.left + rect.width;
-      if (!dentro) dialogConfirmarCrear.close('cancelar');
-    });
-  }
-
-  btnCancelarConfirmarCrear?.addEventListener('click', () => {
-    dialogConfirmarCrear?.close('cancelar');
-  });
-
-  btnAceptarConfirmarCrear?.addEventListener('click', () => {
-    dialogConfirmarCrear?.close('aceptar');
-  });
 
   const actualizarResumenCards = (resumen) => {
     if (!resumen) return;
@@ -256,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mostrarConfirmar: false,
     });
 
-    const res = await Solicitud.get(`/api/usuarios/${usuario.usuario_id}/permisos`);
+    const res = await Solicitud.get(`/api/usuarios/permisos/${usuario.usuario_id}`);
     if (!res.ok || !res.data?.ok) {
       modalGestion.establecerContenido('<p class="py-6 text-center text-sm text-red-600">No se pudieron cargar los permisos del usuario.</p>');
       return;
@@ -277,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
           Number(c.value)
         );
 
-        const resSave = await Solicitud.put(`/api/usuarios/${usuario.usuario_id}/permisos`, {
+        const resSave = await Solicitud.put(`/api/usuarios/permisos/${usuario.usuario_id}`, {
           permiso_ids: seleccionados,
         });
 
@@ -306,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalGestion.abrir({
       titulo: `Editar cuenta · @${usuario.nombre_usuario}`,
       subtitulo: usuario.nombre_completo || '',
-      contenidoHtml: renderFormularioEditarUsuario(usuario, rolesMapa),
+      contenidoNodo: construirNodoEditarUsuario(usuario, rolesMapa),
       mostrarConfirmar: true,
       textoConfirmar: 'Actualizar cuenta',
       varianteConfirmar: 'marca',
@@ -357,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
       textoConfirmar: activar ? 'Activar usuario' : 'Desactivar usuario',
       varianteConfirmar: activar ? 'green' : 'red',
       alConfirmar: async () => {
-        const res = await Solicitud.post(`/api/usuarios/${usuario.usuario_id}/estatus`, {
+        const res = await Solicitud.post(`/api/usuarios/estatus/${usuario.usuario_id}`, {
           estatus: activar ? 1 : 0,
         });
 
@@ -444,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return false;
     }
 
-    const confirmado = await solicitarConfirmacionCrearUsuario();
+    const confirmado = await confirmarCrearUsuario();
     if (!confirmado) return false;
 
     const res = await Solicitud.post('/api/usuarios', {

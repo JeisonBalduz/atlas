@@ -242,47 +242,66 @@
 @endcomponent
 
 {{-- Modal 2: Confirmación de creación de usuario --}}
-<dialog
-    id="modal-confirmar-crear-usuario"
-    role="alertdialog"
-    aria-modal="true"
-    aria-labelledby="modal-confirmar-crear-usuario-titulo"
-    aria-describedby="modal-confirmar-crear-usuario-descripcion"
-    closedby="any"
-    class="z-60 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
->
-    <section class="p-6 space-y-4">
-        <header class="flex items-center justify-between gap-3">
-            <h2 id="modal-confirmar-crear-usuario-titulo" class="text-zinc-900 font-semibold text-base">
-                Confirmar creación de usuario
-            </h2>
-        </header>
+@component('components.modal_alerta_confirmacion', [
+    'id' => 'modal-confirmar-crear-usuario',
+    'titulo' => 'Confirmar creación de usuario',
+    'mensaje' => '¿Estás seguro de crear este usuario?',
+    'variante' => 'yellow',
+    'varianteCancelar' => 'red',
+    'textoCancelar' => 'Cancelar',
+    'varianteAceptar' => 'green',
+    'textoAceptar' => 'Aceptar',
+])
+@endcomponent
 
-        <div
-            id="modal-confirmar-crear-usuario-descripcion"
-            class="bg-yellow-50 border border-yellow-200 text-yellow-900 rounded-lg p-4 text-sm leading-relaxed"
-        >
-            <p>¿Estás seguro de crear este usuario?</p>
+{{-- Plantilla HTML reutilizable para edición de cuenta de usuario --}}
+<template id="tpl-form-editar-usuario">
+    <form id="form-editar-usuario" class="space-y-4" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="edit-usr-nombre" class="block text-sm font-medium text-zinc-900 mb-1.5">Nombre de usuario *</label>
+                <input
+                    id="edit-usr-nombre"
+                    name="nombre_usuario"
+                    type="text"
+                    maxlength="30"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+            <div data-slot-rol></div>
         </div>
-
-        <footer class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
-            <button
-                type="button"
-                id="btn-cancelar-crear-usuario"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 cursor-pointer"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                id="btn-aceptar-crear-usuario"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 cursor-pointer"
-            >
-                Aceptar
-            </button>
-        </footer>
-    </section>
-</dialog>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="edit-usr-clave" class="block text-sm font-medium text-zinc-900 mb-1.5">Nueva contraseña (opcional)</label>
+                <input
+                    id="edit-usr-clave"
+                    name="contrasena"
+                    type="password"
+                    placeholder="Dejar vacío para mantener"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+            <div>
+                <label for="edit-usr-pin" class="block text-sm font-medium text-zinc-900 mb-1.5">PIN (opcional)</label>
+                <input
+                    id="edit-usr-pin"
+                    name="pin"
+                    type="number"
+                    placeholder="Ej: 1234"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+        </div>
+        <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
+            <div>
+                <span class="block text-sm font-medium text-zinc-900">Restablecer permisos base del rol</span>
+                <span class="block text-xs text-zinc-500">Sincroniza los permisos de este usuario con la plantilla de su rol.</span>
+            </div>
+            <input type="checkbox" name="heredar_permisos_rol" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+        </label>
+    </form>
+</template>
 @endsection
 
 @push('scripts')

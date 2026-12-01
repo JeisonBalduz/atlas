@@ -30,15 +30,23 @@ const leerEstadosDesdeDom = (contenedor) => {
 
 const renderCampoFormularioCatalogo = (campo, registroEditar) => {
   const idCampo = `modal-catalogo-${campo.nombre}`;
-  const valorActual = registroEditar ? (registroEditar[campo.nombre] ?? '') : '';
+  let valorActual = registroEditar ? (registroEditar[campo.nombre] ?? '') : '';
+
+  if (campo.tipo === 'date' && valorActual) {
+    valorActual = String(valorActual).slice(0, 10);
+  }
 
   if (campo.tipo === 'checkbox') {
-    const marcado = registroEditar ? Boolean(valorActual) : true;
+    const marcado = registroEditar ? Boolean(valorActual) : (campo.valorDefecto ?? true);
+    const descripcion =
+      campo.nombre === 'activo'
+        ? 'Define si este registro aparece habilitado en los selectores de formularios.'
+        : '';
     return crearCheck({
       id: idCampo,
       nombre: campo.nombre,
       etiqueta: campo.etiqueta,
-      descripcion: 'Define si este registro aparece habilitado en los selectores de formularios.',
+      descripcion,
       marcado,
     });
   }
@@ -59,6 +67,26 @@ const renderCampoFormularioCatalogo = (campo, registroEditar) => {
   const maxAttr = campo.maximo ? `maxlength="${campo.maximo}"` : '';
   const reqAttr = campo.requerido ? 'required' : '';
 
+  if (campo.tipo === 'textarea') {
+    return `
+      <div class="space-y-1.5">
+        <label for="${idCampo}" class="block text-sm font-medium text-zinc-900">${campo.etiqueta}</label>
+        <textarea
+          id="${idCampo}"
+          name="${campo.nombre}"
+          rows="3"
+          ${maxAttr}
+          ${reqAttr}
+          class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+        >${valorActual}</textarea>
+      </div>
+    `;
+  }
+
+  const minAttr = campo.min !== undefined ? `min="${campo.min}"` : '';
+  const maxNumAttr = campo.max !== undefined ? `max="${campo.max}"` : '';
+  const stepAttr = campo.step !== undefined ? `step="${campo.step}"` : '';
+
   return `
     <div class="space-y-1.5">
       <label for="${idCampo}" class="block text-sm font-medium text-zinc-900">${campo.etiqueta}</label>
@@ -68,6 +96,9 @@ const renderCampoFormularioCatalogo = (campo, registroEditar) => {
         type="${campo.tipo}"
         value="${valorActual}"
         ${maxAttr}
+        ${minAttr}
+        ${maxNumAttr}
+        ${stepAttr}
         ${reqAttr}
         class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
       />
@@ -100,7 +131,11 @@ const leerPayloadFormulario = (formulario, campos) => {
     if (campo.requerido && !valorTexto) valido = false;
 
     const esNumerico = campo.tipo === 'number' || campo.nombre.endsWith('_id');
-    payload[campo.nombre] = esNumerico ? Number(valorTexto) : valorTexto;
+    if (valorTexto === '') {
+      payload[campo.nombre] = null;
+    } else {
+      payload[campo.nombre] = esNumerico ? Number(valorTexto) : valorTexto;
+    }
   });
 
   return valido ? payload : null;
@@ -265,6 +300,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectEstadoModal = dialogo.querySelector('#modal-catalogo-estado_id');
     const selectMunicipioModal = dialogo.querySelector('#modal-catalogo-municipio_id');
 
+    if (catalogoActivo === 'dias_feriados') {
+      const chkRecurrente = dialogo.querySelector('#modal-catalogo-es_recurrente');
+      const wrapFecha = dialogo.querySelector('#modal-catalogo-fecha')?.closest('div');
+      const wrapMes = dialogo.querySelector('#modal-catalogo-mes')?.closest('div');
+      const wrapDia = dialogo.querySelector('#modal-catalogo-dia')?.closest('div');
+
+      const alternarModalidadFeriado = () => {
+        const recurrente = Boolean(chkRecurrente?.checked);
+        wrapFecha?.classList.toggle('hidden', recurrente);
+        wrapMes?.classList.toggle('hidden', !recurrente);
+        wrapDia?.classList.toggle('hidden', !recurrente);
+      };
+
+      chkRecurrente?.addEventListener('change', alternarModalidadFeriado);
+      alternarModalidadFeriado();
+      return;
+    }
+
     if (catalogoActivo === 'parroquias' && selectEstadoModal && selectMunicipioModal) {
       const estadoInicial = registroEditar
         ? String(registroEditar?.municipio?.estado_id || '')
@@ -333,31 +386,51 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = registro[config.claveId];
     const campoPrincipal = config.campos[0]?.nombre;
     const etiquetaItem = campoPrincipal && registro[campoPrincipal] ? registro[campoPrincipal] : `#${id}`;
+    const esEliminacionFisica = config.tieneActivo === false;
+
+    const titulo = esEliminacionFisica
+      ? 'Confirmar eliminación de registro'
+      : activar
+        ? 'Confirmar activación de registro'
+        : 'Confirmar desactivación de registro';
+
+    const mensajeHtml = esEliminacionFisica
+      ? `¿Estás seguro de eliminar <strong>${etiquetaItem}</strong> de <strong>${config.titulo}</strong>? Esta acción no podrá completarse si está asociado a otros registros.`
+      : activar
+        ? `¿Estás seguro de que deseas activar <strong>${etiquetaItem}</strong> en <strong>${config.titulo}</strong>? Volverá a aparecer en los selectores de formularios.`
+        : `¿Deseas desactivar <strong>${etiquetaItem}</strong> en <strong>${config.titulo}</strong>? Dejará de mostrarse en los selectores de formularios, pero se mantendrá en el historial.`;
+
+    const textoConfirmar = esEliminacionFisica
+      ? 'Eliminar registro'
+      : activar
+        ? 'Activar registro'
+        : 'Desactivar registro';
 
     modalEliminar.abrir({
-      titulo: activar ? 'Confirmar activación de registro' : 'Confirmar desactivación de registro',
+      titulo,
       subtitulo: config.titulo,
       contenidoHtml: crearAlertaConfirmacion({
         variante: activar ? 'green' : 'red',
-        icono: activar ? 'check-circle' : 'ban',
-        mensajeHtml: activar
-          ? `¿Estás seguro de que deseas activar <strong>${etiquetaItem}</strong> en <strong>${config.titulo}</strong>? Volverá a aparecer en los selectores de formularios.`
-          : `¿Deseas desactivar <strong>${etiquetaItem}</strong> en <strong>${config.titulo}</strong>? Dejará de mostrarse en los selectores de formularios, pero se mantendrá en el historial.`,
+        icono: esEliminacionFisica ? 'trash-2' : activar ? 'check-circle' : 'ban',
+        mensajeHtml,
       }),
-      textoConfirmar: activar ? 'Activar registro' : 'Desactivar registro',
+      textoConfirmar,
       varianteConfirmar: activar ? 'green' : 'red',
       textoCargando: 'Procesando...',
       alConfirmar: async () => {
         const res = activar
-          ? await Solicitud.post(`/api/catalogos/${catalogoActivo}/${id}/activar`, {})
+          ? await Solicitud.post(`/api/catalogos/${catalogoActivo}/activar/${id}`, {})
           : await Solicitud.delete(`/api/catalogos/${catalogoActivo}/${id}`);
 
         if (!res.ok || !res.data?.ok) {
-          mostrarToast('error', res.message || 'No se pudo actualizar el estado del registro.');
+          mostrarToast('error', res.message || 'No se pudo procesar el registro.');
           return false;
         }
 
-        mostrarToast('success', res.data.message || (activar ? 'Registro activado correctamente.' : 'Registro desactivado correctamente.'));
+        mostrarToast(
+          'success',
+          res.data.message || (esEliminacionFisica ? 'Registro eliminado correctamente.' : activar ? 'Registro activado correctamente.' : 'Registro desactivado correctamente.')
+        );
         cargarCatalogo(catalogoActivo);
         return true;
       },

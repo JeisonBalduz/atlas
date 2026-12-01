@@ -15,13 +15,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $periodo_vacaciones_id
  * @property int $empleado_id
  * @property int $periodo
- * @property string $estado_vacaciones
+ * @property string $estado_vacaciones Estado del período: 'Abiertas' | 'Cerrado' | 'Pendiente'
  * @property int $dias_pendientes
  * @property int $dias_disfrutados
  * @property int $dias_correspondientes
+ * @property bool $es_colectiva Indica si el registro corresponde a vacaciones colectivas anuales
  */
 class PeriodoVacacionesModel extends Model
 {
+    public const ESTADO_ABIERTAS = 'Abiertas';
+    public const ESTADO_CERRADO = 'Cerrado';
+    public const ESTADO_PENDIENTE = 'Pendiente';
+
     /** @var string */
     protected $table = 'periodo_vacaciones';
 
@@ -45,6 +50,7 @@ class PeriodoVacacionesModel extends Model
         'dias_pendientes',
         'dias_disfrutados',
         'dias_correspondientes',
+        'es_colectiva',
     ];
 
     /** @var array<string, string> */
@@ -56,6 +62,7 @@ class PeriodoVacacionesModel extends Model
         'dias_pendientes' => 'integer',
         'dias_disfrutados' => 'integer',
         'dias_correspondientes' => 'integer',
+        'es_colectiva' => 'boolean',
     ];
 
     /**

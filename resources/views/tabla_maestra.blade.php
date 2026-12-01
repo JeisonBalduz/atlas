@@ -31,7 +31,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <span class="text-xs font-medium text-zinc-400">12 Tablas Maestras institucionales conectadas</span>
+            <span class="text-xs font-medium text-zinc-400">25 Tablas Maestras institucionales conectadas</span>
             <button
                 type="button"
                 id="btn-nuevo-catalogo"
@@ -52,54 +52,106 @@
             </div>
         </div>
 
-        <div id="pestanas-catalogo" role="tablist" class="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-3">
+        <div id="pestanas-catalogo" role="tablist" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 max-h-64 overflow-y-auto">
             <button type="button" role="tab" data-catalogo="estatus" aria-selected="true"
-                class="pestana-catalogo rounded-xl bg-marca px-3 py-2.5 text-sm font-medium text-white transition-all focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-marca px-3 py-2 text-xs sm:text-sm font-medium text-white transition-all focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Estatus
             </button>
             <button type="button" role="tab" data-catalogo="dependencias" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Dependencias
             </button>
             <button type="button" role="tab" data-catalogo="departamentos" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Departamentos
             </button>
             <button type="button" role="tab" data-catalogo="cargo" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Cargo
             </button>
             <button type="button" role="tab" data-catalogo="nivel_academicos" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Nivel Académico
             </button>
             <button type="button" role="tab" data-catalogo="carrera" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Carrera
             </button>
             <button type="button" role="tab" data-catalogo="estados" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Estados
             </button>
             <button type="button" role="tab" data-catalogo="municipios" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Municipios
             </button>
             <button type="button" role="tab" data-catalogo="parroquias" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Parroquias
             </button>
+            <button type="button" role="tab" data-catalogo="ciudades" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Ciudades
+            </button>
             <button type="button" role="tab" data-catalogo="estado_civil" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Estado Civil
             </button>
             <button type="button" role="tab" data-catalogo="tipo_permisos" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Tipos de Permiso
             </button>
             <button type="button" role="tab" data-catalogo="tipo_reposos" aria-selected="false"
-                class="pestana-catalogo rounded-xl bg-white px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Tipos de Reposo
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_institucion_emisora" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Instituciones Emisoras
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_documentos" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Documento
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_parentesco" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Parentesco
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_beneficios" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Beneficio
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_discapacidad" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Discapacidad
+            </button>
+            <button type="button" role="tab" data-catalogo="grado_discapacidad" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Grados Discapacidad
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_patologias" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Patología
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_egresos" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Egreso
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_movimientos" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Movimiento
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_sanciones" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Sanción
+            </button>
+            <button type="button" role="tab" data-catalogo="tipo_tramite" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Tipos de Trámite
+            </button>
+            <button type="button" role="tab" data-catalogo="dias_feriados" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Días Feriados
             </button>
         </div>
     </nav>

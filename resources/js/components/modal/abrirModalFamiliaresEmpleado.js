@@ -30,7 +30,7 @@ const renderErrorFamiliares = (mensaje) => `
 `;
 
 /**
- * Abre el modal reutilizable de carga familiar de un empleado consultando `/api/empleados/{id}/familiares`.
+ * Abre el modal reutilizable de carga familiar de un empleado consultando `/api/empleados/familiares/{id}`.
  * Reutilizado sin duplicar código en `registros_empleados.js` y `editar_empleado.js`.
  *
  * @param {import('/js/components/modal/Modal.js').Modal} modalFamiliares
@@ -47,7 +47,7 @@ export const abrirModalFamiliaresEmpleado = async (modalFamiliares, empleado) =>
     contenidoHtml: renderCargaFamiliares(),
   });
 
-  const res = await Solicitud.get(`/api/empleados/${empleado.empleado_id}/familiares`);
+  const res = await Solicitud.get(`/api/empleados/familiares/${empleado.empleado_id}`);
   if (!res.ok || !res.data?.ok) {
     modalFamiliares.establecerContenido(renderErrorFamiliares(res.message || 'No se pudo consultar la carga familiar.'));
     return;

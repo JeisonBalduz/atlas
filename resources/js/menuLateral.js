@@ -16,7 +16,7 @@ const menusData = {
     { label: 'Roles y Permisos', url: '/roles-permisos' },
   ],
   archivo: [
-    { label: 'Ficha técnica', url: '#' },
+    { label: 'Ficha técnica', url: '/ficha-tecnica' },
     { label: 'Cargar archivos', url: '#' },
     { label: 'Archivos', url: '/archivos' },
   ],

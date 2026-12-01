@@ -19,6 +19,17 @@
 @section('contenido')
 @php
     $resVac = $resumen_vacaciones ?? ['pendientes' => 0, 'aprobadas' => 0, 'suspendidas' => 0, 'total' => 0];
+    $infoCol = $info_colectivas ?? [
+        'anio' => (int) date('Y'),
+        'clausula' => 'Cláusula 29 — Convención Colectiva de Trabajo INCES',
+        'descripcion_clausula' => 'Base anual de 30 días hábiles: se descuentan los días colectivos configurados y se acumulan los días restantes.',
+        'dias_anuales' => 30,
+        'dias_defecto' => 17,
+        'total_elegibles' => $total_empleados_activos ?? 0,
+        'ya_generada_anio' => false,
+        'tiene_precarga_pendiente' => false,
+        'total_precarga_pendiente' => 0,
+    ];
 @endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
@@ -44,7 +55,7 @@
         </div>
         <div class="mt-4">
             <p id="resumen-vacaciones-elegibles" class="text-4xl font-bold tracking-tight text-white">{{ $total_empleados_activos ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Trabajadores activos en nómina</p>
+            <p class="mt-2 text-xs font-medium text-marca-100">Nómina activa (excluye jubilados)</p>
         </div>
     </article>
 
@@ -224,6 +235,27 @@
                 ])
                 @endcomponent
             </div>
+
+            @if (!empty($infoCol['tiene_precarga_pendiente']))
+                <a
+                    href="/vacaciones/colectivas/precarga"
+                    id="btn-revisar-precarga-colectivas"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm font-medium text-yellow-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+                >
+                    <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Revisar Precarga Colectiva</span>
+                    <span class="inline-flex items-center justify-center rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-bold text-yellow-900">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
+                </a>
+            @endif
+
+            <button
+                type="button"
+                id="btn-vacaciones-colectivas"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+            >
+                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Colectivas</span>
+            </button>
         @endslot
 
         <table id="tabla-vacaciones" data-es-admin="{{ !empty($es_administrador) ? '1' : '0' }}" class="w-full text-sm text-left">
@@ -262,6 +294,183 @@
     'varianteConfirmar' => 'marca',
 ])
 @endcomponent
+
+{{-- Modal informativo y de configuración previa para Vacaciones Colectivas --}}
+@component('components.modal', [
+    'id' => 'modal-vacaciones-colectivas',
+    'titulo' => 'Vacaciones Colectivas Anuales',
+    'subtitulo' => 'Genera la precarga colectiva anual conforme al Contrato Colectivo INCES.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Generar precarga colectiva',
+    'varianteConfirmar' => 'marca',
+])
+    <form id="form-vacaciones-colectivas" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <article class="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-1.5">
+            <span id="colectivas-clausula" class="inline-flex items-center rounded-full bg-white border border-sky-200 px-2.5 py-0.5 text-xs font-semibold text-sky-900">
+                {{ $infoCol['clausula'] }}
+            </span>
+            <p id="colectivas-descripcion" class="text-xs text-sky-900 leading-relaxed">
+                {{ $infoCol['descripcion_clausula'] }}
+            </p>
+        </article>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <p class="text-xs font-medium text-zinc-500">Trabajadores elegibles</p>
+                <p id="colectivas-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $infoCol['total_elegibles'] }}</p>
+                <p class="text-[11px] text-zinc-500">Solo nómina activa (sin jubilados ni inactivos)</p>
+            </article>
+
+            <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <p class="text-xs font-medium text-zinc-500">Período anual</p>
+                <p id="colectivas-anio" class="mt-1 text-2xl font-bold text-marca">{{ $infoCol['anio'] }}</p>
+                <p class="text-[11px] text-zinc-500">Base contractual: 30 días/año</p>
+            </article>
+        </div>
+
+        <div id="colectivas-alerta-bloqueo" class="hidden rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-800 space-y-2" role="alert">
+            <p id="colectivas-mensaje-bloqueo"></p>
+            <a id="colectivas-enlace-precarga" href="/vacaciones/colectivas/precarga" class="hidden inline-flex items-center gap-1.5 font-semibold underline text-red-900">
+                <span>Ir a la precarga colectiva pendiente</span>
+                <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="colectivas_dias" class="block text-sm font-medium text-zinc-900">
+                Días a otorgar por vacaciones colectivas *
+            </label>
+            <input
+                id="colectivas_dias"
+                name="dias_colectivos"
+                type="number"
+                min="1"
+                max="30"
+                step="1"
+                value="{{ $infoCol['dias_defecto'] ?? 17 }}"
+                required
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+            />
+            <p id="colectivas-resumen-remanente" class="text-xs font-medium text-zinc-500">
+                De 30 días anuales, se descontarán <strong>17</strong> días colectivos y cada trabajador acumulará <strong>13</strong> días pendientes.
+            </p>
+        </div>
+    </form>
+@endcomponent
+
+{{-- Plantilla HTML reutilizable para editar una solicitud de vacaciones --}}
+<template id="tpl-form-editar-vacaciones">
+    <form id="form-editar-vacaciones" class="space-y-4" novalidate>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label for="edit-vac-inicio" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha de inicio *</label>
+                <div class="relative">
+                    <input
+                        id="edit-vac-inicio"
+                        type="text"
+                        placeholder="dd-mm-yyyy"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="edit-vac-inicio-iso" name="fecha_inicio" />
+                </div>
+                <p id="edit-vac-inicio-error" class="hidden mt-1 text-xs font-medium text-red-600" role="alert"></p>
+            </div>
+            <div>
+                <label for="edit-vac-dias" class="block text-sm font-medium text-zinc-900 mb-1.5">Días a disfrutar *</label>
+                <input
+                    id="edit-vac-dias"
+                    name="dias_solicitados"
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputmode="numeric"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+                <p id="edit-vac-dias-error" class="hidden mt-1 text-xs font-medium text-red-600" role="alert"></p>
+            </div>
+        </div>
+        <div>
+            <label for="edit-vac-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha final (último día hábil) *</label>
+            <input
+                id="edit-vac-fin"
+                type="text"
+                placeholder="dd-mm-yyyy"
+                readonly
+                required
+                class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 outline-none cursor-not-allowed"
+            />
+            <input type="hidden" id="edit-vac-fin-iso" name="fecha_final" />
+            <p id="edit-vac-reincorporacion" class="hidden mt-1.5 text-xs font-medium text-zinc-500"></p>
+        </div>
+        <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
+            <span class="text-sm font-medium text-zinc-900">Requiere firma de Gerencia</span>
+            <input type="checkbox" name="gerencia" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+        </label>
+    </form>
+</template>
+
+{{-- Plantilla HTML reutilizable para suspender una solicitud de vacaciones --}}
+<template id="tpl-form-suspender-vacaciones">
+    <form id="form-suspender-vacaciones" class="space-y-4" novalidate>
+        <div data-slot-alerta-suspender></div>
+        <div>
+            <label for="susp-fecha-corte" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha hasta donde disfrutó</label>
+            <div class="relative">
+                <input
+                    id="susp-fecha-corte"
+                    type="text"
+                    placeholder="dd-mm-yyyy"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="susp-fecha-corte-iso" name="fecha_corte" />
+            </div>
+            <p id="susp-fecha-corte-error" class="mt-1 text-xs text-red-600 hidden"></p>
+            <p data-susp-rango-ayuda class="mt-1 text-xs text-zinc-500"></p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="susp-dias-disfrutados" class="block text-sm font-medium text-zinc-900 mb-1.5">Días disfrutados</label>
+                <input
+                    id="susp-dias-disfrutados"
+                    name="dias_disfrutados"
+                    type="text"
+                    readonly
+                    value="0"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 cursor-not-allowed outline-none"
+                />
+            </div>
+            <div>
+                <label for="susp-dias-reintegrar" class="block text-sm font-medium text-zinc-900 mb-1.5">Días a reintegrar</label>
+                <input
+                    id="susp-dias-reintegrar"
+                    name="dias_reintegrar"
+                    type="text"
+                    readonly
+                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-emerald-700 cursor-not-allowed outline-none"
+                />
+            </div>
+        </div>
+        <div>
+            <label for="susp-observacion" class="block text-sm font-medium text-zinc-900 mb-1.5">Motivo de suspensión</label>
+            <input
+                id="susp-observacion"
+                name="observacion"
+                type="text"
+                maxlength="200"
+                placeholder="Ej: Necesidad del servicio / Reposo médico"
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+            />
+        </div>
+    </form>
+</template>
 @endsection
 
 @push('scripts')

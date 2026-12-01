@@ -631,7 +631,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const refrescarRecaudosEmpleado = async () => {
     if (!empleadoId || !contenedorRecaudos) return;
 
-    const res = await Solicitud.get(`/api/empleados/${empleadoId}/recaudos`, {
+    const res = await Solicitud.get(`/api/empleados/recaudos/${empleadoId}`, {
       params: {
         estado_civil_id: selectEstadoCivil?.value || "",
         nivel_academico_id: selectNivelAcademico?.value || "",

@@ -20,6 +20,13 @@ use InvalidArgumentException;
  */
 final class BeneficiosService
 {
+    private UtilidadesService $utilidades;
+
+    public function __construct(?UtilidadesService $utilidades = null)
+    {
+        $this->utilidades = $utilidades ?? new UtilidadesService();
+    }
+
     /**
      * Reglas de los 37 `tipo_beneficios` según las Cláusulas de la Convención Colectiva INCES:
      * - `periodicidad`: 'anual' | 'semestral' | 'mensual' | 'evento' | 'escolar' | 'quinquenal'
@@ -140,6 +147,8 @@ final class BeneficiosService
     }
 
     /**
+     * Lista los beneficios asignados (aprobados, pendientes y negados) con datos del beneficiario y titular.
+     *
      * @return list<array<string, mixed>>
      */
     public function listar(): array
@@ -149,6 +158,7 @@ final class BeneficiosService
             ->join('tipo_beneficios', 'tipo_beneficios.tpbeneficio_id', '=', 'detalle_beneficio.beneficio_id')
             ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
             ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
+            ->leftJoin('empleados as emp_titular', 'emp_titular.empleado_id', '=', 'familiares.empleado_id')
             ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
             ->select([
                 'detalle_beneficio.dtbeneficio_id',
@@ -156,6 +166,7 @@ final class BeneficiosService
                 'detalle_beneficio.beneficio_id',
                 'detalle_beneficio.fecha_solicitud',
                 'detalle_beneficio.fecha_aprobada',
+                'detalle_beneficio.estatus',
                 'personas.nacionalidad',
                 'personas.cedula',
                 'personas.primer_nombre',
@@ -164,6 +175,8 @@ final class BeneficiosService
                 'personas.segundo_apellido',
                 'tipo_beneficios.tipo_beneficio',
                 'empleados.empleado_id',
+                'familiares.familia_id',
+                'emp_titular.persona_id as titular_persona_id',
                 'tipo_parentesco.parentesco',
             ])
             ->orderByDesc('detalle_beneficio.fecha_solicitud')
@@ -194,17 +207,28 @@ final class BeneficiosService
                 : ucwords(strtolower($nombre));
 
             $cedula = strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? '');
-            $rol = !empty($fila['empleado_id'])
+            $esTitular = !empty($fila['empleado_id']);
+            $rol = $esTitular
                 ? 'Titular'
                 : (!empty($fila['parentesco']) ? (string) $fila['parentesco'] : 'Beneficiario');
 
             $beneficioId = (int) ($fila['beneficio_id'] ?? 0);
             $regla = self::REGLAS_CONTRATO[$beneficioId] ?? null;
             $fechaAprobada = !empty($fila['fecha_aprobada']) ? substr((string) $fila['fecha_aprobada'], 0, 10) : '';
+            $estatusCodigo = (int) ($fila['estatus'] ?? ($fechaAprobada !== '' ? DetalleBeneficioModel::ESTATUS_APROBADO : DetalleBeneficioModel::ESTATUS_PENDIENTE));
+            $estatusTexto = match ($estatusCodigo) {
+                DetalleBeneficioModel::ESTATUS_APROBADO => 'Aprobado',
+                DetalleBeneficioModel::ESTATUS_NEGADO => 'Negado',
+                default => 'Pendiente',
+            };
 
             $resultado[] = [
                 'dtbeneficio_id' => $dtId,
                 'persona_id' => (int) ($fila['persona_id'] ?? 0),
+                'titular_persona_id' => $esTitular
+                    ? (int) ($fila['persona_id'] ?? 0)
+                    : (int) ($fila['titular_persona_id'] ?? 0),
+                'es_familiar' => !$esTitular && !empty($fila['familia_id']),
                 'beneficio_id' => $beneficioId,
                 'cedula' => $cedula,
                 'beneficiario' => $beneficiario,
@@ -214,11 +238,206 @@ final class BeneficiosService
                 'periodicidad' => $regla['etiqueta_periodicidad'] ?? 'Según normativa',
                 'fecha_solicitud' => substr((string) ($fila['fecha_solicitud'] ?? ''), 0, 10),
                 'fecha_aprobada' => $fechaAprobada,
-                'estatus' => $fechaAprobada !== '' ? 'Aprobado' : 'Pendiente',
+                'estatus_codigo' => $estatusCodigo,
+                'estatus' => $estatusTexto,
             ];
         }
 
         return $resultado;
+    }
+
+    /**
+     * Cuenta cuántos beneficios se encuentran pendientes (precarga o revisión).
+     */
+    public function contarPendientes(): int
+    {
+        return DetalleBeneficioModel::query()
+            ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+            ->count();
+    }
+
+    /**
+     * Lista los registros pendientes (estatus = 2) para la vista de Precarga de Beneficios Masivos.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listarPrecarga(?string $tipoPersona = null, ?int $beneficioId = null): array
+    {
+        $query = DB::table('detalle_beneficio')
+            ->join('personas', 'personas.persona_id', '=', 'detalle_beneficio.persona_id')
+            ->join('tipo_beneficios', 'tipo_beneficios.tpbeneficio_id', '=', 'detalle_beneficio.beneficio_id')
+            ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
+            ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
+            ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+            ->where('detalle_beneficio.estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+            ->select([
+                'detalle_beneficio.dtbeneficio_id',
+                'detalle_beneficio.persona_id',
+                'detalle_beneficio.beneficio_id',
+                'detalle_beneficio.fecha_solicitud',
+                'personas.nacionalidad',
+                'personas.cedula',
+                'personas.primer_nombre',
+                'personas.segundo_nombre',
+                'personas.primer_apellido',
+                'personas.segundo_apellido',
+                'tipo_beneficios.tipo_beneficio',
+                'empleados.empleado_id',
+                'familiares.familia_id',
+                'tipo_parentesco.parentesco',
+            ])
+            ->selectRaw($this->utilidades->expresionSql('personas.fecha_nacimiento', 'edad'));
+
+        if ($tipoPersona === 'empleado') {
+            $query->whereNotNull('empleados.empleado_id');
+        } elseif ($tipoPersona === 'familiar') {
+            $query->whereNull('empleados.empleado_id')->whereNotNull('familiares.familia_id');
+        }
+
+        if ($beneficioId !== null && $beneficioId > 0) {
+            $query->where('detalle_beneficio.beneficio_id', $beneficioId);
+        }
+
+        $filas = $query
+            ->orderBy('personas.primer_apellido')
+            ->orderBy('personas.primer_nombre')
+            ->orderBy('detalle_beneficio.dtbeneficio_id')
+            ->get();
+
+        $salida = [];
+        $vistos = [];
+
+        foreach ($filas as $filaObj) {
+            /** @var array<string, mixed> $fila */
+            $fila = (array) $filaObj;
+            $dtId = (int) ($fila['dtbeneficio_id'] ?? 0);
+            if ($dtId <= 0 || isset($vistos[$dtId])) {
+                continue;
+            }
+            $vistos[$dtId] = true;
+
+            $nombre = CatalogosService::formatearNombre(
+                (string) ($fila['primer_nombre'] ?? ''),
+                (string) ($fila['segundo_nombre'] ?? ''),
+                (string) ($fila['primer_apellido'] ?? ''),
+                (string) ($fila['segundo_apellido'] ?? '')
+            );
+            $esEmpleado = !empty($fila['empleado_id']);
+
+            $salida[] = [
+                'dtbeneficio_id' => $dtId,
+                'persona_id' => (int) ($fila['persona_id'] ?? 0),
+                'beneficio_id' => (int) ($fila['beneficio_id'] ?? 0),
+                'tipo_beneficio' => (string) ($fila['tipo_beneficio'] ?? 'Beneficio'),
+                'nombre_completo' => $nombre,
+                'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
+                'edad' => (string) ($fila['edad'] ?? '—'),
+                'es_empleado' => $esEmpleado,
+                'rol_parentesco' => $esEmpleado ? 'Titular' : ((string) ($fila['parentesco'] ?? 'Familiar')),
+                'fecha_solicitud' => substr((string) ($fila['fecha_solicitud'] ?? ''), 0, 10),
+            ];
+        }
+
+        return $salida;
+    }
+
+    /**
+     * Agrega manualmente un empleado o familiar a la precarga pendiente (`estatus = 2`).
+     */
+    public function agregarAPrecarga(int $personaId, int $beneficioId): DetalleBeneficioModel
+    {
+        if ($personaId <= 0 || !PersonasModel::query()->where('persona_id', $personaId)->exists()) {
+            throw new InvalidArgumentException('La persona seleccionada no existe.', 422);
+        }
+
+        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->where('tpbeneficio_id', $beneficioId)->exists()) {
+            throw new InvalidArgumentException('El tipo de beneficio seleccionado no existe.', 422);
+        }
+
+        $yaPendiente = DetalleBeneficioModel::query()
+            ->where('persona_id', $personaId)
+            ->where('beneficio_id', $beneficioId)
+            ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+            ->exists();
+
+        if ($yaPendiente) {
+            throw new InvalidArgumentException('Esta persona ya se encuentra en la precarga pendiente para el beneficio seleccionado.', 422);
+        }
+
+        /** @var DetalleBeneficioModel $registro */
+        $registro = DetalleBeneficioModel::query()->create([
+            'persona_id' => $personaId,
+            'beneficio_id' => $beneficioId,
+            'fecha_solicitud' => date('Y-m-d'),
+            'fecha_aprobada' => null,
+            'estatus' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
+        ]);
+
+        return $registro;
+    }
+
+    /**
+     * Elimina de la precarga pendiente los registros desmarcados por el usuario.
+     *
+     * @param list<int> $idsExcluidos
+     */
+    public function actualizarPrecarga(array $idsExcluidos): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) DB::connection()->transaction(static function () use ($ids): int {
+            $eliminados = 0;
+            foreach (array_chunk($ids, 500) as $lote) {
+                $eliminados += DetalleBeneficioModel::query()
+                    ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+                    ->whereIn('dtbeneficio_id', $lote)
+                    ->delete();
+            }
+
+            return $eliminados;
+        });
+    }
+
+    /**
+     * Confirma la precarga masiva: elimina los excluidos restantes y aprueba (`estatus = 1`) los pendientes con fecha actual.
+     *
+     * @param list<int> $idsExcluidos
+     */
+    public function aprobarPrecarga(array $idsExcluidos = []): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+        $hoy = date('Y-m-d');
+
+        return (int) DB::connection()->transaction(static function () use ($ids, $hoy): int {
+            if ($ids !== []) {
+                foreach (array_chunk($ids, 500) as $lote) {
+                    DetalleBeneficioModel::query()
+                        ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+                        ->whereIn('dtbeneficio_id', $lote)
+                        ->delete();
+                }
+            }
+
+            return DetalleBeneficioModel::query()
+                ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+                ->update([
+                    'estatus' => DetalleBeneficioModel::ESTATUS_APROBADO,
+                    'fecha_aprobada' => $hoy,
+                ]);
+        });
+    }
+
+    /**
+     * Cancela de forma irreversible toda la precarga pendiente (`estatus = 2`).
+     */
+    public function cancelarPrecarga(): int
+    {
+        return (int) DB::connection()->transaction(static fn (): int => DetalleBeneficioModel::query()
+            ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+            ->delete());
     }
 
     /**
@@ -234,7 +453,8 @@ final class BeneficiosService
         ?array $archivoSoporte = null,
         ?int $tipoDocumentoId = null,
         ?GestorDocumentos $gestorDocumentos = null,
-        bool $requiereUploadHttp = true
+        bool $requiereUploadHttp = true,
+        ?int $estatus = null
     ): DetalleBeneficioModel {
         if ($personaId <= 0 || !PersonasModel::query()->where('persona_id', $personaId)->exists()) {
             throw new InvalidArgumentException('La persona seleccionada no existe.', 422);
@@ -255,6 +475,14 @@ final class BeneficiosService
             throw new InvalidArgumentException('La fecha de aprobación no puede ser menor que la fecha de solicitud.', 422);
         }
 
+        $estatusFinal = $this->resolverEstatusBeneficio($estatus, $aprobadaLimpia);
+        if ($estatusFinal === DetalleBeneficioModel::ESTATUS_APROBADO && $aprobadaLimpia === null) {
+            $aprobadaLimpia = date('Y-m-d');
+        }
+        if ($estatusFinal !== DetalleBeneficioModel::ESTATUS_APROBADO) {
+            $aprobadaLimpia = null;
+        }
+
         $regla = self::REGLAS_CONTRATO[$beneficioId] ?? null;
         if ($regla !== null) {
             $this->validarPeriodicidadContractual($personaId, $beneficioId, $fechaObj, $regla);
@@ -267,6 +495,7 @@ final class BeneficiosService
             'beneficio_id' => $beneficioId,
             'fecha_solicitud' => $solicitudLimpia,
             'fecha_aprobada' => $aprobadaLimpia,
+            'estatus' => $estatusFinal,
         ]);
 
         return $registro;
@@ -286,7 +515,8 @@ final class BeneficiosService
         ?array $archivoSoporte = null,
         ?int $tipoDocumentoId = null,
         ?GestorDocumentos $gestorDocumentos = null,
-        bool $requiereUploadHttp = true
+        bool $requiereUploadHttp = true,
+        ?int $estatus = null
     ): DetalleBeneficioModel {
         $registro = DetalleBeneficioModel::query()->find($dtBeneficioId);
         if (!$registro instanceof DetalleBeneficioModel) {
@@ -312,6 +542,14 @@ final class BeneficiosService
             throw new InvalidArgumentException('La fecha de aprobación no puede ser menor que la fecha de solicitud.', 422);
         }
 
+        $estatusFinal = $this->resolverEstatusBeneficio($estatus, $aprobadaLimpia);
+        if ($estatusFinal === DetalleBeneficioModel::ESTATUS_APROBADO && $aprobadaLimpia === null) {
+            $aprobadaLimpia = date('Y-m-d');
+        }
+        if ($estatusFinal !== DetalleBeneficioModel::ESTATUS_APROBADO) {
+            $aprobadaLimpia = null;
+        }
+
         $regla = self::REGLAS_CONTRATO[$beneficioId] ?? null;
         if ($regla !== null) {
             $this->validarPeriodicidadContractual($personaId, $beneficioId, $fechaObj, $regla, $dtBeneficioId);
@@ -323,6 +561,7 @@ final class BeneficiosService
             'beneficio_id' => $beneficioId,
             'fecha_solicitud' => $solicitudLimpia,
             'fecha_aprobada' => $aprobadaLimpia,
+            'estatus' => $estatusFinal,
         ]);
         $registro->save();
 
@@ -347,10 +586,35 @@ final class BeneficiosService
             throw new InvalidArgumentException('La fecha de aprobación no puede ser anterior a la fecha de solicitud.', 422);
         }
 
-        $registro->fill(['fecha_aprobada' => $fechaFinal]);
+        $registro->fill([
+            'fecha_aprobada' => $fechaFinal,
+            'estatus' => DetalleBeneficioModel::ESTATUS_APROBADO,
+        ]);
         $registro->save();
 
         return $registro;
+    }
+
+    /**
+     * Resuelve el estatus final validando que pertenezca al catálogo (1=Aprobado, 2=Pendiente, 3=Negado).
+     */
+    private function resolverEstatusBeneficio(?int $estatus, ?string $fechaAprobada): int
+    {
+        if ($estatus !== null) {
+            if (!in_array($estatus, [
+                DetalleBeneficioModel::ESTATUS_APROBADO,
+                DetalleBeneficioModel::ESTATUS_PENDIENTE,
+                DetalleBeneficioModel::ESTATUS_NEGADO,
+            ], true)) {
+                throw new InvalidArgumentException('El estatus indicado para el beneficio no es válido.', 422);
+            }
+
+            return $estatus;
+        }
+
+        return $fechaAprobada !== null
+            ? DetalleBeneficioModel::ESTATUS_APROBADO
+            : DetalleBeneficioModel::ESTATUS_PENDIENTE;
     }
 
     /**
@@ -376,6 +640,7 @@ final class BeneficiosService
             $consultaMensual = DetalleBeneficioModel::query()
                 ->where('persona_id', $personaId)
                 ->where('beneficio_id', $beneficioId)
+                ->where('estatus', '!=', DetalleBeneficioModel::ESTATUS_NEGADO)
                 ->whereBetween('fecha_solicitud', [$inicioMes, $finMes]);
             if ($excluirDtId !== null) {
                 $consultaMensual->where('dtbeneficio_id', '!=', $excluirDtId);
@@ -396,6 +661,7 @@ final class BeneficiosService
             $consultaQuinquenal = DetalleBeneficioModel::query()
                 ->where('persona_id', $personaId)
                 ->where('beneficio_id', $beneficioId)
+                ->where('estatus', '!=', DetalleBeneficioModel::ESTATUS_NEGADO)
                 ->where('fecha_solicitud', '>=', $haceCincoAnios);
             if ($excluirDtId !== null) {
                 $consultaQuinquenal->where('dtbeneficio_id', '!=', $excluirDtId);
@@ -415,6 +681,7 @@ final class BeneficiosService
             $consultaAnual = DetalleBeneficioModel::query()
                 ->where('persona_id', $personaId)
                 ->where('beneficio_id', $beneficioId)
+                ->where('estatus', '!=', DetalleBeneficioModel::ESTATUS_NEGADO)
                 ->whereBetween('fecha_solicitud', ["{$anio}-01-01", "{$anio}-12-31"]);
             if ($excluirDtId !== null) {
                 $consultaAnual->where('dtbeneficio_id', '!=', $excluirDtId);

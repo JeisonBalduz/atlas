@@ -2,6 +2,7 @@ import { Solicitud } from '/js/class/Solicitud.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { obtenerIniciales } from '/js/utils/html.js';
 
 let graficoArchivos = null;
 
@@ -85,11 +86,6 @@ const actualizarMetricasDom = (m) => {
   asignar('metrica-ausencias-hoy', `${m.ausencias_hoy ?? 0} ausencias activas hoy`);
 };
 
-const obtenerIniciales = (nombre) => {
-  const partes = String(nombre || 'U').trim().split(/\s+/).filter(Boolean);
-  return partes.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'U';
-};
-
 const renderFilaUsuario = (u) => {
   const activo = Boolean(u.activo);
   const badgeHtml = activo
@@ -100,7 +96,7 @@ const renderFilaUsuario = (u) => {
     <tr class="transition-colors hover:bg-zinc-50/50">
       <td class="flex items-center gap-3 px-5 sm:px-6 py-3.5 sm:py-4 font-medium text-zinc-900 whitespace-nowrap">
         <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-marca-50 text-xs font-bold text-marca border border-marca-100">
-          ${obtenerIniciales(u.nombre_mostrar)}
+          ${obtenerIniciales(u.nombre_mostrar, '', 'U')}
         </span>
         <div>
           <span class="block text-sm font-semibold text-zinc-900">${u.nombre_mostrar || u.nombre_usuario}</span>

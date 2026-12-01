@@ -118,99 +118,103 @@ const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
   `;
 };
 
-const renderFormularioEditarAusencia = (detalle, permisosMapa, repososMapa) => {
+// Clona <template id="tpl-form-editar-ausencia"> y habilita el bloque de permiso o reposo.
+const construirNodoEditarAusencia = (detalle, permisosMapa, repososMapa) => {
+  const tpl = document.getElementById('tpl-form-editar-ausencia');
+  const frag = tpl.content.cloneNode(true);
   const esPermiso = detalle.tipo_texto === 'Permiso';
-  const bloqueEspecifico = esPermiso
-    ? `
-      <div>
-        ${crearMarkupSelectPersonalizado({
-          id: 'edit-aus-tppermiso',
-          nombre: 'tppermiso_id',
-          etiqueta: 'Tipo de permiso',
-          opciones: permisosMapa,
-          valorSeleccionado: detalle.tppermiso_id || '',
-          buscador: true,
-        })}
-      </div>
-      <div>
-        <label for="edit-aus-motivo" class="block text-sm font-medium text-zinc-900 mb-1.5">Motivo *</label>
-        <input id="edit-aus-motivo" name="motivo" type="text" maxlength="255" value="${detalle.motivo || ''}" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-      <label class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 cursor-pointer">
-        <span class="text-sm font-medium text-zinc-900">Permiso remunerable</span>
-        <input type="checkbox" name="remunerable" ${detalle.remunerable ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-      </label>
-    `
-    : `
-      <div>
-        ${crearMarkupSelectPersonalizado({
-          id: 'edit-aus-tpreposo',
-          nombre: 'tpreposo_id',
-          etiqueta: 'Tipo de reposo',
-          opciones: repososMapa,
-          valorSeleccionado: detalle.tpreposo_id || '',
-          buscador: true,
-        })}
-      </div>
-      <div>
-        <label for="edit-aus-doctor" class="block text-sm font-medium text-zinc-900 mb-1.5">Médico tratante</label>
-        <input id="edit-aus-doctor" name="doctor" type="text" maxlength="100" value="${detalle.doctor && detalle.doctor !== 'No especificado' ? detalle.doctor : ''}" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-      <div>
-        <label for="edit-aus-descripcion" class="block text-sm font-medium text-zinc-900 mb-1.5">Descripción médica *</label>
-        <input id="edit-aus-descripcion" name="descripcion" type="text" maxlength="255" value="${detalle.descripcion || ''}" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-      </div>
-    `;
 
   const editInicioIso = parsearFechaFlexible(detalle.fecha_inicio)?.iso || '';
   const editFinIso = parsearFechaFlexible(detalle.fecha_fin)?.iso || '';
 
-  return `
-    <form id="form-editar-ausencia" class="space-y-4" novalidate>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label for="edit-aus-inicio" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha inicio *</label>
-          <div class="relative">
-            <input id="edit-aus-inicio" type="text" value="${fechaIsoAVisual(editInicioIso)}" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-            <input type="hidden" id="edit-aus-inicio-iso" name="fecha_inicio" value="${editInicioIso}" />
-          </div>
-        </div>
-        <div>
-          <label for="edit-aus-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha fin *</label>
-          <div class="relative">
-            <input id="edit-aus-fin" type="text" value="${fechaIsoAVisual(editFinIso)}" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-            <input type="hidden" id="edit-aus-fin-iso" name="fecha_fin" value="${editFinIso}" />
-          </div>
-        </div>
-      </div>
-      <div>
-        <label for="edit-aus-dias" class="block text-sm font-medium text-zinc-900 mb-1.5">Días calculados</label>
-        <input id="edit-aus-dias" name="dias_ausencia" type="number" value="${detalle.dias_ausencia || 1}" readonly class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-900 outline-none" />
-      </div>
-      ${bloqueEspecifico}
-    </form>
-  `;
+  const inpIni = frag.querySelector('#edit-aus-inicio');
+  const inpIniIso = frag.querySelector('#edit-aus-inicio-iso');
+  const inpFin = frag.querySelector('#edit-aus-fin');
+  const inpFinIso = frag.querySelector('#edit-aus-fin-iso');
+  const inpDias = frag.querySelector('#edit-aus-dias');
+
+  if (inpIni) inpIni.value = fechaIsoAVisual(editInicioIso);
+  if (inpIniIso) inpIniIso.value = editInicioIso;
+  if (inpFin) inpFin.value = fechaIsoAVisual(editFinIso);
+  if (inpFinIso) inpFinIso.value = editFinIso;
+  if (inpDias) inpDias.value = String(detalle.dias_ausencia || 1);
+
+  const bloquePermiso = frag.querySelector('[data-bloque-permiso]');
+  const bloqueReposo = frag.querySelector('[data-bloque-reposo]');
+
+  if (esPermiso && bloquePermiso) {
+    bloquePermiso.classList.remove('hidden');
+    const slotTp = bloquePermiso.querySelector('[data-slot-tppermiso]');
+    if (slotTp) {
+      slotTp.innerHTML = crearMarkupSelectPersonalizado({
+        id: 'edit-aus-tppermiso',
+        nombre: 'tppermiso_id',
+        etiqueta: 'Tipo de permiso',
+        opciones: permisosMapa,
+        valorSeleccionado: detalle.tppermiso_id || '',
+        buscador: true,
+      });
+    }
+    const inpMotivo = bloquePermiso.querySelector('#edit-aus-motivo');
+    const chkRem = bloquePermiso.querySelector('input[name="remunerable"]');
+    if (inpMotivo) {
+      inpMotivo.value = detalle.motivo || '';
+      inpMotivo.required = true;
+    }
+    if (chkRem) chkRem.checked = Boolean(detalle.remunerable);
+  } else if (bloqueReposo) {
+    bloqueReposo.classList.remove('hidden');
+    const slotTr = bloqueReposo.querySelector('[data-slot-tpreposo]');
+    if (slotTr) {
+      slotTr.innerHTML = crearMarkupSelectPersonalizado({
+        id: 'edit-aus-tpreposo',
+        nombre: 'tpreposo_id',
+        etiqueta: 'Tipo de reposo',
+        opciones: repososMapa,
+        valorSeleccionado: detalle.tpreposo_id || '',
+        buscador: true,
+      });
+    }
+    const inpDoctor = bloqueReposo.querySelector('#edit-aus-doctor');
+    const inpDesc = bloqueReposo.querySelector('#edit-aus-descripcion');
+    if (inpDoctor) {
+      inpDoctor.value = detalle.doctor && detalle.doctor !== 'No especificado' ? detalle.doctor : '';
+    }
+    if (inpDesc) {
+      inpDesc.value = detalle.descripcion || '';
+      inpDesc.required = true;
+    }
+  }
+
+  return frag;
 };
 
-const renderFormularioReanudarAusencia = (registro) => {
+// Clona <template id="tpl-form-reanudar-ausencia"> y carga alerta informativa y fecha límite.
+const construirNodoReanudarAusencia = (registro) => {
+  const tpl = document.getElementById('tpl-form-reanudar-ausencia');
+  const frag = tpl.content.cloneNode(true);
   const inicioIso = parsearFechaFlexible(registro.fecha_inicio)?.iso || '';
-  return `
-  <form id="form-reanudar-ausencia" class="space-y-4" novalidate>
-    ${crearAlertaConfirmacion({
+
+  const slotAlerta = frag.querySelector('[data-slot-alerta-reanudar]');
+  if (slotAlerta) {
+    slotAlerta.innerHTML = crearAlertaConfirmacion({
       variante: 'green',
       icono: 'rotate-ccw',
       mensajeHtml: `Usa esta opción si <strong>${registro.nombre_completo}</strong> retomó labores antes del <strong>${formatearFecha(registro.fecha_fin)}</strong> o no llegó a tomar la ausencia. Los días restantes serán devueltos.`,
-    })}
-    <div>
-      <label for="reanudar-fecha" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha efectiva de reincorporación *</label>
-      <div class="relative">
-        <input id="reanudar-fecha" type="text" value="${fechaIsoAVisual(inicioIso)}" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-        <input type="hidden" id="reanudar-fecha-iso" name="fecha_reincorporacion" value="${inicioIso}" />
-      </div>
-      <p class="mt-1 text-xs text-zinc-500">Si seleccionas la misma fecha de inicio (${formatearFecha(registro.fecha_inicio)}), se devolverán todos los días (${registro.dias_ausencia}).</p>
-    </div>
-  </form>
-`;
+    });
+  }
+
+  const inpRean = frag.querySelector('#reanudar-fecha');
+  const inpReanIso = frag.querySelector('#reanudar-fecha-iso');
+  const txtAyuda = frag.querySelector('[data-reanudar-ayuda]');
+
+  if (inpRean) inpRean.value = fechaIsoAVisual(inicioIso);
+  if (inpReanIso) inpReanIso.value = inicioIso;
+  if (txtAyuda) {
+    txtAyuda.textContent = `Si seleccionas la misma fecha de inicio (${formatearFecha(registro.fecha_inicio)}), se devolverán todos los días (${registro.dias_ausencia}).`;
+  }
+
+  return frag;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -305,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
               return false;
             }
 
-            const resVal = await Solicitud.post(`/api/ausencias/reposos/${detalle.dtreposo_id}/validar`, payloadVal);
+            const resVal = await Solicitud.post(`/api/ausencias/reposos/validar/${detalle.dtreposo_id}`, payloadVal);
             if (!resVal.ok || !resVal.data?.ok) {
               notificarErrorFormulario(formVal, resVal.message || 'No se pudo convalidar el reposo médico.');
               return false;
@@ -334,10 +338,20 @@ document.addEventListener('DOMContentLoaded', () => {
     modalAccion.abrir({
       titulo: `Editar ${detalle.tipo_texto} · ${detalle.nombre_completo}`,
       subtitulo: `Cédula ${detalle.cedula}`,
-      contenidoHtml: renderFormularioEditarAusencia(detalle, permisosMapa, repososMapa),
+      contenidoNodo: construirNodoEditarAusencia(detalle, permisosMapa, repososMapa),
       mostrarConfirmar: true,
       textoConfirmar: 'Guardar cambios',
       varianteConfirmar: 'marca',
+      alAbrir: (dlg) => {
+        const editIni = dlg.querySelector('#edit-aus-inicio');
+        const editFin = dlg.querySelector('#edit-aus-fin');
+        const editDias = dlg.querySelector('#edit-aus-dias');
+        inicializarRangoFechasDobleFormato(editIni, editFin, {
+          alCambiarRango: (ini, fn) => {
+            if (editDias) editDias.value = String(calcularDiasEntreFechas(ini, fn));
+          },
+        });
+      },
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-editar-ausencia');
         const inicio = form?.elements?.fecha_inicio?.value || '';
@@ -372,27 +386,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
       },
     });
-
-    if (modalAccion.dialogo) {
-      const editIni = modalAccion.dialogo.querySelector('#edit-aus-inicio');
-      const editFin = modalAccion.dialogo.querySelector('#edit-aus-fin');
-      const editDias = modalAccion.dialogo.querySelector('#edit-aus-dias');
-      inicializarRangoFechasDobleFormato(editIni, editFin, {
-        alCambiarRango: (ini, fn) => {
-          if (editDias) editDias.value = String(calcularDiasEntreFechas(ini, fn));
-        },
-      });
-    }
   };
 
   const abrirModalReanudarAusencia = (registro) => {
     modalAccion.abrir({
       titulo: `Reanudar labores · ${registro.nombre_completo}`,
       subtitulo: `${registro.tipo_texto} (${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)})`,
-      contenidoHtml: renderFormularioReanudarAusencia(registro),
+      contenidoNodo: construirNodoReanudarAusencia(registro),
       mostrarConfirmar: true,
       textoConfirmar: 'Reanudar y devolver días',
       varianteConfirmar: 'green',
+      alAbrir: (dlg) => {
+        const inputRean = dlg.querySelector('#reanudar-fecha');
+        inicializarCampoFechaDobleFormato(inputRean, {
+          minDate: registro.fecha_inicio || undefined,
+          maxDate: registro.fecha_fin || undefined,
+        });
+      },
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-reanudar-ausencia');
         const fechaReincorp = form?.elements?.fecha_reincorporacion?.value || '';
@@ -402,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return false;
         }
 
-        const resRean = await Solicitud.post(`/api/ausencias/${registro.ausencia_id}/reanudar`, {
+        const resRean = await Solicitud.post(`/api/ausencias/reanudar/${registro.ausencia_id}`, {
           fecha_reincorporacion: fechaReincorp,
         });
 
@@ -416,14 +426,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
       },
     });
-
-    if (modalAccion.dialogo) {
-      const inputRean = modalAccion.dialogo.querySelector('#reanudar-fecha');
-      inicializarCampoFechaDobleFormato(inputRean, {
-        minDate: registro.fecha_inicio || undefined,
-        maxDate: registro.fecha_fin || undefined,
-      });
-    }
   };
 
   const tabla = new GestorDataTable('#tabla-ausencias', {

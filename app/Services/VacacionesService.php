@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Model\Personas\EmpleadosModel;
+use App\Model\Vacaciones\PeriodoVacacionesModel;
 use App\Model\Vacaciones\SolicitudVacacionesModel;
 use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 
 /**
@@ -14,8 +17,19 @@ use InvalidArgumentException;
  */
 final class VacacionesService extends BaseVistaService
 {
+    public const DIAS_ANUALES_INCES = 30;
+    public const DIAS_COLECTIVOS_DEFAULT = 17;
+    public const CLAUSULA_VACACIONES_COLECTIVAS = 'Cláusula 29 — Convención Colectiva de Trabajo INCES';
+
+    private UtilidadesService $utilidades;
+
     /** @var array<int, list<string>> */
     private array $feriadosPorAnioCache = [];
+
+    public function __construct(?UtilidadesService $utilidades = null)
+    {
+        $this->utilidades = $utilidades ?? new UtilidadesService();
+    }
 
     private const FERIADOS_FIJOS_MM_DD = [
         '01-01',
@@ -577,6 +591,353 @@ final class VacacionesService extends BaseVistaService
         });
 
         return $solicitud;
+    }
+
+    /**
+     * Construye la consulta base de trabajadores en nómina activa, excluyendo jubilados e inactivos.
+     */
+    private function consultaElegiblesColectivas(): QueryBuilder
+    {
+        return DB::table('empleados')
+            ->leftJoin('estatus', 'estatus.estatus_id', '=', 'empleados.estatus_id')
+            ->where('empleados.estatus_actual', 1)
+            ->where('empleados.estatus_id', '!=', 6)
+            ->whereRaw("LOWER(COALESCE(estatus.estatus, '')) NOT LIKE '%jubilad%'");
+    }
+
+    /**
+     * Cuenta los trabajadores activos elegibles para vacaciones colectivas (excluye jubilados e inactivos).
+     */
+    public function contarElegiblesColectivas(): int
+    {
+        return $this->consultaElegiblesColectivas()->count();
+    }
+
+    /**
+     * Devuelve los IDs de los empleados elegibles para vacaciones colectivas.
+     *
+     * @return list<int>
+     */
+    public function obtenerEmpleadosElegiblesColectivas(): array
+    {
+        return $this->consultaElegiblesColectivas()
+            ->pluck('empleados.empleado_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Devuelve la información contractual, conteo de elegibles y estado anual de vacaciones colectivas.
+     *
+     * @return array{
+     *     anio: int,
+     *     clausula: string,
+     *     descripcion_clausula: string,
+     *     dias_anuales: int,
+     *     dias_defecto: int,
+     *     total_elegibles: int,
+     *     ya_generada_anio: bool,
+     *     tiene_precarga_pendiente: bool,
+     *     total_precarga_pendiente: int,
+     *     dias_precarga_aplicados: int,
+     *     dias_precarga_acumulados: int
+     * }
+     */
+    public function resumenColectivasAnio(?int $anio = null): array
+    {
+        $anioObjetivo = $anio ?? (int) date('Y');
+
+        $yaGeneradaAnio = PeriodoVacacionesModel::query()
+            ->where('periodo', $anioObjetivo)
+            ->where('es_colectiva', true)
+            ->exists();
+
+        $pendientesQuery = PeriodoVacacionesModel::query()
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('es_colectiva', true);
+
+        $totalPendientes = (clone $pendientesQuery)->count();
+        $ejemploPendiente = $totalPendientes > 0
+            ? (clone $pendientesQuery)->first(['dias_disfrutados', 'dias_pendientes'])
+            : null;
+
+        return [
+            'anio' => $anioObjetivo,
+            'clausula' => self::CLAUSULA_VACACIONES_COLECTIVAS,
+            'descripcion_clausula' => 'Base anual de 30 días hábiles: se descuentan los días de disfrute colectivo configurados y se acumulan los días restantes para cada trabajador activo.',
+            'dias_anuales' => self::DIAS_ANUALES_INCES,
+            'dias_defecto' => self::DIAS_COLECTIVOS_DEFAULT,
+            'total_elegibles' => $this->contarElegiblesColectivas(),
+            'ya_generada_anio' => $yaGeneradaAnio,
+            'tiene_precarga_pendiente' => $totalPendientes > 0,
+            'total_precarga_pendiente' => $totalPendientes,
+            'dias_precarga_aplicados' => $ejemploPendiente !== null ? (int) $ejemploPendiente->dias_disfrutados : self::DIAS_COLECTIVOS_DEFAULT,
+            'dias_precarga_acumulados' => $ejemploPendiente !== null ? (int) $ejemploPendiente->dias_pendientes : (self::DIAS_ANUALES_INCES - self::DIAS_COLECTIVOS_DEFAULT),
+        ];
+    }
+
+    /**
+     * Genera la precarga masiva de vacaciones colectivas en estado `'Pendiente'` (1 carga permitida por año).
+     *
+     * @return array{anio: int, insertados: int, dias_colectivos: int, dias_acumulados: int}
+     */
+    public function generarPrecargaColectiva(int $diasColectivos = self::DIAS_COLECTIVOS_DEFAULT, ?int $anio = null): array
+    {
+        $anioObjetivo = $anio ?? (int) date('Y');
+        if ($diasColectivos < 1 || $diasColectivos > self::DIAS_ANUALES_INCES) {
+            throw new InvalidArgumentException('Los días de vacaciones colectivas deben estar entre 1 y 30.', 422);
+        }
+
+        $yaExisteAnio = PeriodoVacacionesModel::query()
+            ->where('periodo', $anioObjetivo)
+            ->where('es_colectiva', true)
+            ->exists();
+
+        if ($yaExisteAnio) {
+            throw new InvalidArgumentException(
+                "Ya existe una carga de vacaciones colectivas para el año {$anioObjetivo}. Solo se permite una por año.",
+                422
+            );
+        }
+
+        $elegibles = $this->obtenerEmpleadosElegiblesColectivas();
+        if ($elegibles === []) {
+            throw new InvalidArgumentException('No hay trabajadores elegibles en nómina activa para generar vacaciones colectivas.', 422);
+        }
+
+        $diasAcumulados = self::DIAS_ANUALES_INCES - $diasColectivos;
+
+        // Excluir empleados que ya tengan registro para ese período para respetar integridad
+        $existentesEnPeriodo = PeriodoVacacionesModel::query()
+            ->where('periodo', $anioObjetivo)
+            ->whereIn('empleado_id', $elegibles)
+            ->pluck('empleado_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $nuevosIds = array_values(array_diff($elegibles, $existentesEnPeriodo));
+        if ($nuevosIds === []) {
+            throw new InvalidArgumentException("Todos los trabajadores elegibles ya poseen el período {$anioObjetivo} registrado.", 422);
+        }
+
+        $filas = array_map(static fn (int $empId): array => [
+            'empleado_id' => $empId,
+            'periodo' => $anioObjetivo,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
+            'dias_correspondientes' => self::DIAS_ANUALES_INCES,
+            'dias_disfrutados' => $diasColectivos,
+            'dias_pendientes' => $diasAcumulados,
+            'es_colectiva' => true,
+        ], $nuevosIds);
+
+        DB::connection()->transaction(static function () use ($filas): void {
+            foreach (array_chunk($filas, 500) as $lote) {
+                PeriodoVacacionesModel::query()->insert($lote);
+            }
+        });
+
+        return [
+            'anio' => $anioObjetivo,
+            'insertados' => count($filas),
+            'dias_colectivos' => $diasColectivos,
+            'dias_acumulados' => $diasAcumulados,
+        ];
+    }
+
+    /**
+     * Lista los trabajadores en precarga de vacaciones colectivas (`estado_vacaciones = 'Pendiente'`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listarPrecargaColectiva(?int $anio = null): array
+    {
+        $query = DB::table('periodo_vacaciones as pv')
+            ->join('empleados as e', 'e.empleado_id', '=', 'pv.empleado_id')
+            ->join('personas as p', 'p.persona_id', '=', 'e.persona_id')
+            ->where('pv.estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('pv.es_colectiva', true)
+            ->select([
+                'pv.periodo_vacaciones_id',
+                'pv.empleado_id',
+                'pv.periodo',
+                'pv.dias_correspondientes',
+                'pv.dias_disfrutados',
+                'pv.dias_pendientes',
+                'p.nacionalidad',
+                'p.cedula',
+                'p.primer_nombre',
+                'p.segundo_nombre',
+                'p.primer_apellido',
+                'p.segundo_apellido',
+            ])
+            ->selectRaw($this->utilidades->expresionSql('p.fecha_nacimiento', 'edad'));
+
+        if ($anio !== null && $anio > 0) {
+            $query->where('pv.periodo', $anio);
+        }
+
+        $filas = $query
+            ->orderBy('p.primer_apellido')
+            ->orderBy('p.primer_nombre')
+            ->orderBy('pv.periodo_vacaciones_id')
+            ->get();
+
+        $salida = [];
+        foreach ($filas as $filaObj) {
+            /** @var array<string, mixed> $fila */
+            $fila = (array) $filaObj;
+            $nombre = CatalogosService::formatearNombre(
+                (string) ($fila['primer_nombre'] ?? ''),
+                (string) ($fila['segundo_nombre'] ?? ''),
+                (string) ($fila['primer_apellido'] ?? ''),
+                (string) ($fila['segundo_apellido'] ?? '')
+            );
+
+            $salida[] = [
+                'periodo_vacaciones_id' => (int) ($fila['periodo_vacaciones_id'] ?? 0),
+                'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
+                'periodo' => (int) ($fila['periodo'] ?? date('Y')),
+                'nombre_completo' => $nombre,
+                'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
+                'edad' => (string) ($fila['edad'] ?? '—'),
+                'dias_correspondientes' => (int) ($fila['dias_correspondientes'] ?? self::DIAS_ANUALES_INCES),
+                'dias_disfrutados' => (int) ($fila['dias_disfrutados'] ?? self::DIAS_COLECTIVOS_DEFAULT),
+                'dias_pendientes' => (int) ($fila['dias_pendientes'] ?? 0),
+            ];
+        }
+
+        return $salida;
+    }
+
+    /**
+     * Agrega manualmente un trabajador activo (no jubilado) a la precarga colectiva pendiente.
+     */
+    public function agregarEmpleadoPrecargaColectiva(
+        int $empleadoId,
+        ?int $diasColectivos = null,
+        ?int $anio = null
+    ): PeriodoVacacionesModel {
+        if ($empleadoId <= 0) {
+            throw new InvalidArgumentException('Selecciona un trabajador válido.', 422);
+        }
+
+        $esElegible = $this->consultaElegiblesColectivas()
+            ->where('empleados.empleado_id', $empleadoId)
+            ->exists();
+
+        if (!$esElegible) {
+            throw new InvalidArgumentException('El trabajador debe pertenecer a nómina activa y no estar jubilado.', 422);
+        }
+
+        $ejemploPendiente = PeriodoVacacionesModel::query()
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('es_colectiva', true)
+            ->first(['periodo', 'dias_disfrutados']);
+
+        $anioObjetivo = $anio ?? ($ejemploPendiente !== null ? (int) $ejemploPendiente->periodo : (int) date('Y'));
+        $diasAplicados = $diasColectivos ?? ($ejemploPendiente !== null ? (int) $ejemploPendiente->dias_disfrutados : self::DIAS_COLECTIVOS_DEFAULT);
+
+        if ($diasAplicados < 1 || $diasAplicados > self::DIAS_ANUALES_INCES) {
+            throw new InvalidArgumentException('Los días colectivos deben estar entre 1 y 30.', 422);
+        }
+
+        $yaExistePeriodo = PeriodoVacacionesModel::query()
+            ->where('empleado_id', $empleadoId)
+            ->where('periodo', $anioObjetivo)
+            ->exists();
+
+        if ($yaExistePeriodo) {
+            throw new InvalidArgumentException("El trabajador ya tiene un registro en el período {$anioObjetivo}.", 422);
+        }
+
+        /** @var PeriodoVacacionesModel $registro */
+        $registro = PeriodoVacacionesModel::query()->create([
+            'empleado_id' => $empleadoId,
+            'periodo' => $anioObjetivo,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
+            'dias_correspondientes' => self::DIAS_ANUALES_INCES,
+            'dias_disfrutados' => $diasAplicados,
+            'dias_pendientes' => self::DIAS_ANUALES_INCES - $diasAplicados,
+            'es_colectiva' => true,
+        ]);
+
+        return $registro;
+    }
+
+    /**
+     * Elimina los trabajadores desmarcados de la precarga colectiva pendiente.
+     *
+     * @param list<int> $idsExcluidos
+     */
+    public function actualizarPrecargaColectiva(array $idsExcluidos): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) DB::connection()->transaction(static function () use ($ids): int {
+            $eliminados = 0;
+            foreach (array_chunk($ids, 500) as $lote) {
+                $eliminados += PeriodoVacacionesModel::query()
+                    ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                    ->where('es_colectiva', true)
+                    ->whereIn('periodo_vacaciones_id', $lote)
+                    ->delete();
+            }
+
+            return $eliminados;
+        });
+    }
+
+    /**
+     * Confirma la precarga colectiva: elimina excluidos y pasa los períodos pendientes a `'Abiertas'` (o `'Cerrado'` si remanente=0).
+     *
+     * @param list<int> $idsExcluidos
+     */
+    public function aprobarPrecargaColectiva(array $idsExcluidos = []): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+
+        return (int) DB::connection()->transaction(static function () use ($ids): int {
+            if ($ids !== []) {
+                foreach (array_chunk($ids, 500) as $lote) {
+                    PeriodoVacacionesModel::query()
+                        ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                        ->where('es_colectiva', true)
+                        ->whereIn('periodo_vacaciones_id', $lote)
+                        ->delete();
+                }
+            }
+
+            $abiertos = PeriodoVacacionesModel::query()
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                ->where('es_colectiva', true)
+                ->where('dias_pendientes', '>', 0)
+                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS]);
+
+            $cerrados = PeriodoVacacionesModel::query()
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                ->where('es_colectiva', true)
+                ->where('dias_pendientes', '<=', 0)
+                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO]);
+
+            return $abiertos + $cerrados;
+        });
+    }
+
+    /**
+     * Cancela de forma irreversible la precarga colectiva pendiente (permite volver a generar la carga del año).
+     */
+    public function cancelarPrecargaColectiva(): int
+    {
+        return (int) DB::connection()->transaction(static fn (): int => PeriodoVacacionesModel::query()
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('es_colectiva', true)
+            ->delete());
     }
 
     /**

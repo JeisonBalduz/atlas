@@ -64,12 +64,15 @@ final class ExploradorArchivosService
                 (string) ($fila->primer_apellido ?? ''),
                 (string) ($fila->segundo_apellido ?? '')
             );
-            $cedula = strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) ($fila->cedula ?? '');
+            $cedulaNum = (int) ($fila->cedula ?? 0);
+            $cedula = strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) $cedulaNum;
 
             $salida[] = [
                 'empleado_id' => (int) ($fila->empleado_id ?? 0),
                 'nombre_completo' => $nombre !== '' ? $nombre : 'Empleado #' . (int) ($fila->empleado_id ?? 0),
                 'cedula' => $cedula,
+                'cedula_numero' => $cedulaNum,
+                'foto_url' => $this->resolverFotoUrl($cedulaNum),
                 'estatus_actual' => (int) ($fila->estatus_actual ?? 0),
                 'total_documentos' => (int) ($fila->total_documentos ?? 0),
             ];
@@ -327,7 +330,10 @@ final class ExploradorArchivosService
         return $resultado;
     }
 
-    private function resolverFotoUrl(int $cedula): ?string
+    /**
+     * Resuelve la URL pública `/photo/{cedula}.webp` si la foto física existe en disco.
+     */
+    public function resolverFotoUrl(int $cedula): ?string
     {
         if ($this->raizFotos === '' || $cedula <= 0) {
             return null;

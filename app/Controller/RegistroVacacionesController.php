@@ -34,13 +34,174 @@ class RegistroVacacionesController extends BaseController
     {
         $rolActual = strtolower(trim((string) (ContextoSesion::role() ?? '')));
         $esAdmin = $rolActual === 'administrador';
+        $infoColectivas = $this->vacacionesService->resumenColectivasAnio();
 
         $this->renderVista('registro_vacaciones', [
             'empleados' => [],
-            'total_empleados_activos' => $this->catalogos->contarEmpleadosActivos(),
+            'total_empleados_activos' => $infoColectivas['total_elegibles'],
             'resumen_vacaciones' => $this->vacacionesService->resumenConteos(),
+            'info_colectivas' => $infoColectivas,
             'es_administrador' => $esAdmin,
         ]);
+    }
+
+    /**
+     * [GET] Renderiza la vista de Precarga de Vacaciones Colectivas.
+     */
+    public function renderPrecargaColectivas(): void
+    {
+        $info = $this->vacacionesService->resumenColectivasAnio();
+
+        $this->renderVista('precarga_vacaciones', [
+            'info_colectivas' => $info,
+            'total_pendientes' => $info['total_precarga_pendiente'],
+        ]);
+    }
+
+    /**
+     * [GET] Devuelve la información contractual, cantidad de elegibles y bloqueo anual de colectivas.
+     */
+    public function infoColectivas(): void
+    {
+        try {
+            $this->jsonOk($this->vacacionesService->resumenColectivasAnio());
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar la información de vacaciones colectivas.', 500);
+        }
+    }
+
+    /**
+     * [POST] Genera la precarga anual de vacaciones colectivas en estado Pendiente.
+     */
+    public function generarColectivas(): void
+    {
+        $input = new LimpiarInputs();
+        $diasRaw = $input->get('dias_colectivos', VacacionesService::DIAS_COLECTIVOS_DEFAULT);
+        $dias = is_numeric($diasRaw) ? (int) $diasRaw : 0;
+
+        try {
+            $resultado = $this->vacacionesService->generarPrecargaColectiva($dias);
+            $this->jsonOk(
+                $resultado + ['url_precarga' => '/vacaciones/colectivas/precarga'],
+                "Precarga de vacaciones colectivas {$resultado['anio']} generada para {$resultado['insertados']} trabajador(es).",
+                201
+            );
+        } catch (Throwable $e) {
+            $codigo = (int) $e->getCode();
+            $this->jsonError(
+                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo generar la precarga de vacaciones colectivas.',
+                $codigo >= 400 && $codigo < 600 ? $codigo : 500
+            );
+        }
+    }
+
+    /**
+     * [GET] Lista los trabajadores en precarga colectiva pendiente.
+     */
+    public function listarPrecargaColectivas(): void
+    {
+        try {
+            $info = $this->vacacionesService->resumenColectivasAnio();
+            $datos = $this->vacacionesService->listarPrecargaColectiva();
+            $this->app->json([
+                'ok' => true,
+                'data' => $datos,
+                'info' => $info,
+                'total_pendientes' => count($datos),
+            ], 200);
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar la precarga de vacaciones colectivas.', 500);
+        }
+    }
+
+    /**
+     * [POST] Agrega manualmente un empleado elegible a la precarga colectiva.
+     */
+    public function agregarPrecargaColectivas(): void
+    {
+        $input = new LimpiarInputs();
+        $empleadoId = (int) $input->get('empleado_id', 0);
+        $diasRaw = $input->get('dias_colectivos');
+        $dias = is_numeric($diasRaw) ? (int) $diasRaw : null;
+
+        try {
+            $registro = $this->vacacionesService->agregarEmpleadoPrecargaColectiva($empleadoId, $dias);
+            $this->jsonOk([
+                'periodo_vacaciones_id' => (int) $registro->periodo_vacaciones_id,
+            ], 'Trabajador agregado a la precarga colectiva.', 201);
+        } catch (Throwable $e) {
+            $codigo = (int) $e->getCode();
+            $this->jsonError(
+                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo agregar el trabajador a la precarga.',
+                $codigo >= 400 && $codigo < 600 ? $codigo : 500
+            );
+        }
+    }
+
+    /**
+     * [POST] Guarda cambios eliminando de la precarga colectiva a los trabajadores desmarcados.
+     */
+    public function actualizarPrecargaColectivas(): void
+    {
+        $input = new LimpiarInputs();
+        $excluidosRaw = $input->get('excluidos', []);
+        /** @var list<int> $idsExcluidos */
+        $idsExcluidos = is_array($excluidosRaw)
+            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
+            : [];
+
+        try {
+            $eliminados = $this->vacacionesService->actualizarPrecargaColectiva($idsExcluidos);
+            $this->jsonOk([
+                'eliminados' => $eliminados,
+            ], $eliminados > 0
+                ? "Precarga colectiva actualizada ({$eliminados} trabajador(es) excluidos)."
+                : 'Cambios de precarga colectiva verificados.');
+        } catch (Throwable) {
+            $this->jsonError('No se pudieron guardar los cambios de la precarga colectiva.', 500);
+        }
+    }
+
+    /**
+     * [POST] Aprueba la precarga colectiva activando los períodos para cada trabajador incluido.
+     */
+    public function aprobarPrecargaColectivas(): void
+    {
+        $input = new LimpiarInputs();
+        $excluidosRaw = $input->get('excluidos', []);
+        /** @var list<int> $idsExcluidos */
+        $idsExcluidos = is_array($excluidosRaw)
+            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
+            : [];
+
+        try {
+            $aprobados = $this->vacacionesService->aprobarPrecargaColectiva($idsExcluidos);
+            if ($aprobados === 0) {
+                $this->jsonError('No hay trabajadores seleccionados en la precarga colectiva para aprobar.', 422);
+                return;
+            }
+
+            $this->jsonOk([
+                'aprobados' => $aprobados,
+            ], "Vacaciones colectivas aprobadas y acumuladas para {$aprobados} trabajador(es).");
+        } catch (Throwable) {
+            $this->jsonError('No se pudo aprobar la precarga de vacaciones colectivas.', 500);
+        }
+    }
+
+    /**
+     * [POST] Cancela de forma irreversible la precarga colectiva pendiente.
+     */
+    public function cancelarPrecargaColectivas(): void
+    {
+        try {
+            $eliminados = $this->vacacionesService->cancelarPrecargaColectiva();
+            $this->jsonOk([
+                'eliminados' => $eliminados,
+            ], 'Precarga de vacaciones colectivas cancelada en su totalidad.');
+        } catch (Throwable) {
+            $this->jsonError('No se pudo cancelar la precarga colectiva.', 500);
+        }
     }
 
     /**

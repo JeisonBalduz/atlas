@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Http\LimpiarInputs;
+use App\Model\Asistencia\TipoInstitucionEmisoraModel;
 use App\Model\Asistencia\TipoPermisosModel;
 use App\Model\Asistencia\TipoRepososModel;
+use App\Model\Beneficios\GradoDiscapacidadModel;
+use App\Model\Beneficios\TipoBeneficiosModel;
+use App\Model\Beneficios\TipoDiscapacidadModel;
+use App\Model\Beneficios\TipoPatologiasModel;
 use App\Model\Catalogos\CargoModel;
 use App\Model\Catalogos\CarreraModel;
 use App\Model\Catalogos\DepartamentosModel;
@@ -16,9 +21,15 @@ use App\Model\Catalogos\EstatusModel;
 use App\Model\Catalogos\NivelAcademicosModel;
 use App\Model\Catalogos\TipoDocumentosModel;
 use App\Model\Catalogos\TipoParentescoModel;
+use App\Model\Movimientos\TipoEgresosModel;
+use App\Model\Movimientos\TipoMovimientosModel;
+use App\Model\Movimientos\TipoSancionesModel;
+use App\Model\Tramites\TipoTramiteModel;
+use App\Model\Ubicacion\CiudadesModel;
 use App\Model\Ubicacion\EstadosModel;
 use App\Model\Ubicacion\MunicipiosModel;
 use App\Model\Ubicacion\ParroquiasModel;
+use App\Model\Vacaciones\DiasFeriadosModel;
 use App\Services\CatalogosService;
 use App\Utils\Config;
 use flight\Engine;
@@ -28,7 +39,7 @@ use Throwable;
 
 /**
  * Controlador general para la vista y operaciones CRUD de las Tablas Maestras del sistema.
- * Muestra registros activos e inactivos (`true` y `false`) en los 9 catálogos configurables.
+ * Administra los 25 catálogos institucionales (con soporte de activación lógica o eliminación según tabla).
  */
 class TablasMaestrasController extends BaseController
 {
@@ -43,17 +54,29 @@ class TablasMaestrasController extends BaseController
         'estados' => ['modelo' => EstadosModel::class, 'campo' => 'estado', 'limite' => 100, 'tiene_activo' => true],
         'municipios' => ['modelo' => MunicipiosModel::class, 'campo' => 'municipio', 'limite' => 100, 'tiene_activo' => true],
         'parroquias' => ['modelo' => ParroquiasModel::class, 'campo' => 'parroquia', 'limite' => 100, 'tiene_activo' => true],
+        'ciudades' => ['modelo' => CiudadesModel::class, 'campo' => 'ciudad', 'limite' => 200, 'tiene_activo' => false],
         'estado_civil' => ['modelo' => EstadoCivilModel::class, 'campo' => 'estado_civil', 'limite' => 50, 'tiene_activo' => true],
         'tipo_permisos' => ['modelo' => TipoPermisosModel::class, 'campo' => 'permiso', 'limite' => 100, 'tiene_activo' => true],
         'tipo_reposos' => ['modelo' => TipoRepososModel::class, 'campo' => 'reposo', 'limite' => 100, 'tiene_activo' => true],
+        'tipo_institucion_emisora' => ['modelo' => TipoInstitucionEmisoraModel::class, 'campo' => 'institucion', 'limite' => 100, 'tiene_activo' => false],
         'tipo_documentos' => ['modelo' => TipoDocumentosModel::class, 'campo' => 'tipo_documentos', 'limite' => 150, 'tiene_activo' => false],
         'tipo_parentesco' => ['modelo' => TipoParentescoModel::class, 'campo' => 'parentesco', 'limite' => 50, 'tiene_activo' => false],
+        'tipo_beneficios' => ['modelo' => TipoBeneficiosModel::class, 'campo' => 'tipo_beneficio', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_discapacidad' => ['modelo' => TipoDiscapacidadModel::class, 'campo' => 'tipo_discapacidad', 'limite' => 100, 'tiene_activo' => false],
+        'grado_discapacidad' => ['modelo' => GradoDiscapacidadModel::class, 'campo' => 'nombre_gradodis', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_patologias' => ['modelo' => TipoPatologiasModel::class, 'campo' => 'tipo_patologia', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_egresos' => ['modelo' => TipoEgresosModel::class, 'campo' => 'tipo_egreso', 'limite' => 200, 'tiene_activo' => false],
+        'tipo_movimientos' => ['modelo' => TipoMovimientosModel::class, 'campo' => 'tipo_movimiento', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_sanciones' => ['modelo' => TipoSancionesModel::class, 'campo' => 'tipo_sancion', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_tramite' => ['modelo' => TipoTramiteModel::class, 'campo' => 'tipo_tramite', 'limite' => 100, 'tiene_activo' => false],
+        'dias_feriados' => ['modelo' => DiasFeriadosModel::class, 'campo' => 'descripcion', 'limite' => 150, 'tiene_activo' => true],
     ];
 
     /** @var array<string, list<string>> */
     private const RELACIONES = [
         'dependencias' => ['estado'],
         'municipios' => ['estado'],
+        'ciudades' => ['estado'],
         'parroquias' => ['municipio.estado'],
     ];
 
@@ -279,7 +302,7 @@ class TablasMaestrasController extends BaseController
         $estadoId = self::enteroPositivo($input->get('estado_id'));
         $municipioId = self::enteroPositivo($input->get('municipio_id'));
 
-        if (($tipo === 'dependencias' || $tipo === 'municipios') && $estadoId !== null) {
+        if (($tipo === 'dependencias' || $tipo === 'municipios' || $tipo === 'ciudades') && $estadoId !== null) {
             $query->where('estado_id', $estadoId);
         }
 
@@ -359,13 +382,75 @@ class TablasMaestrasController extends BaseController
             }
         }
 
-        if ($tipo === 'municipios') {
+        if ($tipo === 'municipios' || $tipo === 'ciudades') {
             $estadoId = self::enteroPositivo($input->get('estado_id'));
             if ($esCreacion || $input->get('estado_id') !== null) {
                 if ($estadoId === null || !EstadosModel::query()->whereKey($estadoId)->exists()) {
-                    return ['error' => 'Debes seleccionar un estado válido para el municipio.'];
+                    return ['error' => 'Debes seleccionar un estado válido.'];
                 }
                 $payload['estado_id'] = $estadoId;
+            }
+            if ($tipo === 'ciudades') {
+                $capitalRaw = $input->get('capital');
+                $payload['capital'] = $capitalRaw !== null
+                    ? (filter_var($capitalRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $capitalRaw)
+                    : ($esCreacion ? false : (bool) $registro->getAttribute('capital'));
+            }
+        }
+
+        if ($tipo === 'grado_discapacidad') {
+            $minRaw = $input->get('porcentaje_min', $esCreacion ? null : $registro->getAttribute('porcentaje_min'));
+            $maxRaw = $input->get('porcentaje_max', $esCreacion ? null : $registro->getAttribute('porcentaje_max'));
+            if (!is_numeric($minRaw) || !is_numeric($maxRaw)) {
+                return ['error' => 'Los porcentajes mínimo y máximo son obligatorios.'];
+            }
+            $min = (float) $minRaw;
+            $max = (float) $maxRaw;
+            if ($min < 0 || $max > 100 || $min > $max) {
+                return ['error' => 'El rango de porcentajes debe estar entre 0 y 100 (mínimo ≤ máximo).'];
+            }
+            $payload['porcentaje_min'] = $min;
+            $payload['porcentaje_max'] = $max;
+        }
+
+        if ($tipo === 'tipo_egresos') {
+            $desc = trim((string) ($input->get('descripcion') ?? ($esCreacion ? '' : $registro->getAttribute('descripcion'))));
+            if ($desc === '') {
+                return ['error' => 'La descripción del tipo de egreso es obligatoria.'];
+            }
+            $payload['descripcion'] = $desc;
+        }
+
+        if ($tipo === 'dias_feriados') {
+            $tipoFeriado = substr(trim((string) ($input->get('tipo') ?? ($esCreacion ? 'Nacional' : $registro->getAttribute('tipo')))), 0, 30);
+            if ($tipoFeriado === '') {
+                return ['error' => 'El tipo de día feriado es obligatorio.'];
+            }
+            $payload['tipo'] = $tipoFeriado;
+
+            $recRaw = $input->get('es_recurrente');
+            $esRecurrente = $recRaw !== null
+                ? (filter_var($recRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $recRaw)
+                : ($esCreacion ? false : (bool) $registro->getAttribute('es_recurrente'));
+            $payload['es_recurrente'] = $esRecurrente;
+
+            if ($esRecurrente) {
+                $mes = (int) ($input->get('mes') ?? ($esCreacion ? 0 : $registro->getAttribute('mes')));
+                $dia = (int) ($input->get('dia') ?? ($esCreacion ? 0 : $registro->getAttribute('dia')));
+                if ($mes < 1 || $mes > 12 || $dia < 1 || $dia > 31) {
+                    return ['error' => 'Para un feriado recurrente, indica un mes (1-12) y día (1-31) válidos.'];
+                }
+                $payload['mes'] = $mes;
+                $payload['dia'] = $dia;
+                $payload['fecha'] = null;
+            } else {
+                $fechaRaw = trim((string) ($input->get('fecha') ?? ($esCreacion ? '' : substr((string) $registro->getAttribute('fecha'), 0, 10))));
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaRaw) !== 1) {
+                    return ['error' => 'Para un feriado no recurrente, indica una fecha válida (YYYY-MM-DD).'];
+                }
+                $payload['fecha'] = $fechaRaw;
+                $payload['mes'] = null;
+                $payload['dia'] = null;
             }
         }
 

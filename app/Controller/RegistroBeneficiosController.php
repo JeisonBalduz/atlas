@@ -44,9 +44,23 @@ class RegistroBeneficiosController extends BaseController
         $this->renderVista('registro_beneficios', [
             'personas' => [],
             'total_beneficiarios' => $this->catalogos->contarPersonasElegibles(),
+            'total_pendientes' => $this->beneficiosService->contarPendientes(),
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
             'tipos_documentos' => $tiposDocumentos,
             'reglas_beneficios' => $this->beneficiosService->obtenerReglasParaCliente($tiposDocumentos),
+        ]);
+    }
+
+    /**
+     * [GET] Renderiza la vista de Precarga de Beneficios Masivos (`estatus = 2`).
+     */
+    public function renderPrecarga(): void
+    {
+        $pendientes = $this->beneficiosService->listarPrecarga();
+
+        $this->renderVista('precarga_beneficios', [
+            'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
+            'total_pendientes' => count($pendientes),
         ]);
     }
 
@@ -55,8 +69,9 @@ class RegistroBeneficiosController extends BaseController
         $query = $this->app->request()->query;
         $busqueda = trim((string) ($query['q'] ?? ''));
         $limite = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 30;
+        $soloEmpleados = in_array((string) ($query['solo_empleados'] ?? ''), ['1', 'true'], true);
 
-        $this->jsonOk($this->catalogos->buscarPersonasParaSelect($busqueda, $limite));
+        $this->jsonOk($this->catalogos->buscarPersonasParaSelect($busqueda, $limite, $soloEmpleados));
     }
 
     /**
@@ -113,6 +128,9 @@ class RegistroBeneficiosController extends BaseController
                 dirname(__DIR__, 2) . '/app/storage/DocumentosInces'
             );
 
+            $estatusRaw = $input->get('estatus');
+            $estatus = is_numeric($estatusRaw) && (int) $estatusRaw > 0 ? (int) $estatusRaw : null;
+
             $registro = $this->beneficiosService->registrar(
                 (int) $input->get('persona_id'),
                 (int) $input->get('beneficio_id'),
@@ -120,7 +138,9 @@ class RegistroBeneficiosController extends BaseController
                 $fechaAprobada,
                 is_array($archivoSoporte) ? $archivoSoporte : null,
                 $tipoDocId,
-                $gestor
+                $gestor,
+                true,
+                $estatus
             );
 
             $this->jsonOk(['dtbeneficio_id' => (int) $registro->dtbeneficio_id], 'Beneficio asignado correctamente conforme al Contrato Colectivo.', 201);
@@ -165,25 +185,29 @@ class RegistroBeneficiosController extends BaseController
                 )
                 ->pluck('persona_id');
 
-            // Consulta qué personas ya tienen asignado este beneficio el día de hoy para no duplicarlas
+            // Consulta qué personas ya tienen este beneficio hoy o en precarga pendiente para no duplicarlas
             $hoy = date('Y-m-d');
             $existentes = DetalleBeneficioModel::query()
                 ->where('beneficio_id', $beneficioId)
-                ->where('fecha_solicitud', $hoy)
+                ->where(static function ($q) use ($hoy): void {
+                    $q->where('fecha_solicitud', $hoy)
+                        ->orWhere('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE);
+                })
                 ->pluck('persona_id')
                 ->map(static fn($id): int => (int) $id) // Normaliza cada ID a entero
                 ->all();
 
-            // Filtra duplicados, descarta los ya existentes hoy y construye las filas a insertar
+            // Filtra duplicados, descarta los ya existentes y construye las filas pendientes sin fecha de aprobación
             $filas = $personaIds
                 ->map(static fn($id): int => (int) $id) // Normaliza IDs a entero para que unique/diff sean precisos
                 ->unique()                               // Evita IDs repetidos en la consulta origen
-                ->diff($existentes)                      // Excluye personas que ya recibieron el beneficio hoy
-                ->map(static fn(int $id): array => [    // Da formato de fila para la tabla detalle_beneficio
+                ->diff($existentes)                      // Excluye personas ya asignadas hoy o pendientes
+                ->map(static fn(int $id): array => [    // Da formato de fila pendiente para la tabla detalle_beneficio
                     'persona_id' => $id,
                     'beneficio_id' => $beneficioId,
                     'fecha_solicitud' => $hoy,
-                    'fecha_aprobada' => $hoy
+                    'fecha_aprobada' => null,
+                    'estatus' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
                 ])
                 ->values();                              // Reindexa las claves numéricas de la colección (0, 1, 2...)
 
@@ -194,11 +218,17 @@ class RegistroBeneficiosController extends BaseController
                 }
             });
 
-            // Devuelve el total de registros insertados y un mensaje acorde al resultado
+            // Devuelve el total de registros insertados, total pendiente y la ruta de precarga
             $total = $filas->count();
             $this->jsonOk(
-                ['insertados' => $total],
-                $total > 0 ? "Beneficio asignado a {$total} beneficiarios." : 'No hay beneficiarios nuevos por asignar.',
+                [
+                    'insertados' => $total,
+                    'total_pendientes' => $this->beneficiosService->contarPendientes(),
+                    'url_precarga' => '/beneficios/precarga',
+                ],
+                $total > 0
+                    ? "Precarga generada con {$total} beneficiarios pendientes por aprobar."
+                    : 'No hay beneficiarios nuevos por agregar a la precarga.',
                 201
             );
         } catch (Throwable) {
@@ -239,6 +269,9 @@ class RegistroBeneficiosController extends BaseController
                 dirname(__DIR__, 2) . '/app/storage/DocumentosInces'
             );
 
+            $estatusRaw = $input->get('estatus');
+            $estatus = is_numeric($estatusRaw) && (int) $estatusRaw > 0 ? (int) $estatusRaw : null;
+
             $registro = $this->beneficiosService->actualizar(
                 $dtId,
                 (int) $input->get('persona_id'),
@@ -247,7 +280,9 @@ class RegistroBeneficiosController extends BaseController
                 $fechaAprobada,
                 is_array($archivoSoporte) ? $archivoSoporte : null,
                 $tipoDocId,
-                $gestor
+                $gestor,
+                true,
+                $estatus
             );
 
             $this->jsonOk([
@@ -276,10 +311,130 @@ class RegistroBeneficiosController extends BaseController
             $this->jsonOk([
                 'dtbeneficio_id' => (int) $registro->dtbeneficio_id,
                 'fecha_aprobada' => $registro->fecha_aprobada?->format('Y-m-d'),
+                'estatus' => (int) $registro->estatus,
             ], 'Beneficio aprobado correctamente.');
         } catch (Throwable $e) {
             $codigo = (int) $e->getCode();
             $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 500);
+        }
+    }
+
+    /**
+     * [GET] Lista los registros pendientes en precarga filtrados opcionalmente por tipo de persona y beneficio.
+     */
+    public function listarPrecarga(): void
+    {
+        $query = $this->app->request()->query;
+        $tipoRaw = trim((string) ($query['tipo_persona'] ?? ''));
+        $tipoPersona = in_array($tipoRaw, ['empleado', 'familiar'], true) ? $tipoRaw : null;
+        $beneficioRaw = $query['beneficio_id'] ?? null;
+        $beneficioId = is_numeric($beneficioRaw) && (int) $beneficioRaw > 0 ? (int) $beneficioRaw : null;
+
+        try {
+            $datos = $this->beneficiosService->listarPrecarga($tipoPersona, $beneficioId);
+            $this->app->json([
+                'ok' => true,
+                'data' => $datos,
+                'total_pendientes' => $this->beneficiosService->contarPendientes(),
+            ], 200);
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar la precarga de beneficios.', 500);
+        }
+    }
+
+    /**
+     * [POST] Agrega manualmente una persona (empleado o familiar) a la precarga pendiente.
+     */
+    public function agregarPrecarga(): void
+    {
+        $input = new LimpiarInputs();
+        $personaId = (int) $input->get('persona_id', 0);
+        $beneficioId = (int) $input->get('beneficio_id', 0);
+
+        if ($personaId <= 0 || $beneficioId <= 0) {
+            $this->jsonError('Selecciona una persona y un tipo de beneficio válidos.', 422);
+            return;
+        }
+
+        try {
+            $registro = $this->beneficiosService->agregarAPrecarga($personaId, $beneficioId);
+            $this->jsonOk([
+                'dtbeneficio_id' => (int) $registro->dtbeneficio_id,
+                'total_pendientes' => $this->beneficiosService->contarPendientes(),
+            ], 'Persona agregada a la precarga pendiente.', 201);
+        } catch (Throwable $e) {
+            $codigo = (int) $e->getCode();
+            $this->jsonError(
+                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo agregar la persona a la precarga.',
+                $codigo >= 400 && $codigo < 600 ? $codigo : 500
+            );
+        }
+    }
+
+    /**
+     * [POST] Guarda cambios en la precarga eliminando las filas desmarcadas.
+     */
+    public function actualizarPrecarga(): void
+    {
+        $input = new LimpiarInputs();
+        $excluidosRaw = $input->get('excluidos', []);
+        /** @var list<int> $idsExcluidos */
+        $idsExcluidos = is_array($excluidosRaw)
+            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
+            : [];
+
+        try {
+            $eliminados = $this->beneficiosService->actualizarPrecarga($idsExcluidos);
+            $this->jsonOk([
+                'eliminados' => $eliminados,
+                'total_pendientes' => $this->beneficiosService->contarPendientes(),
+            ], $eliminados > 0
+                ? "Precarga actualizada ({$eliminados} registro(s) excluidos)."
+                : 'Cambios de precarga verificados.');
+        } catch (Throwable) {
+            $this->jsonError('No se pudieron guardar los cambios de la precarga.', 500);
+        }
+    }
+
+    /**
+     * [POST] Aprueba todos los registros pendientes de la precarga asignándoles fecha de aprobación de hoy.
+     */
+    public function aprobarPrecarga(): void
+    {
+        $input = new LimpiarInputs();
+        $excluidosRaw = $input->get('excluidos', []);
+        /** @var list<int> $idsExcluidos */
+        $idsExcluidos = is_array($excluidosRaw)
+            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
+            : [];
+
+        try {
+            $aprobados = $this->beneficiosService->aprobarPrecarga($idsExcluidos);
+            if ($aprobados === 0) {
+                $this->jsonError('No hay registros seleccionados en precarga para aprobar.', 422);
+                return;
+            }
+
+            $this->jsonOk([
+                'aprobados' => $aprobados,
+            ], "Carga masiva aprobada correctamente para {$aprobados} beneficiario(s).");
+        } catch (Throwable) {
+            $this->jsonError('No se pudo aprobar la precarga masiva de beneficios.', 500);
+        }
+    }
+
+    /**
+     * [POST] Cancela y elimina de forma irreversible toda la precarga pendiente.
+     */
+    public function cancelarPrecarga(): void
+    {
+        try {
+            $eliminados = $this->beneficiosService->cancelarPrecarga();
+            $this->jsonOk([
+                'eliminados' => $eliminados,
+            ], 'Precarga masiva cancelada en su totalidad.');
+        } catch (Throwable) {
+            $this->jsonError('No se pudo cancelar la precarga masiva.', 500);
         }
     }
 }

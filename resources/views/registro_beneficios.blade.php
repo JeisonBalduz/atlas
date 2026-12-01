@@ -77,16 +77,47 @@
             @endcomponent
 
             @component('components.select', [
-                'label' => 'Beneficiario (Empleado o Familiar)',
+                'label' => 'Empleado titular',
                 'id' => 'persona_id',
                 'name' => 'persona_id',
-                'placeholder' => 'Buscar persona por nombre o cédula...',
+                'placeholder' => 'Buscar empleado por nombre o cédula...',
                 'required' => true,
                 'search' => true,
-                'remoteUrl' => '/api/select/personas',
+                'remoteUrl' => '/api/select/personas?solo_empleados=1',
                 'options' => $personas ?? [],
             ])
             @endcomponent
+
+            {{-- Control para asignar el beneficio a un familiar del empleado seleccionado --}}
+            <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer transition-colors hover:bg-slate-100">
+                <div>
+                    <span class="block text-sm font-medium text-zinc-900">¿Beneficio para un familiar?</span>
+                    <span class="block text-xs text-zinc-500">Activa esta opción para seleccionar una carga familiar del empleado.</span>
+                </div>
+                <input
+                    type="checkbox"
+                    id="es_familiar"
+                    name="es_familiar"
+                    value="1"
+                    class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-2 focus:ring-marca-500"
+                />
+            </label>
+
+            <div id="bloque-familiar-beneficio" class="hidden space-y-2.5">
+                <p id="aviso-sin-familiares" role="alert" class="hidden rounded-xl border border-yellow-200 bg-yellow-50 px-3.5 py-2.5 text-xs font-medium text-yellow-900">
+                    Este empleado no tiene familiares registrados. Selecciona otro empleado o desmarca la opción de familiar para continuar.
+                </p>
+
+                @component('components.select', [
+                    'label' => 'Familiar beneficiario',
+                    'id' => 'familiar_persona_id',
+                    'name' => 'familiar_persona_id',
+                    'placeholder' => 'Seleccionar familiar...',
+                    'search' => true,
+                    'options' => [],
+                ])
+                @endcomponent
+            </div>
 
             @component('components.select', [
                 'label' => 'Tipo de beneficio',
@@ -182,6 +213,19 @@
                 </p>
             </div>
 
+            @component('components.select', [
+                'label' => 'Estatus del registro',
+                'id' => 'estatus_beneficio',
+                'name' => 'estatus',
+                'selected' => '2',
+                'options' => [
+                    '1' => 'Aprobado',
+                    '2' => 'Pendiente',
+                    '3' => 'Negado',
+                ],
+            ])
+            @endcomponent
+
             <div class="flex flex-col gap-2">
                 <button
                     type="submit"
@@ -222,16 +266,26 @@
                         'todos' => 'Todos los estatus',
                         'Aprobado' => 'Aprobado',
                         'Pendiente' => 'Pendiente',
+                        'Negado' => 'Negado',
                     ],
                 ])
                 @endcomponent
             </div>
+            <a
+                href="/beneficios/precarga"
+                id="btn-revisar-pendientes-beneficio"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm font-medium text-yellow-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+            >
+                <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Revisar Pendientes</span>
+                <span id="badge-pendientes-beneficio" class="inline-flex items-center justify-center rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-bold text-yellow-900">{{ $total_pendientes ?? 0 }}</span>
+            </a>
             <button
                 type="button"
                 id="btn-carga-masiva-beneficio"
-                class="inline-flex items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
             >
-                <i data-lucide="users" class="h-4 w-4" aria-hidden="true"></i>
+                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Carga masiva</span>
             </button>
         @endslot
@@ -268,11 +322,11 @@
 
 @component('components.modal', [
     'id' => 'modal-carga-masiva-beneficio',
-    'titulo' => 'Carga masiva de beneficio',
-    'subtitulo' => 'Asigna un beneficio a todos los empleados activos o a sus familiares.',
+    'titulo' => 'Carga masiva de beneficio (Precarga)',
+    'subtitulo' => 'Genera una precarga pendiente para todos los empleados activos o sus familiares.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
-    'textoConfirmar' => 'Asignar beneficio',
+    'textoConfirmar' => 'Generar precarga',
     'varianteConfirmar' => 'marca',
 ])
     <form id="form-carga-masiva-beneficio" class="space-y-4" novalidate>
@@ -305,47 +359,17 @@
 @endcomponent
 
 {{-- Modal de confirmación para carga masiva de beneficios --}}
-<dialog
-    id="modal-confirmar-carga-masiva"
-    role="alertdialog"
-    aria-modal="true"
-    aria-labelledby="modal-confirmar-carga-masiva-titulo"
-    aria-describedby="modal-confirmar-carga-masiva-descripcion"
-    closedby="any"
-    class="z-60 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
->
-    <section class="p-6 space-y-4">
-        <header class="flex items-center justify-between gap-3">
-            <h2 id="modal-confirmar-carga-masiva-titulo" class="text-zinc-900 font-semibold text-base">
-                Confirmar carga masiva
-            </h2>
-        </header>
-
-        <div
-            id="modal-confirmar-carga-masiva-descripcion"
-            class="bg-yellow-50 border border-yellow-200 text-yellow-900 rounded-lg p-4 text-sm leading-relaxed"
-        >
-            <p>¿Estás seguro de realizar esta carga masiva del personal activo del INCES o familiar del INCES?</p>
-        </div>
-
-        <footer class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
-            <button
-                type="button"
-                id="btn-cancelar-confirmar-masiva"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 cursor-pointer"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                id="btn-aceptar-confirmar-masiva"
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 cursor-pointer"
-            >
-                Aceptar
-            </button>
-        </footer>
-    </section>
-</dialog>
+@component('components.modal_alerta_confirmacion', [
+    'id' => 'modal-confirmar-carga-masiva',
+    'titulo' => 'Confirmar carga masiva',
+    'mensaje' => '¿Estás seguro de realizar esta carga masiva del personal activo del INCES o familiar del INCES?',
+    'variante' => 'yellow',
+    'varianteCancelar' => 'red',
+    'textoCancelar' => 'Cancelar',
+    'varianteAceptar' => 'green',
+    'textoAceptar' => 'Aceptar',
+])
+@endcomponent
 @endsection
 
 @push('scripts')

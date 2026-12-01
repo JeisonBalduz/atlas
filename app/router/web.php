@@ -14,6 +14,7 @@ use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
+use App\Controller\FichaTecnicaController;
 use App\Controller\InicioController;
 use App\Controller\RegistrarEmpleadoController;
 use App\Controller\RegistrarFamiliarController;
@@ -72,6 +73,10 @@ $router->get('/empleado/familiar/editar', [EditarFamiliarController::class, 'ren
 $router->get('/vacaciones', [RegistroVacacionesController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
+// Ruta de revisión y aprobación de precarga de vacaciones colectivas
+$router->get('/vacaciones/colectivas/precarga', [RegistroVacacionesController::class, 'renderPrecargaColectivas'])
+    ->addMiddleware(SesionMiddleware::class);
+
 // Ruta para asignar ausencias justificadas de permisos y reposos
 $router->get('/ausencia', [RegistroAusenciaController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
@@ -82,6 +87,10 @@ $router->get('/asistencia', [AsistenciaController::class, 'render'])
 
 // Ruta para asignar un beneficio a un trabajador o familiar
 $router->get('/beneficios', [RegistroBeneficiosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
+// Ruta de revisión y aprobación de precarga masiva de beneficios
+$router->get('/beneficios/precarga', [RegistroBeneficiosController::class, 'renderPrecarga'])
     ->addMiddleware(SesionMiddleware::class);
 
 // Ruta de catálogos del sistema
@@ -95,7 +104,10 @@ $router->get('/usuarios', [UsuariosController::class, 'render'])
 $router->get('/roles-permisos', [RolesPermisosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
-// Explorador de archivos y descarga / vista previa segura de documentos en DocumentosInces
+// Explorador de archivos, Ficha Técnica y descarga / vista previa segura de documentos en DocumentosInces
+$router->get('/ficha-tecnica', [FichaTecnicaController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
 $router->get('/archivos', [ArchivosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 

@@ -217,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Recibe ninguno; consulta al servidor los recaudos vigentes y aplica visibilidad condicional del recaudo ID 10.
   const refrescarRecaudosFamiliar = async () => {
     if (!familiaId || !contenedorRecaudos) return;
-    const res = await Solicitud.get(`/api/familiares/${familiaId}/recaudos`, {
+    const res = await Solicitud.get(`/api/familiares/recaudos/${familiaId}`, {
       params: {
         parentesco_id: selectParentesco?.value || "",
         empleado_id: selectTitular?.value || "",

@@ -305,6 +305,116 @@
     'varianteConfirmar' => 'marca',
 ])
 @endcomponent
+
+{{-- Plantilla HTML reutilizable para editar un permiso o reposo --}}
+<template id="tpl-form-editar-ausencia">
+    <form id="form-editar-ausencia" class="space-y-4" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="edit-aus-inicio" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha inicio *</label>
+                <div class="relative">
+                    <input
+                        id="edit-aus-inicio"
+                        type="text"
+                        placeholder="dd-mm-yyyy"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="edit-aus-inicio-iso" name="fecha_inicio" />
+                </div>
+            </div>
+            <div>
+                <label for="edit-aus-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha fin *</label>
+                <div class="relative">
+                    <input
+                        id="edit-aus-fin"
+                        type="text"
+                        placeholder="dd-mm-yyyy"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="edit-aus-fin-iso" name="fecha_fin" />
+                </div>
+            </div>
+        </div>
+        <div>
+            <label for="edit-aus-dias" class="block text-sm font-medium text-zinc-900 mb-1.5">Días calculados</label>
+            <input
+                id="edit-aus-dias"
+                name="dias_ausencia"
+                type="number"
+                readonly
+                class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-900 outline-none"
+            />
+        </div>
+
+        <div data-bloque-permiso class="hidden space-y-4">
+            <div data-slot-tppermiso></div>
+            <div>
+                <label for="edit-aus-motivo" class="block text-sm font-medium text-zinc-900 mb-1.5">Motivo *</label>
+                <input
+                    id="edit-aus-motivo"
+                    name="motivo"
+                    type="text"
+                    maxlength="255"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+            <label class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 cursor-pointer">
+                <span class="text-sm font-medium text-zinc-900">Permiso remunerable</span>
+                <input type="checkbox" name="remunerable" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+            </label>
+        </div>
+
+        <div data-bloque-reposo class="hidden space-y-4">
+            <div data-slot-tpreposo></div>
+            <div>
+                <label for="edit-aus-doctor" class="block text-sm font-medium text-zinc-900 mb-1.5">Médico tratante</label>
+                <input
+                    id="edit-aus-doctor"
+                    name="doctor"
+                    type="text"
+                    maxlength="100"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+            <div>
+                <label for="edit-aus-descripcion" class="block text-sm font-medium text-zinc-900 mb-1.5">Descripción médica *</label>
+                <input
+                    id="edit-aus-descripcion"
+                    name="descripcion"
+                    type="text"
+                    maxlength="255"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
+        </div>
+    </form>
+</template>
+
+{{-- Plantilla HTML reutilizable para reanudar labores anticipadamente --}}
+<template id="tpl-form-reanudar-ausencia">
+    <form id="form-reanudar-ausencia" class="space-y-4" novalidate>
+        <div data-slot-alerta-reanudar></div>
+        <div>
+            <label for="reanudar-fecha" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha efectiva de reincorporación *</label>
+            <div class="relative">
+                <input
+                    id="reanudar-fecha"
+                    type="text"
+                    placeholder="dd-mm-yyyy"
+                    autocomplete="off"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="reanudar-fecha-iso" name="fecha_reincorporacion" />
+            </div>
+            <p data-reanudar-ayuda class="mt-1 text-xs text-zinc-500"></p>
+        </div>
+    </form>
+</template>
 @endsection
 
 @push('scripts')

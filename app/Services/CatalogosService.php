@@ -515,7 +515,7 @@ final class CatalogosService
     /**
      * @return list<array{value: string, label: string, sublabel: string}>
      */
-    public function buscarEmpleadosActivosParaSelect(string $busqueda = '', int $limite = 30, bool $incluirPendientes = false, bool $sinUsuario = false): array
+    public function buscarEmpleadosActivosParaSelect(string $busqueda = '', int $limite = 30, bool $incluirPendientes = false, bool $sinUsuario = false, bool $excluirJubilados = false): array
     {
         $limiteSeguro = max(1, min($limite, 50));
         $query = EmpleadosModel::query()
@@ -536,6 +536,11 @@ final class CatalogosService
         $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];
 
         $baseQuery = $query->toBase();
+        if ($excluirJubilados) {
+            $baseQuery->leftJoin('estatus', 'estatus.estatus_id', '=', 'empleados.estatus_id')
+                ->where('empleados.estatus_id', '!=', 6)
+                ->whereRaw("LOWER(COALESCE(estatus.estatus, '')) NOT LIKE '%jubilad%'");
+        }
         if ($sinUsuario) {
             $baseQuery->whereNotExists(static function (QueryBuilder $q): void {
                 $q->selectRaw('1')
@@ -601,26 +606,46 @@ final class CatalogosService
     }
 
     /**
+     * Busca personas por nombre o cédula para selectores remotos.
+     * Si `$soloEmpleados` es `true`, filtra estrictamente trabajadores activos en nómina.
+     *
      * @return list<array{value: string, label: string, sublabel: string}>
      */
-    public function buscarPersonasParaSelect(string $busqueda = '', int $limite = 30): array
+    public function buscarPersonasParaSelect(string $busqueda = '', int $limite = 30, bool $soloEmpleados = false): array
     {
         $limiteSeguro = max(1, min($limite, 50));
-        $query = PersonasModel::query()
-            ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
-            ->select([
-                'personas.persona_id',
-                'personas.primer_nombre',
-                'personas.segundo_nombre',
-                'personas.primer_apellido',
-                'personas.segundo_apellido',
-                'personas.nacionalidad',
-                'personas.cedula',
-                'empleados.empleado_id',
-                'tipo_parentesco.parentesco',
-            ]);
+        $query = PersonasModel::query();
+
+        if ($soloEmpleados) {
+            // Filtrar únicamente personas vinculadas a empleados activos
+            $query->join('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
+                ->where('empleados.estatus_actual', 1)
+                ->select([
+                    'personas.persona_id',
+                    'personas.primer_nombre',
+                    'personas.segundo_nombre',
+                    'personas.primer_apellido',
+                    'personas.segundo_apellido',
+                    'personas.nacionalidad',
+                    'personas.cedula',
+                    'empleados.empleado_id',
+                ]);
+        } else {
+            $query->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
+                ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
+                ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+                ->select([
+                    'personas.persona_id',
+                    'personas.primer_nombre',
+                    'personas.segundo_nombre',
+                    'personas.primer_apellido',
+                    'personas.segundo_apellido',
+                    'personas.nacionalidad',
+                    'personas.cedula',
+                    'empleados.empleado_id',
+                    'tipo_parentesco.parentesco',
+                ]);
+        }
 
         $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
         $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];

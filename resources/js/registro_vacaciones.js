@@ -169,78 +169,60 @@ const renderDetalleVacaciones = (detalle) => {
   `;
 };
 
-const renderFormularioEdicionVacaciones = (registro) => {
+// Clona <template id="tpl-form-editar-vacaciones"> y precarga fechas, días y firma de gerencia.
+const construirNodoEdicionVacaciones = (registro) => {
+  const tpl = document.getElementById('tpl-form-editar-vacaciones');
+  const frag = tpl.content.cloneNode(true);
   const editInicioIso = parsearFechaFlexible(registro.fecha_inicio)?.iso || '';
   const editFinIso = parsearFechaFlexible(registro.fecha_final)?.iso || '';
 
-  return `
-  <form id="form-editar-vacaciones" class="space-y-4" novalidate>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div>
-        <label for="edit-vac-inicio" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha de inicio *</label>
-        <div class="relative">
-          <input id="edit-vac-inicio" type="text" value="${fechaIsoAVisual(editInicioIso)}" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-          <input type="hidden" id="edit-vac-inicio-iso" name="fecha_inicio" value="${editInicioIso}" />
-        </div>
-        <p id="edit-vac-inicio-error" class="hidden mt-1 text-xs font-medium text-red-600" role="alert"></p>
-      </div>
-      <div>
-        <label for="edit-vac-dias" class="block text-sm font-medium text-zinc-900 mb-1.5">Días a disfrutar *</label>
-        <input id="edit-vac-dias" name="dias_solicitados" type="number" min="1" step="1" inputmode="numeric" value="${registro.dias_solicitado || 1}" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-        <p id="edit-vac-dias-error" class="hidden mt-1 text-xs font-medium text-red-600" role="alert"></p>
-      </div>
-    </div>
-    <div>
-      <label for="edit-vac-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha final (último día hábil) *</label>
-      <input id="edit-vac-fin" type="text" value="${fechaIsoAVisual(editFinIso)}" placeholder="dd-mm-yyyy" readonly required class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 outline-none cursor-not-allowed" />
-      <input type="hidden" id="edit-vac-fin-iso" name="fecha_final" value="${editFinIso}" />
-      <p id="edit-vac-reincorporacion" class="hidden mt-1.5 text-xs font-medium text-zinc-500"></p>
-    </div>
-    <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
-      <span class="text-sm font-medium text-zinc-900">Requiere firma de Gerencia</span>
-      <input type="checkbox" name="gerencia" ${registro.requiere_gerencia ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-    </label>
-  </form>
-`;
+  const inpInicio = frag.querySelector('#edit-vac-inicio');
+  const inpInicioIso = frag.querySelector('#edit-vac-inicio-iso');
+  const inpDias = frag.querySelector('#edit-vac-dias');
+  const inpFin = frag.querySelector('#edit-vac-fin');
+  const inpFinIso = frag.querySelector('#edit-vac-fin-iso');
+  const chkGerencia = frag.querySelector('input[name="gerencia"]');
+
+  if (inpInicio) inpInicio.value = fechaIsoAVisual(editInicioIso);
+  if (inpInicioIso) inpInicioIso.value = editInicioIso;
+  if (inpDias) inpDias.value = String(registro.dias_solicitado || 1);
+  if (inpFin) inpFin.value = fechaIsoAVisual(editFinIso);
+  if (inpFinIso) inpFinIso.value = editFinIso;
+  if (chkGerencia) chkGerencia.checked = Boolean(registro.requiere_gerencia);
+
+  return frag;
 };
 
-const renderFormularioSuspenderVacaciones = (registro) => {
+// Clona <template id="tpl-form-suspender-vacaciones"> y asigna la alerta, rango válido y días totales.
+const construirNodoSuspenderVacaciones = (registro) => {
+  const tpl = document.getElementById('tpl-form-suspender-vacaciones');
+  const frag = tpl.content.cloneNode(true);
   const fechaInicio = String(registro.fecha_inicio || '').slice(0, 10);
   const fechaFinal = String(registro.fecha_final || '').slice(0, 10);
   const totalDias = Number(registro.dias_solicitado || 0);
 
-  return `
-  <form id="form-suspender-vacaciones" class="space-y-4" novalidate>
-    ${crearAlertaConfirmacion({
+  const slotAlerta = frag.querySelector('[data-slot-alerta-suspender]');
+  if (slotAlerta) {
+    slotAlerta.innerHTML = crearAlertaConfirmacion({
       variante: 'yellow',
       icono: 'pause-circle',
       mensajeHtml: `Al suspender la solicitud de <strong>${registro.nombre_completo}</strong> (${totalDias} días hábiles del <strong>${formatearFecha(fechaInicio)}</strong> al <strong>${formatearFecha(fechaFinal)}</strong>), los días no disfrutados se reintegrarán automáticamente a sus períodos abiertos.`,
-    })}
-    <div>
-      <label for="susp-fecha-corte" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha hasta donde disfrutó</label>
-      <div class="relative">
-        <input id="susp-fecha-corte" type="text" value="${fechaIsoAVisual(fechaInicio)}" placeholder="dd-mm-yyyy" autocomplete="off" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-        <input type="hidden" id="susp-fecha-corte-iso" name="fecha_corte" value="${fechaInicio}" />
-      </div>
-      <p id="susp-fecha-corte-error" class="mt-1 text-xs text-red-600 hidden"></p>
-      <p class="mt-1 text-xs text-zinc-500">Rango válido: ${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFinal)}. Selecciona la fecha de inicio (${formatearFecha(fechaInicio)}) si no llegó a disfrutar días.</p>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label for="susp-dias-disfrutados" class="block text-sm font-medium text-zinc-900 mb-1.5">Días disfrutados</label>
-        <input id="susp-dias-disfrutados" name="dias_disfrutados" type="text" readonly value="0" class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 cursor-not-allowed outline-none" />
-      </div>
-      <div>
-        <label for="susp-dias-reintegrar" class="block text-sm font-medium text-zinc-900 mb-1.5">Días a reintegrar</label>
-        <input id="susp-dias-reintegrar" name="dias_reintegrar" type="text" readonly value="${totalDias}" class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-emerald-700 cursor-not-allowed outline-none" />
-      </div>
-    </div>
-    <div>
-      <label for="susp-observacion" class="block text-sm font-medium text-zinc-900 mb-1.5">Motivo de suspensión</label>
-      <input id="susp-observacion" name="observacion" type="text" maxlength="200" placeholder="Ej: Necesidad del servicio / Reposo médico" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white" />
-    </div>
-  </form>
-`;
+    });
+  }
+
+  const inpCorte = frag.querySelector('#susp-fecha-corte');
+  const inpCorteIso = frag.querySelector('#susp-fecha-corte-iso');
+  const txtAyuda = frag.querySelector('[data-susp-rango-ayuda]');
+  const inpReintegrar = frag.querySelector('#susp-dias-reintegrar');
+
+  if (inpCorte) inpCorte.value = fechaIsoAVisual(fechaInicio);
+  if (inpCorteIso) inpCorteIso.value = fechaInicio;
+  if (txtAyuda) {
+    txtAyuda.textContent = `Rango válido: ${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFinal)}. Selecciona la fecha de inicio (${formatearFecha(fechaInicio)}) si no llegó a disfrutar días.`;
+  }
+  if (inpReintegrar) inpReintegrar.value = String(totalDias);
+
+  return frag;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -376,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const ejecutarCambioEstatus = async (id, payload) => {
-    const res = await Solicitud.post(`/api/vacaciones/${id}/estatus`, payload);
+    const res = await Solicitud.post(`/api/vacaciones/estatus/${id}`, payload);
     if (!res.ok || !res.data?.ok) {
       mostrarToast('error', res.message || 'No se pudo actualizar la solicitud de vacaciones.');
       return false;
@@ -417,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalAccion.abrir({
       titulo: `Suspender vacaciones · #${id}`,
       subtitulo: `${registro.nombre_completo} · ${formatearFecha(fechaInicioSol)} al ${formatearFecha(fechaFinalSol)}`,
-      contenidoHtml: renderFormularioSuspenderVacaciones(registro),
+      contenidoNodo: construirNodoSuspenderVacaciones(registro),
       mostrarConfirmar: true,
       textoConfirmar: 'Suspender y reintegrar',
       varianteConfirmar: 'marca',
@@ -485,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
           Math.min(totalSolicitado, calcularDiasDisfrutadosPorCorte(fechaInicioSol, fechaCorte))
         );
 
-        const res = await Solicitud.post(`/api/vacaciones/${id}/estatus`, {
+        const res = await Solicitud.post(`/api/vacaciones/estatus/${id}`, {
           estatus: 6,
           fecha_corte: fechaCorte,
           dias_disfrutados: disfrutados,
@@ -512,10 +494,66 @@ document.addEventListener('DOMContentLoaded', () => {
     modalAccion.abrir({
       titulo: `Editar solicitud #${id}`,
       subtitulo: `${registro.nombre_completo} · ${registro.cedula}`,
-      contenidoHtml: renderFormularioEdicionVacaciones(registro),
+      contenidoNodo: construirNodoEdicionVacaciones(registro),
       mostrarConfirmar: true,
       textoConfirmar: 'Guardar cambios',
       varianteConfirmar: 'marca',
+      alAbrir: (dlg) => {
+        const editInicio = dlg.querySelector('#edit-vac-inicio');
+        const editInicioIso = dlg.querySelector('#edit-vac-inicio-iso');
+        const editDias = dlg.querySelector('#edit-vac-dias');
+        const editFin = dlg.querySelector('#edit-vac-fin');
+        const editFinIso = dlg.querySelector('#edit-vac-fin-iso');
+        const editReinc = dlg.querySelector('#edit-vac-reincorporacion');
+        const editErrIni = dlg.querySelector('#edit-vac-inicio-error');
+        const editErrDias = dlg.querySelector('#edit-vac-dias-error');
+
+        const recalcularEdit = () =>
+          actualizarCalculoVacaciones({
+            inputInicio: editInicio,
+            inputInicioIso: editInicioIso,
+            inputDias: editDias,
+            inputFin: editFin,
+            inputFinIso: editFinIso,
+            nodoReincorporacion: editReinc,
+            nodoErrorInicio: editErrIni,
+            nodoErrorDias: editErrDias,
+            saldoMaximo: saldoEditMaximo,
+          });
+
+        recalcularEditActivo = recalcularEdit;
+        const ctrlEditInicio = inicializarCampoFechaDobleFormato(editInicio, {
+          inputIso: editInicioIso,
+          soloHabiles: true,
+          alSeleccionar: recalcularEdit,
+        });
+        calEditInicioActivo = ctrlEditInicio?.cal || null;
+
+        editInicio?.addEventListener('input', recalcularEdit);
+        editInicio?.addEventListener('change', recalcularEdit);
+        editDias?.addEventListener('input', recalcularEdit);
+        editDias?.addEventListener('change', recalcularEdit);
+
+        recalcularEdit();
+
+        if (registro.empleado_id) {
+          Solicitud.get(`/api/vacaciones/saldo/${registro.empleado_id}`, {
+            claveCancelacion: 'saldo-vacaciones-editar',
+          }).then((resSaldo) => {
+            if (resSaldo.aborted || !resSaldo.ok || !resSaldo.data?.ok) return;
+            const disponibles = Number(resSaldo.data.data?.dias_pendientes || 0);
+            const estatusNum = Number(registro.estatus);
+            const yaDescontada = estatusNum === 2 || estatusNum === 4;
+            saldoEditMaximo = yaDescontada
+              ? disponibles + Number(registro.dias_solicitado || 0)
+              : disponibles;
+            if (editDias && saldoEditMaximo > 0) {
+              editDias.max = String(saldoEditMaximo);
+            }
+            recalcularEdit();
+          });
+        }
+      },
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-editar-vacaciones');
         const editInicio = dlg.querySelector('#edit-vac-inicio');
@@ -568,63 +606,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
       },
     });
-
-    if (modalAccion.dialogo) {
-      const editInicio = modalAccion.dialogo.querySelector('#edit-vac-inicio');
-      const editInicioIso = modalAccion.dialogo.querySelector('#edit-vac-inicio-iso');
-      const editDias = modalAccion.dialogo.querySelector('#edit-vac-dias');
-      const editFin = modalAccion.dialogo.querySelector('#edit-vac-fin');
-      const editFinIso = modalAccion.dialogo.querySelector('#edit-vac-fin-iso');
-      const editReinc = modalAccion.dialogo.querySelector('#edit-vac-reincorporacion');
-      const editErrIni = modalAccion.dialogo.querySelector('#edit-vac-inicio-error');
-      const editErrDias = modalAccion.dialogo.querySelector('#edit-vac-dias-error');
-
-      const recalcularEdit = () =>
-        actualizarCalculoVacaciones({
-          inputInicio: editInicio,
-          inputInicioIso: editInicioIso,
-          inputDias: editDias,
-          inputFin: editFin,
-          inputFinIso: editFinIso,
-          nodoReincorporacion: editReinc,
-          nodoErrorInicio: editErrIni,
-          nodoErrorDias: editErrDias,
-          saldoMaximo: saldoEditMaximo,
-        });
-
-      recalcularEditActivo = recalcularEdit;
-      const ctrlEditInicio = inicializarCampoFechaDobleFormato(editInicio, {
-        inputIso: editInicioIso,
-        soloHabiles: true,
-        alSeleccionar: recalcularEdit,
-      });
-      calEditInicioActivo = ctrlEditInicio?.cal || null;
-
-      editInicio?.addEventListener('input', recalcularEdit);
-      editInicio?.addEventListener('change', recalcularEdit);
-      editDias?.addEventListener('input', recalcularEdit);
-      editDias?.addEventListener('change', recalcularEdit);
-
-      recalcularEdit();
-
-      if (registro.empleado_id) {
-        Solicitud.get(`/api/vacaciones/saldo/${registro.empleado_id}`, {
-          claveCancelacion: 'saldo-vacaciones-editar',
-        }).then((resSaldo) => {
-          if (resSaldo.aborted || !resSaldo.ok || !resSaldo.data?.ok) return;
-          const disponibles = Number(resSaldo.data.data?.dias_pendientes || 0);
-          const estatusNum = Number(registro.estatus);
-          const yaDescontada = estatusNum === 2 || estatusNum === 4;
-          saldoEditMaximo = yaDescontada
-            ? disponibles + Number(registro.dias_solicitado || 0)
-            : disponibles;
-          if (editDias && saldoEditMaximo > 0) {
-            editDias.max = String(saldoEditMaximo);
-          }
-          recalcularEdit();
-        });
-      }
-    }
   };
 
   const verDetalleSolicitud = async (registro) => {
@@ -777,6 +758,96 @@ document.addEventListener('DOMContentLoaded', () => {
       enviando = false;
       if (btnSubmit) btnSubmit.disabled = false;
     }
+  });
+
+  // Gestión de Vacaciones Colectivas Anuales (Cláusula 29)
+  const modalColectivas = document.getElementById('modal-vacaciones-colectivas')
+    ? new Modal('#modal-vacaciones-colectivas')
+    : null;
+  const formColectivas = document.getElementById('form-vacaciones-colectivas');
+  const btnColectivas = document.getElementById('btn-vacaciones-colectivas');
+  const inputDiasColectivas = document.getElementById('colectivas_dias');
+  const nodoRemanenteColectivas = document.getElementById('colectivas-resumen-remanente');
+  const nodoTotalElegibles = document.getElementById('colectivas-total-elegibles');
+  const nodoAnioColectivas = document.getElementById('colectivas-anio');
+  const nodoAlertaBloqueo = document.getElementById('colectivas-alerta-bloqueo');
+  const nodoMensajeBloqueo = document.getElementById('colectivas-mensaje-bloqueo');
+  const nodoEnlacePrecarga = document.getElementById('colectivas-enlace-precarga');
+
+  // Actualiza en vivo el resumen de días descontados vs días acumulados por año (30 - D).
+  const actualizarResumenDiasColectivas = () => {
+    const raw = Number(inputDiasColectivas?.value || 0);
+    const dias = Number.isInteger(raw) && raw >= 1 && raw <= 30 ? raw : 0;
+    const acumulados = Math.max(0, 30 - dias);
+
+    if (!nodoRemanenteColectivas) return;
+    if (dias <= 0) {
+      nodoRemanenteColectivas.textContent = 'Ingresa un valor entero entre 1 y 30 días hábiles.';
+      return;
+    }
+
+    nodoRemanenteColectivas.innerHTML = `De 30 días anuales, se descontarán <strong>${dias}</strong> días colectivos y cada trabajador acumulará <strong>${acumulados}</strong> días pendientes.`;
+  };
+
+  inputDiasColectivas?.addEventListener('input', actualizarResumenDiasColectivas);
+
+  btnColectivas?.addEventListener('click', async () => {
+    if (!modalColectivas) return;
+    limpiarAlertaFormulario(formColectivas);
+
+    const resInfo = await Solicitud.get('/api/vacaciones/colectivas/info', {
+      claveCancelacion: 'info-colectivas',
+    });
+
+    if (resInfo.aborted) return;
+    const info = resInfo.ok && resInfo.data?.ok ? resInfo.data.data || {} : {};
+
+    if (nodoTotalElegibles && info.total_elegibles !== undefined) {
+      nodoTotalElegibles.textContent = String(info.total_elegibles);
+    }
+    if (nodoAnioColectivas && info.anio !== undefined) {
+      nodoAnioColectivas.textContent = String(info.anio);
+    }
+    if (inputDiasColectivas) {
+      inputDiasColectivas.value = String(info.dias_defecto ?? 17);
+      inputDiasColectivas.disabled = Boolean(info.ya_generada_anio);
+    }
+    actualizarResumenDiasColectivas();
+
+    const bloqueado = Boolean(info.ya_generada_anio);
+    nodoAlertaBloqueo?.classList.toggle('hidden', !bloqueado);
+    if (bloqueado && nodoMensajeBloqueo) {
+      nodoMensajeBloqueo.textContent = info.tiene_precarga_pendiente
+        ? `Ya existe una precarga de vacaciones colectivas pendiente para el año ${info.anio}. Revísala o cancélala antes de generar otra.`
+        : `Ya se registró la carga de vacaciones colectivas del año ${info.anio}. Solo se permite una carga colectiva por año.`;
+      nodoEnlacePrecarga?.classList.toggle('hidden', !info.tiene_precarga_pendiente);
+    }
+
+    modalColectivas.abrir({
+      mostrarConfirmar: !bloqueado,
+      textoConfirmar: 'Generar precarga colectiva',
+      varianteConfirmar: 'marca',
+      alConfirmar: async () => {
+        const dias = Number(inputDiasColectivas?.value || 0);
+        if (!Number.isInteger(dias) || dias < 1 || dias > 30) {
+          notificarErrorFormulario(formColectivas, 'Ingresa una cantidad entera válida entre 1 y 30 días.');
+          return false;
+        }
+
+        const res = await Solicitud.post('/api/vacaciones/colectivas/generar', {
+          dias_colectivos: dias,
+        });
+
+        if (!res.ok || !res.data?.ok) {
+          notificarErrorFormulario(formColectivas, res.message || 'No se pudo generar la precarga colectiva.');
+          return false;
+        }
+
+        mostrarToast('success', res.data.message || 'Precarga colectiva generada correctamente.');
+        window.location.href = res.data.data?.url_precarga || '/vacaciones/colectivas/precarga';
+        return true;
+      },
+    });
   });
 
   cargarFeriadosLocales();
