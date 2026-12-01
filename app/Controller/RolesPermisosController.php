@@ -107,6 +107,7 @@ final class RolesPermisosController extends BaseController
 
         $datos = $this->app->request()->data->getData();
         $permisoIds = $this->parsearListaIdsEnteros($datos['permiso_ids'] ?? []);
+        $sincronizar = filter_var($datos['sincronizar_usuarios'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         try {
             $this->usuariosService->actualizarPermisosRol($rolId, $permisoIds, $sincronizar);

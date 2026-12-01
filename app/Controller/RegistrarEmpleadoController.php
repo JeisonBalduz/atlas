@@ -91,7 +91,7 @@ final class RegistrarEmpleadoController extends BaseController
             return;
         }
 
-        header('Cache-Control: private, max-age=60');
+        $this->app->response()->header('Cache-Control', 'private, max-age=60');
         $this->jsonOk($this->catalogos->municipiosPorEstado($id, true));
     }
 
@@ -102,7 +102,7 @@ final class RegistrarEmpleadoController extends BaseController
             return;
         }
 
-        header('Cache-Control: private, max-age=60');
+        $this->app->response()->header('Cache-Control', 'private, max-age=60');
         $this->jsonOk($this->catalogos->parroquiasPorMunicipio($id, true));
     }
 }

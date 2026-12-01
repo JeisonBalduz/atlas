@@ -127,7 +127,7 @@ final class EmpleadoDataTableService
             ),
             'nivel_academico' => static fn (Builder $consulta, string $direccion): Builder => $consulta->orderBy(
                 NivelAcademicosModel::select('nivel_academico')
-                    ->whereColumn('nivel_academicos.nivel_id', 'empleados.nivel_academico_id')
+                    ->whereColumn('nivel_academicos.nivel_academico_id', 'empleados.nivel_academico_id')
                     ->limit(1),
                 $direccion
             ),

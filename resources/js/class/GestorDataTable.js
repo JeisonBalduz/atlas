@@ -124,6 +124,20 @@ export class GestorDataTable {
       window.DataTable.ext.errMode = 'none';
     }
 
+    let longitudTransformada = false;
+    const asegurarSelectLongitud = () => {
+      if (longitudTransformada) return;
+      if (tablaElemento.closest('.dt-container')?.querySelector('.dt-length select')) {
+        longitudTransformada = true;
+        transformarSelectLongitud(tablaElemento);
+      }
+    };
+
+    const renderizarIconosTabla = () => {
+      asegurarSelectLongitud();
+      window.lucide?.createIcons({ root: tablaElemento });
+    };
+
     const configuracion = {
       autoWidth: false,
       pageLength: longitudPagina,
@@ -134,6 +148,7 @@ export class GestorDataTable {
       language: IDIOMA_ES,
       order: ordenInicial,
       columns: columnas,
+      drawCallback: renderizarIconosTabla,
     };
 
     if (url) {
@@ -172,21 +187,9 @@ export class GestorDataTable {
     }
 
     this.instancia = new window.DataTable(tablaElemento, configuracion);
-    let longitudTransformada = false;
-    const asegurarSelectLongitud = () => {
-      if (longitudTransformada) return;
-      if (tablaElemento.closest('.dt-container')?.querySelector('.dt-length select')) {
-        longitudTransformada = true;
-        transformarSelectLongitud(tablaElemento);
-      }
-    };
-
     this.instancia.on('init', asegurarSelectLongitud);
-    this.instancia.on('draw', () => {
-      asegurarSelectLongitud();
-      window.lucide?.createIcons({ root: tablaElemento });
-    });
-    asegurarSelectLongitud();
+    this.instancia.on('draw', renderizarIconosTabla);
+    renderizarIconosTabla();
 
     if (typeof alAccionar === 'function') {
       const contenedor = selectorDelegacion ? document.querySelector(selectorDelegacion) : tablaElemento;
