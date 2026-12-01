@@ -126,6 +126,31 @@
         <div class="menu-item-container" data-menu="tablasmaestras">
             <button
                 class="cursor-pointer menu-btn w-full h-12 flex items-center justify-between rounded-2xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-all px-3.5 group relative">
+                <div class="flex items-center gap-4">
+                    <i data-lucide="bookmark" class="w-5 h-5 shrink-0"></i>
+                    <span
+                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Usuarios</span>
+                </div>
+                <i data-lucide="chevron-down"
+                    class="hidden w-4 h-4 transition-all duration-300 opacity-0 shrink-0 sidebar-text chevron"></i>
+            </button>
+            <div
+                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 data-[open=true]:grid-rows-[1fr]">
+                <div class="overflow-hidden">
+                    <div class="relative flex flex-col gap-1 py-2 ml-6">
+                        <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
+                        <a href="/asistencia"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">
+                            Tablas Maestras    
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- <div class="menu-item-container" data-menu="tablasmaestras">
+            <button
+                class="cursor-pointer menu-btn w-full h-12 flex items-center justify-between rounded-2xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-all px-3.5 group relative">
                 <a href="/tablasmaestras">
                     <div class="flex items-center gap-4">
                         <i data-lucide="bookmark" class="w-5 h-5 shrink-0"></i>
@@ -135,7 +160,7 @@
                     </div>
                 </a>
             </button>
-        </div>
+        </div> --}}
 
         <!-- Beneficios -->
         <div class="menu-item-container" data-menu="beneficios">
@@ -221,15 +246,25 @@
         <div class="menu-item-container" data-menu="asistencias">
             <button
                 class="cursor-pointer menu-btn w-full h-12 flex items-center justify-between rounded-2xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-all px-3.5 group relative">
-
-                <a href="/asistencia">
-                    <div class="flex items-center gap-4">
-                        <i data-lucide="calendar-check-2" class="w-5 h-5 shrink-0"></i>
-                        <span
-                            class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Asistencias</span>
-                    </div>
-                </a>
+                <div class="flex items-center gap-4">
+                    <i data-lucide="calendar-check-2" class="w-5 h-5 shrink-0"></i>
+                    <span
+                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Usuarios</span>
+                </div>
+                <i data-lucide="chevron-down"
+                    class="hidden w-4 h-4 transition-all duration-300 opacity-0 shrink-0 sidebar-text chevron"></i>
             </button>
+            <div
+                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 data-[open=true]:grid-rows-[1fr]">
+                <div class="overflow-hidden">
+                    <div class="relative flex flex-col gap-1 py-2 ml-6">
+                        <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
+                        <a href="/asistencia"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Gestionar
+                            Asistencias</a>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Usuarios (Conectado a rutas reales) -->

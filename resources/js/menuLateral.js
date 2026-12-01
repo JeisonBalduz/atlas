@@ -6,11 +6,11 @@ const menusData = {
     { label: 'Ver Empleados', url: '/empleado/registros' },
     { label: 'Ver Familiares', url: '/empleado/registros/familiar' },
   ],
-  tablasmaestras: null,
+  tablasmaestras: [{ label: 'Tablas maestras', url: '/tablasmaestras' }],
   beneficios: [{ label: 'Asignar beneficio', url: '/beneficios' }],
   vacaciones: [{ label: 'Gestionar vacaciones', url: '/vacaciones' }],
   ausencias: [{ label: 'Permisos y reposos', url: '/ausencia' }],
-  asistencias: null,
+  asistencias: [{ label: 'Gestionar Asistencias', url: '/asistencia' }],
   usuarios: [
     { label: 'Gestionar Usuarios', url: '/usuarios' },
     { label: 'Roles y Permisos', url: '/roles-permisos' },
