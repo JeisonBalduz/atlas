@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabla.actualizarDatos(listaRoles);
 
     const idObjetivo = idPreferido || rolSeleccionado?.rol_id || listaRoles[0]?.rol_id;
-    const encontrado = listaRoles.find((r) => Number(r.rol_id) === Number(idObjetivo)) || listaRoles[0] || null;
+    const encontrado = listaRoles.find((rolItem) => Number(rolItem.rol_id) === Number(idObjetivo)) || listaRoles[0] || null;
     if (encontrado) aplicarSeleccionRol(encontrado);
   };
 
@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const permisoIds = Array.from(document.querySelectorAll('.check-permiso-rol:checked')).map((c) => Number(c.value));
+    const permisoIds = Array.from(document.querySelectorAll('.check-permiso-rol:checked')).map((casillaPermiso) => Number(casillaPermiso.value));
     const sincronizarUsuarios = Boolean(checkSincronizar?.checked);
 
     guardandoMatriz = true;

@@ -13,6 +13,27 @@ final class UsuarioModel extends Model
     public $incrementing = false;
     public $timestamps = false;
 
+    // Recupera credencial mínima del usuario por nombre de usuario en una sola consulta SQL
+    /**
+     * @return array{usuario_id: int, contrasena: string, estatus: mixed}|null
+     */
+    public static function obtenerCredencialPorUsuario(string $usuario): ?array
+    {
+        $fila = static::query()
+            ->where('nombre_usuario', $usuario)
+            ->first(['usuario_id', 'contrasena', 'estatus']);
+
+        if ($fila === null) {
+            return null;
+        }
+
+        return [
+            'usuario_id' => (int) $fila->usuario_id,
+            'contrasena' => (string) ($fila->contrasena ?? ''),
+            'estatus' => $fila->estatus,
+        ];
+    }
+
     // Recupera la contraseña del usuario por su nombre de usuario
     public static function obtenerClaveUsuario(string $usuario): ?string
     {

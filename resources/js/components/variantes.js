@@ -3,12 +3,12 @@
  */
 
 export const ESTILOS_BADGE = {
-  green: 'bg-green-400/20 text-green-800',
-  red: 'bg-red-400/20 text-red-800',
-  yellow: 'bg-yellow-400/20 text-yellow-900',
-  sky: 'bg-sky-400/20 text-sky-800',
-  marca: 'bg-marca-400/20 text-marca-800',
-  neutro: 'bg-slate-400/20 text-zinc-900',
+  green: 'bg-green-50 border border-green-200 text-green-800',
+  red: 'bg-red-50 border border-red-200 text-red-800',
+  yellow: 'bg-yellow-50 border border-yellow-200 text-yellow-800',
+  sky: 'bg-sky-50 border border-sky-200 text-sky-800',
+  marca: 'bg-marca-50 border border-marca-200 text-marca-800',
+  neutro: 'bg-slate-50 border border-slate-200 text-zinc-800',
 };
 
 export const ESTILOS_ALERTA = {
@@ -31,15 +31,19 @@ export const ESTILOS_ALERTA = {
 };
 
 export const VARIANTES_BOTON_MODAL = {
-  marca: ['bg-marca', 'hover:bg-marca-700', 'focus:ring-marca-500'],
-  red: ['bg-red-600', 'hover:bg-red-700', 'focus:ring-red-500'],
-  green: ['bg-green-600', 'hover:bg-green-700', 'focus:ring-green-500'],
+  marca: ['bg-marca', 'text-white', 'hover:bg-marca-700', 'hover:-translate-y-0.5', 'focus:ring-marca-500'],
+  negro: ['bg-zinc-900', 'text-white', 'hover:bg-zinc-800', 'hover:-translate-y-0.5', 'focus:ring-zinc-900'],
+  red: ['bg-red-600', 'text-white', 'hover:bg-red-700', 'hover:-translate-y-0.5', 'focus:ring-red-500'],
+  green: ['bg-green-600', 'text-white', 'hover:bg-green-700', 'hover:-translate-y-0.5', 'focus:ring-green-500'],
+  secundario: ['bg-slate-200', 'text-zinc-900', 'hover:bg-slate-300', 'hover:-translate-y-0.5', 'focus:ring-marca-500'],
 };
 
 export const VARIANTES_BOTON_ACCION = {
-  zinc: 'bg-zinc-900 hover:bg-zinc-800 text-white focus-visible:outline-zinc-950',
-  marca: 'bg-marca hover:bg-marca-700 text-white focus-visible:outline-marca',
-  red: 'bg-red-600 hover:bg-red-700 text-white focus-visible:outline-red-600',
-  green: 'bg-green-600 hover:bg-green-700 text-white focus-visible:outline-green-600',
-  yellow: 'bg-yellow-400 hover:bg-yellow-500 text-zinc-950 focus-visible:outline-yellow-500',
+  zinc: 'bg-zinc-900 hover:bg-zinc-800 text-white focus:ring-zinc-900',
+  marca: 'bg-marca hover:bg-marca-700 text-white focus:ring-marca-500',
+  red: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
+  green: 'bg-green-600 hover:bg-green-700 text-white focus:ring-green-500',
+  yellow: 'bg-yellow-400 hover:bg-yellow-500 text-zinc-900 focus:ring-yellow-500',
+  sky: 'bg-sky-600 hover:bg-sky-700 text-white focus:ring-sky-500',
+  secundario: 'bg-slate-200 hover:bg-slate-300 text-zinc-900 focus:ring-marca-500',
 };

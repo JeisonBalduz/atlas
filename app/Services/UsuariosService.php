@@ -73,10 +73,18 @@ final class UsuariosService extends BaseVistaService
     public function resumenSeguridad(): array
     {
         try {
+            $conteosUsuarios = DB::table('usuarios')
+                ->selectRaw(
+                    'COUNT(*) AS total_usuarios, '
+                    . 'COUNT(*) FILTER (WHERE estatus = 1) AS activos, '
+                    . 'COUNT(*) FILTER (WHERE estatus = 0) AS inactivos'
+                )
+                ->first();
+
             return [
-                'total_usuarios' => UsuariosModel::query()->count(),
-                'activos' => UsuariosModel::query()->where('estatus', 1)->count(),
-                'inactivos' => UsuariosModel::query()->where('estatus', 0)->count(),
+                'total_usuarios' => (int) ($conteosUsuarios->total_usuarios ?? 0),
+                'activos' => (int) ($conteosUsuarios->activos ?? 0),
+                'inactivos' => (int) ($conteosUsuarios->inactivos ?? 0),
                 'total_roles' => RolModel::query()->count(),
                 'total_permisos' => PermisosModel::query()->count(),
             ];
@@ -113,15 +121,15 @@ final class UsuariosService extends BaseVistaService
         $grupos = [];
         $permisos = PermisosModel::query()->orderBy('permisos_id')->get();
 
-        foreach ($permisos as $p) {
-            $codigo = (string) $p->permiso;
+        foreach ($permisos as $permisoModelo) {
+            $codigo = (string) $permisoModelo->permiso;
             $partes = explode('.', $codigo, 2);
             $modulo = $partes[0] !== '' ? $partes[0] : 'general';
 
             $grupos[$modulo][] = [
-                'id' => (int) $p->permisos_id,
+                'id' => (int) $permisoModelo->permisos_id,
                 'codigo' => $codigo,
-                'descripcion' => (string) ($p->descripcion ?? $codigo),
+                'descripcion' => (string) ($permisoModelo->descripcion ?? $codigo),
             ];
         }
 
@@ -144,8 +152,8 @@ final class UsuariosService extends BaseVistaService
     public function listarUsuariosGestion(): array
     {
         $conteoPermisos = [];
-        foreach (DB::table('usuario_permisos')->selectRaw('usuario_id, COUNT(*) AS total')->groupBy('usuario_id')->get() as $r) {
-            $conteoPermisos[(int) $r->usuario_id] = (int) $r->total;
+        foreach (DB::table('usuario_permisos')->selectRaw('usuario_id, COUNT(*) AS total')->groupBy('usuario_id')->get() as $conteoFila) {
+            $conteoPermisos[(int) $conteoFila->usuario_id] = (int) $conteoFila->total;
         }
 
         $filas = UsuariosModel::query()
@@ -172,35 +180,38 @@ final class UsuariosService extends BaseVistaService
             ->get();
 
         $salida = [];
-        foreach ($filas as $f) {
-            $id = (int) ($f->usuario_id ?? 0);
-            $estatus = (int) ($f->estatus ?? 0);
+        foreach ($filas as $filaUsuario) {
+            $id = (int) ($filaUsuario->usuario_id ?? 0);
+            $estatus = (int) ($filaUsuario->estatus ?? 0);
             $activo = $estatus === 1;
             $estatusTexto = match ($estatus) {
                 1 => 'Activo',
                 0 => 'Desactivado',
                 default => 'Desconocido',
             };
-            $cedulaNumero = isset($f->cedula) ? (int) $f->cedula : null;
+            $cedulaNumero = isset($filaUsuario->cedula) ? (int) $filaUsuario->cedula : null;
             $cedula = $cedulaNumero !== null
-                ? strtoupper((string) ($f->nacionalidad ?? 'V')) . '-' . (string) $cedulaNumero
+                ? strtoupper((string) ($filaUsuario->nacionalidad ?? 'V')) . '-' . (string) $cedulaNumero
                 : '—';
 
             $salida[] = [
                 'usuario_id' => $id,
-                'empleado_id' => (int) ($f->empleado_id ?? 0),
-                'rol_id' => (int) ($f->rol_id ?? 0),
-                'rol' => (string) ($f->rol ?? 'Sin rol'),
-                'nombre_usuario' => (string) ($f->nombre_usuario ?? ''),
+                'empleado_id' => (int) ($filaUsuario->empleado_id ?? 0),
+                'rol_id' => (int) ($filaUsuario->rol_id ?? 0),
+                'rol' => (string) ($filaUsuario->rol ?? 'Sin rol'),
+                'nombre_usuario' => (string) ($filaUsuario->nombre_usuario ?? ''),
                 'nombre_completo' => CatalogosService::formatearNombre(
-                    (string) ($f->primer_nombre ?? ''),
-                    (string) ($f->segundo_nombre ?? ''),
-                    (string) ($f->primer_apellido ?? ''),
-                    (string) ($f->segundo_apellido ?? '')
+                    (string) ($filaUsuario->primer_nombre ?? ''),
+                    (string) ($filaUsuario->segundo_nombre ?? ''),
+                    (string) ($filaUsuario->primer_apellido ?? ''),
+                    (string) ($filaUsuario->segundo_apellido ?? '')
                 ),
                 'cedula' => $cedula,
                 'cedula_numero' => $cedulaNumero,
-                'correo' => (string) ($f->correo ?? '—'),
+                'foto_url' => $cedulaNumero !== null
+                    ? ExploradorArchivosService::resolverFotoPorCedula($cedulaNumero)
+                    : null,
+                'correo' => (string) ($filaUsuario->correo ?? '—'),
                 'estatus' => $estatus,
                 'activo' => $activo,
                 'estatus_texto' => $estatusTexto,
@@ -409,26 +420,31 @@ final class UsuariosService extends BaseVistaService
     public function listarRolesConDetalle(): array
     {
         $roles = RolModel::query()
-            ->withCount(['usuarios', 'permisos'])
+            ->withCount('usuarios')
             ->orderBy('rol_id')
             ->get();
 
+        // Evita N+1 trayendo todas las asignaciones rol_permiso en una única lectura agrupada
+        $permisosAgrupados = RolPermisoModel::query()
+            ->get(['rol_id', 'permiso_id'])
+            ->groupBy('rol_id');
+
         $salida = [];
-        foreach ($roles as $r) {
-            if (!$r instanceof RolModel) {
+        foreach ($roles as $rolModelo) {
+            if (!$rolModelo instanceof RolModel) {
                 continue;
             }
-            $idsPermisos = RolPermisoModel::query()
-                ->where('rol_id', (int) $r->rol_id)
+            $rolId = (int) $rolModelo->rol_id;
+            $idsPermisos = $permisosAgrupados->get($rolId, collect())
                 ->pluck('permiso_id')
-                ->map(static fn ($id): int => (int) $id)
+                ->map(static fn (mixed $permisoId): int => (int) $permisoId)
                 ->values()
                 ->all();
 
             $salida[] = [
-                'rol_id' => (int) $r->rol_id,
-                'rol' => (string) $r->rol,
-                'usuarios_count' => (int) ($r->getAttribute('usuarios_count') ?? 0),
+                'rol_id' => $rolId,
+                'rol' => (string) $rolModelo->rol,
+                'usuarios_count' => (int) ($rolModelo->getAttribute('usuarios_count') ?? 0),
                 'permisos_count' => count($idsPermisos),
                 'permiso_ids' => $idsPermisos,
             ];
@@ -494,8 +510,8 @@ final class UsuariosService extends BaseVistaService
 
             if ($sincronizarUsuarios) {
                 $usuariosDelRol = UsuariosModel::query()->where('rol_id', $rolId)->get();
-                foreach ($usuariosDelRol as $u) {
-                    $u->permisos()->sync($idsValidos);
+                foreach ($usuariosDelRol as $usuarioModelo) {
+                    $usuarioModelo->permisos()->sync($idsValidos);
                 }
             }
         });

@@ -87,11 +87,11 @@ final class GestorDocumentos
                     'fecha_subida' => $ahora,
                 ]);
             });
-        } catch (Throwable $e) {
+        } catch (Throwable $excepcion) {
             if (is_file($rutaFisica)) {
                 @unlink($rutaFisica);
             }
-            throw $e;
+            throw $excepcion;
         }
 
         $documento->load(['tipoDocumento', 'persona']);
@@ -155,11 +155,11 @@ final class GestorDocumentos
                     'fecha_subida' => $ahora,
                 ]);
             });
-        } catch (Throwable $e) {
+        } catch (Throwable $excepcion) {
             if (is_file($rutaNuevaFisica)) {
                 @unlink($rutaNuevaFisica);
             }
-            throw $e;
+            throw $excepcion;
         }
 
         $nuevo->load(['tipoDocumento', 'persona']);

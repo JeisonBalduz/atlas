@@ -7,11 +7,11 @@ import { parsearFechaFlexible } from '/js/utils/formatearFecha.js';
  * @returns {number}
  */
 export const calcularDiasEntreFechas = (inicio, fin) => {
-  const f1 = parsearFechaFlexible(inicio);
-  const f2 = parsearFechaFlexible(fin);
-  if (!f1 || !f2 || f2.date < f1.date) return 0;
+  const fechaInicioObj = parsearFechaFlexible(inicio);
+  const fechaFinObj = parsearFechaFlexible(fin);
+  if (!fechaInicioObj || !fechaFinObj || fechaFinObj.date < fechaInicioObj.date) return 0;
 
-  const utc1 = Date.UTC(f1.anio, f1.mes - 1, f1.dia);
-  const utc2 = Date.UTC(f2.anio, f2.mes - 1, f2.dia);
-  return Math.max(0, Math.round((utc2 - utc1) / 86400000) + 1);
+  const utcInicio = Date.UTC(fechaInicioObj.anio, fechaInicioObj.mes - 1, fechaInicioObj.dia);
+  const utcFin = Date.UTC(fechaFinObj.anio, fechaFinObj.mes - 1, fechaFinObj.dia);
+  return Math.max(0, Math.round((utcFin - utcInicio) / 86400000) + 1);
 };

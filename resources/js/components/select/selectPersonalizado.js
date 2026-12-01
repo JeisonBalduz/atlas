@@ -127,7 +127,7 @@ const filtrarElementosLocales = (menuDesplegable, consulta) => {
 };
 
 const asegurarOpcionNativa = (selectNativo, { valor, etiqueta, subetiqueta, icono }) => {
-  const existente = Array.from(selectNativo.options).find((opt) => opt.value === valor);
+  const existente = Array.from(selectNativo.options).find((opcionItem) => opcionItem.value === valor);
   if (existente || valor === '') return;
 
   const nueva = document.createElement('option');
@@ -138,11 +138,27 @@ const asegurarOpcionNativa = (selectNativo, { valor, etiqueta, subetiqueta, icon
   selectNativo.appendChild(nueva);
 };
 
-let cerrarAbiertoGlobal = null;
+let selectAbiertoActivo = null;
+let listenerGlobalSelectRegistrado = false;
+
+const asegurarListenerClickGlobalSelect = () => {
+  if (listenerGlobalSelectRegistrado) return;
+  listenerGlobalSelectRegistrado = true;
+
+  // Listener global único para cerrar cualquier select abierto sin acumular listeners por instancia
+  document.addEventListener('click', (evento) => {
+    if (!selectAbiertoActivo) return;
+    const { contenedor, menuDesplegable, cerrar } = selectAbiertoActivo;
+    if (!contenedor.contains(evento.target) && !menuDesplegable.contains(evento.target)) {
+      cerrar();
+    }
+  });
+};
 
 const vincularSelectIndividual = (contenedor, indice) => {
   if (contenedor.dataset.selectPersonalizadoInicializado) return;
   contenedor.dataset.selectPersonalizadoInicializado = 'true';
+  asegurarListenerClickGlobalSelect();
 
   const selectNativo = contenedor.querySelector('.custom-select-native');
   const botonDisparador = contenedor.querySelector('.custom-select-trigger');
@@ -160,17 +176,19 @@ const vincularSelectIndividual = (contenedor, indice) => {
   }
 
   const claveRemota = `select:${selectNativo.id || selectNativo.name || indice}`;
+  const cacheTerminosRemotos = new Map();
   let estaAbierto = false;
   let timerDebounce = null;
-  let cacheInicialRemota = null;
+  let rafPosicion = 0;
+  let secuenciaRemota = 0;
   let controladorEventosAbierto = null;
 
   const actualizarInterfaz = (valor, etiqueta, subetiqueta = '', icono = '') => {
     renderDisplaySeleccionado({ visualizador, selectNativo, valor, etiqueta, subetiqueta, icono });
-    menuDesplegable.querySelectorAll('[data-select-item]').forEach((el) => {
-      const esCoincidencia = el.dataset.value === valor;
-      el.querySelector('.custom-select-check')?.classList.toggle('hidden', !esCoincidencia);
-      el.classList.toggle('bg-zinc-100', esCoincidencia);
+    menuDesplegable.querySelectorAll('[data-select-item]').forEach((elementoOpcion) => {
+      const esCoincidencia = elementoOpcion.dataset.value === valor;
+      elementoOpcion.querySelector('.custom-select-check')?.classList.toggle('hidden', !esCoincidencia);
+      elementoOpcion.classList.toggle('bg-zinc-100', esCoincidencia);
     });
   };
 
@@ -181,35 +199,44 @@ const vincularSelectIndividual = (contenedor, indice) => {
 
   const cargarOpcionesRemotas = async (consulta) => {
     if (!remoteUrl || !listaOpciones) return;
-    const q = String(consulta || '').trim();
+    const terminoConsulta = String(consulta || '').trim();
 
-    if (q === '' && cacheInicialRemota !== null) {
-      renderizarOpcionesRemotas(cacheInicialRemota);
+    if (cacheTerminosRemotos.has(terminoConsulta)) {
+      renderizarOpcionesRemotas(cacheTerminosRemotos.get(terminoConsulta));
       return;
     }
 
+    const numeroSolicitud = ++secuenciaRemota;
     listaOpciones.innerHTML = '<div class="px-3 py-4 text-center text-xs text-zinc-400">Buscando registros...</div>';
 
     const res = await Solicitud.get(remoteUrl, {
-      params: { q, limit: 30 },
+      params: { q: terminoConsulta, limit: 30 },
       claveCancelacion: claveRemota,
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     });
 
-    if (res.aborted) return;
+    if (res.aborted || numeroSolicitud !== secuenciaRemota) return;
     if (!res.ok) {
       listaOpciones.innerHTML = '<div class="px-3 py-4 text-center text-xs text-red-500">No se pudieron cargar las opciones.</div>';
       return;
     }
 
     const items = Array.isArray(res.data?.data) ? res.data.data : [];
-    if (q === '') cacheInicialRemota = items;
+    if (cacheTerminosRemotos.size >= 25) {
+      const primeraClave = cacheTerminosRemotos.keys().next().value;
+      cacheTerminosRemotos.delete(primeraClave);
+    }
+    cacheTerminosRemotos.set(terminoConsulta, items);
     renderizarOpcionesRemotas(items);
   };
 
   const cerrarDesplegable = () => {
     if (!estaAbierto) return;
     estaAbierto = false;
+    if (rafPosicion) {
+      cancelAnimationFrame(rafPosicion);
+      rafPosicion = 0;
+    }
     controladorEventosAbierto?.abort();
     controladorEventosAbierto = null;
 
@@ -218,14 +245,25 @@ const vincularSelectIndividual = (contenedor, indice) => {
     }
     menuDesplegable.classList.add('hidden');
     iconoChevron?.classList.remove('rotate-180');
-    if (cerrarAbiertoGlobal === cerrarDesplegable) cerrarAbiertoGlobal = null;
+    if (selectAbiertoActivo?.cerrar === cerrarDesplegable) selectAbiertoActivo = null;
+  };
+
+  const programarReposicion = () => {
+    if (rafPosicion) return;
+    rafPosicion = requestAnimationFrame(() => {
+      rafPosicion = 0;
+      if (!estaAbierto) return;
+      if (!posicionarDropdown(botonDisparador, menuDesplegable)) {
+        cerrarDesplegable();
+      }
+    });
   };
 
   const abrirDesplegable = () => {
-    if (cerrarAbiertoGlobal && cerrarAbiertoGlobal !== cerrarDesplegable) {
-      cerrarAbiertoGlobal();
+    if (selectAbiertoActivo && selectAbiertoActivo.cerrar !== cerrarDesplegable) {
+      selectAbiertoActivo.cerrar();
     }
-    cerrarAbiertoGlobal = cerrarDesplegable;
+    selectAbiertoActivo = { contenedor, menuDesplegable, cerrar: cerrarDesplegable };
     estaAbierto = true;
     menuDesplegable.classList.remove('hidden');
 
@@ -245,13 +283,13 @@ const vincularSelectIndividual = (contenedor, indice) => {
 
     window.addEventListener(
       'scroll',
-      (ev) => {
-        if (menuDesplegable.contains(ev.target)) return;
-        if (!posicionarDropdown(botonDisparador, menuDesplegable)) cerrarDesplegable();
+      (evento) => {
+        if (menuDesplegable.contains(evento.target)) return;
+        programarReposicion();
       },
       { capture: true, passive: true, signal }
     );
-    window.addEventListener('resize', () => posicionarDropdown(botonDisparador, menuDesplegable), { passive: true, signal });
+    window.addEventListener('resize', programarReposicion, { passive: true, signal });
 
     if (campoBusqueda) {
       campoBusqueda.value = '';
@@ -316,16 +354,10 @@ const vincularSelectIndividual = (contenedor, indice) => {
 
     asegurarOpcionNativa(selectNativo, datos);
     selectNativo.value = datos.valor;
+    // El listener change del selectNativo actualiza visualizador y checks en una sola pasada
     selectNativo.dispatchEvent(new Event('change', { bubbles: true }));
-    actualizarInterfaz(datos.valor, datos.etiqueta, datos.subetiqueta, datos.icono);
     cerrarDesplegable();
     botonDisparador.focus();
-  });
-
-  document.addEventListener('click', (evento) => {
-    if (estaAbierto && !contenedor.contains(evento.target) && !menuDesplegable.contains(evento.target)) {
-      cerrarDesplegable();
-    }
   });
 
   selectNativo.addEventListener('change', () => {
@@ -333,7 +365,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
     if (!seleccionada) return;
     actualizarInterfaz(
       seleccionada.value,
-      seleccionada.text,
+      seleccionada.value ? seleccionada.text : '',
       seleccionada.dataset.sublabel || '',
       seleccionada.dataset.icon || ''
     );
@@ -375,39 +407,33 @@ export const actualizarOpcionesSelect = (selector, opciones = [], valorSeleccion
 
   const selectNativo = contenedor.querySelector('.custom-select-native');
   const listaOpciones = contenedor.querySelector('.custom-select-options');
-  const visualizador = contenedor.querySelector('.custom-select-trigger .custom-select-display');
   const textoPlaceholder = selectNativo.getAttribute('data-placeholder') || 'Seleccionar opción...';
 
   const normalizadas = normalizarOpciones(opciones);
   const valorObjetivo = String(valorSeleccionado || selectNativo.value || '');
-  const valorFinal = normalizadas.some((op) => op.valor === valorObjetivo) ? valorObjetivo : '';
+  const valorFinal = normalizadas.some((opcionItem) => opcionItem.valor === valorObjetivo) ? valorObjetivo : '';
 
-  selectNativo.innerHTML = `<option value="">${textoPlaceholder}</option>`;
-  normalizadas.forEach((opcion) => {
-    const opt = document.createElement('option');
-    opt.value = opcion.valor;
-    opt.textContent = opcion.etiqueta;
-    if (opcion.subetiqueta) opt.dataset.sublabel = opcion.subetiqueta;
-    if (opcion.icono) opt.dataset.icon = opcion.icono;
-    if (opcion.valor === valorFinal) opt.selected = true;
-    selectNativo.appendChild(opt);
+  const fragmento = document.createDocumentFragment();
+  const opcionBase = document.createElement('option');
+  opcionBase.value = '';
+  opcionBase.textContent = textoPlaceholder;
+  fragmento.appendChild(opcionBase);
+
+  normalizadas.forEach((opcionItem) => {
+    const opcionElemento = document.createElement('option');
+    opcionElemento.value = opcionItem.valor;
+    opcionElemento.textContent = opcionItem.etiqueta;
+    if (opcionItem.subetiqueta) opcionElemento.dataset.sublabel = opcionItem.subetiqueta;
+    if (opcionItem.icono) opcionElemento.dataset.icon = opcionItem.icono;
+    if (opcionItem.valor === valorFinal) opcionElemento.selected = true;
+    fragmento.appendChild(opcionElemento);
   });
 
+  selectNativo.replaceChildren(fragmento);
   if (listaOpciones) listaOpciones.innerHTML = construirHtmlOpciones(normalizadas, valorFinal);
   selectNativo.value = valorFinal;
 
-  if (visualizador) {
-    const coincidencia = valorFinal ? normalizadas.find((op) => op.valor === valorFinal) : null;
-    renderDisplaySeleccionado({
-      visualizador,
-      selectNativo,
-      valor: valorFinal,
-      etiqueta: coincidencia?.etiqueta || valorFinal,
-      subetiqueta: coincidencia?.subetiqueta || '',
-      icono: coincidencia?.icono || '',
-    });
-  }
-
+  // Dispara change para sincronizar visualizador y checkboxes en una única actualización DOM
   selectNativo.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
@@ -428,7 +454,7 @@ export const crearMarkupSelectPersonalizado = ({
   const valorStr = String(valorSeleccionado ?? '');
 
   const opcionesNativas = normalizadas
-    .map((op) => `<option value="${op.valor}" ${valorStr === op.valor ? 'selected' : ''}>${op.etiqueta}</option>`)
+    .map((opcionItem) => `<option value="${opcionItem.valor}" ${valorStr === opcionItem.valor ? 'selected' : ''}>${opcionItem.etiqueta}</option>`)
     .join('');
 
   const buscadorHtml = buscador
@@ -460,7 +486,7 @@ export const crearMarkupSelectPersonalizado = ({
           </div>
           <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ml-2"></i>
         </button>
-        <div popover="manual" class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.08)] overflow-hidden p-1.5 space-y-1">
+        <div popover="manual" class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden p-1.5 space-y-1">
           ${buscadorHtml}
           <div class="custom-select-options max-h-52 overflow-y-auto space-y-0.5">
             ${construirHtmlOpciones(normalizadas, valorStr)}
@@ -476,9 +502,9 @@ export const crearMarkupSelectPersonalizado = ({
  * Genera el HTML interno para envolver el select de longitud de DataTables.
  */
 export const crearMarkupSelectLongitud = (opciones, valorActual) => {
-  const normalizadas = opciones.map((opt) => ({
-    valor: String(opt.valor),
-    etiqueta: String(opt.texto),
+  const normalizadas = opciones.map((opcionElemento) => ({
+    valor: String(opcionElemento.valor),
+    etiqueta: String(opcionElemento.texto),
     subetiqueta: '',
     icono: '',
   }));
@@ -490,7 +516,7 @@ export const crearMarkupSelectLongitud = (opciones, valorActual) => {
       </div>
       <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ml-1.5"></i>
     </button>
-    <div popover="manual" class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.08)] overflow-hidden p-1.5 space-y-1">
+    <div popover="manual" class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden p-1.5 space-y-1">
       <div class="custom-select-options max-h-52 overflow-y-auto space-y-0.5">
         ${construirHtmlOpciones(normalizadas, String(valorActual))}
       </div>

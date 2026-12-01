@@ -88,12 +88,8 @@ final class UsuariosController extends BaseController
             );
 
             $this->jsonOk(['usuario_id' => (int) $creado->usuario_id], 'Usuario registrado correctamente.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar el usuario.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar el usuario.');
         }
     }
 
@@ -131,9 +127,8 @@ final class UsuariosController extends BaseController
             );
 
             $this->jsonOk(['usuario_id' => (int) $actualizado->usuario_id], 'Usuario actualizado correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar el usuario.', 422);
         }
     }
 
@@ -160,9 +155,8 @@ final class UsuariosController extends BaseController
                 'usuario_id' => (int) $actualizado->usuario_id,
                 'estatus' => (int) $actualizado->estatus,
             ], $mensaje);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo cambiar el estatus del usuario.', 422);
         }
     }
 
@@ -180,15 +174,15 @@ final class UsuariosController extends BaseController
             $filas = $this->usuariosService->listarPermisosUsuarios($usuarioId);
             $ids = [];
             $detalle = [];
-            foreach ($filas as $fObj) {
-                $f = (array) $fObj;
-                $pid = (int) ($f['permisos_id'] ?? 0);
-                if ($pid > 0) {
-                    $ids[] = $pid;
+            foreach ($filas as $filaObj) {
+                $filaPermiso = (array) $filaObj;
+                $permisoId = (int) ($filaPermiso['permisos_id'] ?? 0);
+                if ($permisoId > 0) {
+                    $ids[] = $permisoId;
                     $detalle[] = [
-                        'permiso_id' => $pid,
-                        'permiso' => (string) ($f['permiso'] ?? ''),
-                        'descripcion' => (string) ($f['descripcion_permiso'] ?? ''),
+                        'permiso_id' => $permisoId,
+                        'permiso' => (string) ($filaPermiso['permiso'] ?? ''),
+                        'descripcion' => (string) ($filaPermiso['descripcion_permiso'] ?? ''),
                     ];
                 }
             }
@@ -214,20 +208,13 @@ final class UsuariosController extends BaseController
         }
 
         $datos = $this->app->request()->data->getData();
-        $rawIds = is_array($datos['permiso_ids'] ?? null) ? $datos['permiso_ids'] : [];
-        $permisoIds = [];
-        foreach ($rawIds as $val) {
-            if (is_numeric($val) && (int) $val > 0) {
-                $permisoIds[] = (int) $val;
-            }
-        }
+        $permisoIds = $this->parsearListaIdsEnteros($datos['permiso_ids'] ?? []);
 
         try {
             $this->usuariosService->actualizarPermisosUsuario($usuarioId, $permisoIds);
             $this->jsonOk(['usuario_id' => $usuarioId, 'total' => count($permisoIds)], 'Permisos del usuario actualizados correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudieron actualizar los permisos del usuario.', 422);
         }
     }
 }

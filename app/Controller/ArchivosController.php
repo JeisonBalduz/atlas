@@ -56,12 +56,8 @@ final class ArchivosController extends BaseController
                 'perfil' => $this->explorador->perfilEmpleado($empleadoId),
                 'arbol' => $this->explorador->arbolEmpleado($empleadoId),
             ]);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo consultar el expediente documental.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo consultar el expediente documental.');
         }
     }
 }

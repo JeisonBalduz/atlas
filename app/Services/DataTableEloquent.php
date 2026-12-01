@@ -41,6 +41,8 @@ final class DataTableEloquent
         $lengthRaw = isset($entrada['length']) && is_numeric($entrada['length']) ? (int) $entrada['length'] : 10;
         $length = $lengthRaw <= 0 ? self::MAX_POR_PAGINA : min($lengthRaw, self::MAX_POR_PAGINA);
 
+        $sqlBase = $query->toSql();
+        $bindingsBase = $query->getBindings();
         $recordsTotal = self::contarRegistros($query);
 
         if ($aplicarFiltros !== null) {
@@ -52,7 +54,9 @@ final class DataTableEloquent
             self::aplicarBusqueda($query, $busqueda, $columnasBuscables);
         }
 
-        $recordsFiltered = self::contarRegistros($query);
+        // Omite el segundo COUNT(*) completo cuando no se aplicaron filtros ni búsqueda
+        $huboModificacionConsulta = $sqlBase !== $query->toSql() || $bindingsBase !== $query->getBindings();
+        $recordsFiltered = $huboModificacionConsulta ? self::contarRegistros($query) : $recordsTotal;
 
         self::aplicarOrden($query, $entrada, $columnasOrdenables, $ordenPorDefecto);
 
@@ -118,7 +122,7 @@ final class DataTableEloquent
         }
 
         $terminos = array_slice($terminos, 0, 6);
-        $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+        $operadorLike = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
 
         // Agrupar columnas por relación para generar un único orWhereHas por relación
         $directas = [];
@@ -142,27 +146,27 @@ final class DataTableEloquent
             $escapado = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $termino);
             $patron = "%{$escapado}%";
 
-            $query->where(function (Builder $sub) use ($termino, $patron, $op, $directas, $porRelacion): void {
+            $query->where(function (Builder $subconsulta) use ($termino, $patron, $operadorLike, $directas, $porRelacion): void {
                 $primero = true;
 
                 foreach ($directas as $campo) {
                     if (!self::esIdentificadorSeguro($campo['col'])) {
                         continue;
                     }
-                    self::agregarCondicionCampo($sub, $campo['col'], $campo['int'], $termino, $patron, $op, $primero);
+                    self::agregarCondicionCampo($subconsulta, $campo['col'], $campo['int'], $termino, $patron, $operadorLike, $primero);
                     $primero = false;
                 }
 
                 foreach ($porRelacion as $relacion => $campos) {
                     $metodo = $primero ? 'whereHas' : 'orWhereHas';
-                    $sub->{$metodo}($relacion, static function (Builder $qRel) use ($campos, $termino, $patron, $op): void {
-                        $qRel->where(static function (Builder $qInterno) use ($campos, $termino, $patron, $op): void {
+                    $subconsulta->{$metodo}($relacion, static function (Builder $consultaRelacion) use ($campos, $termino, $patron, $operadorLike): void {
+                        $consultaRelacion->where(static function (Builder $consultaInterna) use ($campos, $termino, $patron, $operadorLike): void {
                             $primerCampo = true;
                             foreach ($campos as $campo) {
                                 if (!self::esIdentificadorSeguro($campo['col'])) {
                                     continue;
                                 }
-                                self::agregarCondicionCampo($qInterno, $campo['col'], $campo['int'], $termino, $patron, $op, $primerCampo);
+                                self::agregarCondicionCampo($consultaInterna, $campo['col'], $campo['int'], $termino, $patron, $operadorLike, $primerCampo);
                                 $primerCampo = false;
                             }
                         });
@@ -182,21 +186,24 @@ final class DataTableEloquent
         bool $esEntero,
         string $termino,
         string $patron,
-        string $op,
+        string $operadorLike,
         bool $comoAnd
     ): void {
         $metodoWhere = $comoAnd ? 'where' : 'orWhere';
         $metodoRaw = $comoAnd ? 'whereRaw' : 'orWhereRaw';
 
         if (!$esEntero) {
-            $query->{$metodoWhere}($columna, $op, $patron);
+            $query->{$metodoWhere}($columna, $operadorLike, $patron);
             return;
         }
 
-        $query->{$metodoRaw}("CAST({$columna} AS TEXT) {$op} ?", [$patron]);
         if (ctype_digit($termino)) {
-            $query->orWhere($columna, (int) $termino);
+            $query->{$metodoWhere}($columna, (int) $termino)
+                ->orWhereRaw("CAST({$columna} AS TEXT) {$operadorLike} ?", [$patron]);
+            return;
         }
+
+        $query->{$metodoRaw}("CAST({$columna} AS TEXT) {$operadorLike} ?", [$patron]);
     }
 
     /**

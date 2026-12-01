@@ -15,7 +15,7 @@ use InvalidArgumentException;
 /**
  * Servicio para consultas, validaciones INCES y funciones PL/pgSQL de Vacaciones e Interrupciones por Reposo.
  */
-final class VacacionesService extends BaseVistaService
+final class VacacionesService extends AbstractPrecargaService
 {
     public const DIAS_ANUALES_INCES = 30;
     public const DIAS_COLECTIVOS_DEFAULT = 17;
@@ -205,11 +205,20 @@ final class VacacionesService extends BaseVistaService
     public function resumenConteos(): array
     {
         try {
+            $conteos = DB::table('solicitud_vacaciones')
+                ->selectRaw(
+                    'COUNT(*) AS total, '
+                    . 'COUNT(*) FILTER (WHERE estatus = 1) AS pendientes, '
+                    . 'COUNT(*) FILTER (WHERE estatus IN (2, 4)) AS aprobadas, '
+                    . 'COUNT(*) FILTER (WHERE estatus = 6) AS suspendidas'
+                )
+                ->first();
+
             return [
-                'pendientes' => (int) DB::table('solicitud_vacaciones')->where('estatus', 1)->count(),
-                'aprobadas' => (int) DB::table('solicitud_vacaciones')->whereIn('estatus', [2, 4])->count(),
-                'suspendidas' => (int) DB::table('solicitud_vacaciones')->where('estatus', 6)->count(),
-                'total' => (int) DB::table('solicitud_vacaciones')->count(),
+                'pendientes' => (int) ($conteos->pendientes ?? 0),
+                'aprobadas' => (int) ($conteos->aprobadas ?? 0),
+                'suspendidas' => (int) ($conteos->suspendidas ?? 0),
+                'total' => (int) ($conteos->total ?? 0),
             ];
         } catch (\Throwable) {
             return ['pendientes' => 0, 'aprobadas' => 0, 'suspendidas' => 0, 'total' => 0];
@@ -270,7 +279,12 @@ final class VacacionesService extends BaseVistaService
         );
         $this->aplicarOrdenYLimites($query, $filtros, 'solicitud_vacaciones_id', 'desc');
 
-        return $query->get()->all();
+        $filas = $query->get()->all();
+        foreach ($filas as $registro) {
+            $registro->foto_url = ExploradorArchivosService::resolverFotoPorCedula((string) ($registro->cedula ?? ''));
+        }
+
+        return $filas;
     }
 
     /**
@@ -802,6 +816,7 @@ final class VacacionesService extends BaseVistaService
                 'periodo' => (int) ($fila['periodo'] ?? date('Y')),
                 'nombre_completo' => $nombre,
                 'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
+                'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                 'edad' => (string) ($fila['edad'] ?? '—'),
                 'dias_correspondientes' => (int) ($fila['dias_correspondientes'] ?? self::DIAS_ANUALES_INCES),
                 'dias_disfrutados' => (int) ($fila['dias_disfrutados'] ?? self::DIAS_COLECTIVOS_DEFAULT),
@@ -874,23 +889,16 @@ final class VacacionesService extends BaseVistaService
      */
     public function actualizarPrecargaColectiva(array $idsExcluidos): int
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
-        if ($ids === []) {
-            return 0;
-        }
+        $ids = $this->normalizarIdsExcluidos($idsExcluidos);
 
-        return (int) DB::connection()->transaction(static function () use ($ids): int {
-            $eliminados = 0;
-            foreach (array_chunk($ids, 500) as $lote) {
-                $eliminados += PeriodoVacacionesModel::query()
-                    ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
-                    ->where('es_colectiva', true)
-                    ->whereIn('periodo_vacaciones_id', $lote)
-                    ->delete();
-            }
-
-            return $eliminados;
-        });
+        return $this->ejecutarEnLotesDe500(
+            $ids,
+            static fn (array $lote): int => PeriodoVacacionesModel::query()
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                ->where('es_colectiva', true)
+                ->whereIn('periodo_vacaciones_id', $lote)
+                ->delete()
+        );
     }
 
     /**
@@ -900,17 +908,15 @@ final class VacacionesService extends BaseVistaService
      */
     public function aprobarPrecargaColectiva(array $idsExcluidos = []): int
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+        $ids = $this->normalizarIdsExcluidos($idsExcluidos);
 
         return (int) DB::connection()->transaction(static function () use ($ids): int {
-            if ($ids !== []) {
-                foreach (array_chunk($ids, 500) as $lote) {
-                    PeriodoVacacionesModel::query()
-                        ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
-                        ->where('es_colectiva', true)
-                        ->whereIn('periodo_vacaciones_id', $lote)
-                        ->delete();
-                }
+            foreach (array_chunk($ids, 500) as $lote) {
+                PeriodoVacacionesModel::query()
+                    ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                    ->where('es_colectiva', true)
+                    ->whereIn('periodo_vacaciones_id', $lote)
+                    ->delete();
             }
 
             $abiertos = PeriodoVacacionesModel::query()
@@ -1004,10 +1010,10 @@ final class VacacionesService extends BaseVistaService
         try {
             $filas = DB::table('dias_feriados')
                 ->where('activo', true)
-                ->where(static function ($q) use ($anio): void {
-                    $q->where('es_recurrente', true)
-                        ->orWhere(static function ($sub) use ($anio): void {
-                            $sub->where('es_recurrente', false)
+                ->where(static function ($consultaFeriado) use ($anio): void {
+                    $consultaFeriado->where('es_recurrente', true)
+                        ->orWhere(static function ($subconsulta) use ($anio): void {
+                            $subconsulta->where('es_recurrente', false)
                                 ->where('fecha', '>=', sprintf('%04d-01-01', $anio))
                                 ->where('fecha', '<=', sprintf('%04d-12-31', $anio));
                         });
@@ -1080,21 +1086,200 @@ final class VacacionesService extends BaseVistaService
 
     private function calcularDomingoPascua(int $anio): DateTimeImmutable
     {
-        $a = $anio % 19;
-        $b = intdiv($anio, 100);
-        $c = $anio % 100;
-        $d = intdiv($b, 4);
-        $e = $b % 4;
-        $f = intdiv($b + 8, 25);
-        $g = intdiv($b - $f + 1, 3);
-        $h = (19 * $a + $b - $d - $g + 15) % 30;
-        $i = intdiv($c, 4);
-        $k = $c % 4;
-        $l = (32 + 2 * $e + 2 * $i - $h - $k) % 7;
-        $m = intdiv($a + 11 * $h + 22 * $l, 451);
-        $mes = intdiv($h + $l - 7 * $m + 114, 31);
-        $dia = (($h + $l - 7 * $m + 114) % 31) + 1;
+        $cicloMeton = $anio % 19;
+        $siglo = intdiv($anio, 100);
+        $anioSiglo = $anio % 100;
+        $bisiestosSiglo = intdiv($siglo, 4);
+        $restoSiglo = $siglo % 4;
+        $correccionLunar = intdiv($siglo + 8, 25);
+        $ajusteEpacta = intdiv($siglo - $correccionLunar + 1, 3);
+        $epacta = (19 * $cicloMeton + $siglo - $bisiestosSiglo - $ajusteEpacta + 15) % 30;
+        $bisiestosAnio = intdiv($anioSiglo, 4);
+        $restoAnio = $anioSiglo % 4;
+        $correccionDominical = (32 + 2 * $restoSiglo + 2 * $bisiestosAnio - $epacta - $restoAnio) % 7;
+        $ajusteMes = intdiv($cicloMeton + 11 * $epacta + 22 * $correccionDominical, 451);
+        $mes = intdiv($epacta + $correccionDominical - 7 * $ajusteMes + 114, 31);
+        $dia = (($epacta + $correccionDominical - 7 * $ajusteMes + 114) % 31) + 1;
 
         return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $anio, $mes, $dia));
+    }
+
+    /**
+     * Consulta todos los períodos vacacionales (individuales y colectivos) con datos laborales y foto circular.
+     *
+     * @return array{
+     *     registros: list<array<string, mixed>>,
+     *     anios: list<int>,
+     *     resumen: array{total_periodos: int, total_colectivas: int, total_pendientes: int}
+     * }
+     */
+    public function listarDetallesGenerales(?int $anio = null): array
+    {
+        $query = DB::table('periodo_vacaciones as pv')
+            ->join('empleados as emp', 'emp.empleado_id', '=', 'pv.empleado_id')
+            ->join('personas as per', 'per.persona_id', '=', 'emp.persona_id')
+            ->leftJoin('cargo', 'cargo.cargo_id', '=', 'emp.cargo_id')
+            ->leftJoin('departamentos', 'departamentos.departamento_id', '=', 'emp.departamento_id')
+            ->leftJoin('dependencias', 'dependencias.dependencia_id', '=', 'emp.dependencia_id')
+            ->select([
+                'pv.periodo_vacaciones_id',
+                'pv.empleado_id',
+                'pv.periodo',
+                'pv.estado_vacaciones',
+                'pv.dias_pendientes',
+                'pv.dias_disfrutados',
+                'pv.dias_correspondientes',
+                'pv.es_colectiva',
+                'emp.codigo_empleado',
+                'emp.estatus_actual',
+                'per.nacionalidad',
+                'per.cedula',
+                'per.primer_nombre',
+                'per.segundo_nombre',
+                'per.primer_apellido',
+                'per.segundo_apellido',
+                'cargo.cargo',
+                'departamentos.departamento',
+            ]);
+
+        if ($anio !== null && $anio > 0) {
+            $query->where('pv.periodo', $anio);
+        }
+
+        $filas = $query
+            ->orderByDesc('pv.periodo')
+            ->orderBy('per.primer_apellido')
+            ->orderBy('per.primer_nombre')
+            ->limit(1500)
+            ->get();
+
+        $registros = [];
+        $aniosMapa = [];
+        $totalColectivas = 0;
+        $totalPendientes = 0;
+
+        foreach ($filas as $filaObj) {
+            /** @var array<string, mixed> $fila */
+            $fila = (array) $filaObj;
+            $periodoAnio = (int) ($fila['periodo'] ?? 0);
+            if ($periodoAnio > 0) {
+                $aniosMapa[$periodoAnio] = true;
+            }
+            $esColectiva = (bool) ($fila['es_colectiva'] ?? false);
+            $estadoTexto = (string) ($fila['estado_vacaciones'] ?? PeriodoVacacionesModel::ESTADO_ABIERTAS);
+            if ($esColectiva) {
+                $totalColectivas++;
+            }
+            if ($estadoTexto === PeriodoVacacionesModel::ESTADO_PENDIENTE) {
+                $totalPendientes++;
+            }
+
+            $cedulaNum = (string) ($fila['cedula'] ?? '');
+            $registros[] = [
+                'periodo_vacaciones_id' => (int) ($fila['periodo_vacaciones_id'] ?? 0),
+                'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
+                'codigo_empleado' => (string) ($fila['codigo_empleado'] ?? ''),
+                'cedula_numero' => $cedulaNum !== '' ? (int) $cedulaNum : null,
+                'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . $cedulaNum,
+                'foto_url' => ExploradorArchivosService::resolverFotoPorCedula($cedulaNum),
+                'nombre_completo' => CatalogosService::formatearNombre(
+                    (string) ($fila['primer_nombre'] ?? ''),
+                    (string) ($fila['segundo_nombre'] ?? ''),
+                    (string) ($fila['primer_apellido'] ?? ''),
+                    (string) ($fila['segundo_apellido'] ?? '')
+                ),
+                'cargo' => (string) ($fila['cargo'] ?? 'Sin asignar'),
+                'departamento' => (string) ($fila['departamento'] ?? 'Sin asignar'),
+                'periodo' => $periodoAnio,
+                'es_colectiva' => $esColectiva,
+                'estado_vacaciones' => $estadoTexto,
+                'dias_correspondientes' => (int) ($fila['dias_correspondientes'] ?? 0),
+                'dias_disfrutados' => (int) ($fila['dias_disfrutados'] ?? 0),
+                'dias_pendientes' => (int) ($fila['dias_pendientes'] ?? 0),
+            ];
+        }
+
+        if ($anio !== null) {
+            $aniosDisponibles = DB::table('periodo_vacaciones')
+                ->distinct()
+                ->orderByDesc('periodo')
+                ->pluck('periodo')
+                ->map(static fn (mixed $valorAnio): int => (int) $valorAnio)
+                ->filter(static fn (int $valorAnio): bool => $valorAnio > 0)
+                ->values()
+                ->all();
+        } else {
+            $aniosDisponibles = array_keys($aniosMapa);
+            rsort($aniosDisponibles);
+        }
+
+        return [
+            'registros' => $registros,
+            'anios' => $aniosDisponibles,
+            'resumen' => [
+                'total_periodos' => count($registros),
+                'total_colectivas' => $totalColectivas,
+                'total_pendientes' => $totalPendientes,
+            ],
+        ];
+    }
+
+    /**
+     * Consulta todo el historial vertical de períodos vacacionales de un trabajador.
+     *
+     * @return array{
+     *     periodos: list<array<string, mixed>>,
+     *     resumen: array{total_anios: int, total_correspondientes: int, total_disfrutados: int, total_pendientes: int}
+     * }
+     */
+    public function historialIndividualEmpleado(int $empleadoId): array
+    {
+        $filas = PeriodoVacacionesModel::query()
+            ->where('empleado_id', $empleadoId)
+            ->orderByDesc('periodo')
+            ->orderByDesc('periodo_vacaciones_id')
+            ->get([
+                'periodo_vacaciones_id',
+                'periodo',
+                'estado_vacaciones',
+                'dias_pendientes',
+                'dias_disfrutados',
+                'dias_correspondientes',
+                'es_colectiva',
+            ]);
+
+        $periodos = [];
+        $totalCorresp = 0;
+        $totalDisf = 0;
+        $totalPend = 0;
+
+        foreach ($filas as $periodoModel) {
+            $corresp = (int) $periodoModel->dias_correspondientes;
+            $disf = (int) $periodoModel->dias_disfrutados;
+            $pend = (int) $periodoModel->dias_pendientes;
+            $totalCorresp += $corresp;
+            $totalDisf += $disf;
+            $totalPend += $pend;
+
+            $periodos[] = [
+                'periodo_vacaciones_id' => (int) $periodoModel->periodo_vacaciones_id,
+                'periodo' => (int) $periodoModel->periodo,
+                'estado_vacaciones' => (string) $periodoModel->estado_vacaciones,
+                'dias_correspondientes' => $corresp,
+                'dias_disfrutados' => $disf,
+                'dias_pendientes' => $pend,
+                'es_colectiva' => (bool) $periodoModel->es_colectiva,
+            ];
+        }
+
+        return [
+            'periodos' => $periodos,
+            'resumen' => [
+                'total_anios' => count($periodos),
+                'total_correspondientes' => $totalCorresp,
+                'total_disfrutados' => $totalDisf,
+                'total_pendientes' => $totalPend,
+            ],
+        ];
     }
 }

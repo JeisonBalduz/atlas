@@ -22,20 +22,19 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera del gestor de Tabla Maestras --}}
     <header class="col-span-full xl:col-span-5 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-5">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="layers" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Configuración Maestra</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Configuración Maestra <span class="text-red-600 font-bold">INCES</span></span>
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Gestión de Tabla Maestras</h1>
-            <p class="text-sm text-zinc-400">Administración centralizada de estatus, dependencias, departamentos, cargos, niveles académicos, carreras y ubicación geográfica.</p>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Gestión de Tablas Maestras</h1>
+            <p class="text-sm text-zinc-400">Administración centralizada de estatus, dependencias, departamentos, cargos, niveles académicos, carreras y ubicación geográfica</p>
         </div>
 
-        <div class="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div class="flex items-center justify-between gap-3 border-t border-zinc-800 pt-4">
             <span class="text-xs font-medium text-zinc-400">25 Tablas Maestras institucionales conectadas</span>
             <button
                 type="button"
                 id="btn-nuevo-catalogo"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
             >
                 <i data-lucide="plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Nuevo Registro</span>
@@ -162,8 +161,8 @@
         'idTitulo' => 'titulo-tabla-catalogo',
         'idEnvoltura' => 'envoltura-tabla-catalogo',
         'icono' => 'database',
-        'titulo' => 'Tabla Maestra de Estatus',
-        'subtitulo' => 'Los encabezados y el formulario se adaptan automáticamente al Tabla Maestra seleccionado.',
+        'titulo' => 'Tabla Maestra de Estatus <span class="text-red-600">INCES</span>',
+        'subtitulo' => 'Los encabezados y el formulario se adaptan automáticamente a la Tabla Maestra seleccionada.',
         'atributosSeccion' => 'data-estados="' . htmlspecialchars(json_encode($estados ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"',
     ])
         @slot('filtros')
@@ -210,7 +209,7 @@
         @endslot
 
         <table id="tabla-catalogo" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50"></thead>
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700"></thead>
             <tbody class="divide-y divide-slate-100 text-zinc-700"></tbody>
         </table>
     @endcomponent
@@ -220,7 +219,7 @@
 @component('components.modal', [
     'id' => 'modal-formulario-catalogo',
     'titulo' => 'Nuevo registro',
-    'subtitulo' => 'Completa los campos del Tabla Maestra seleccionado.',
+    'subtitulo' => 'Completa los campos de la Tabla Maestra seleccionada.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
@@ -232,10 +231,11 @@
 @component('components.modal_confirmacion', [
     'id' => 'modal-eliminar-catalogo',
     'titulo' => 'Eliminar registro de Tabla Maestra',
-    'subtitulo' => 'Confirma la operación sobre el registro del Tabla Maestra.',
+    'subtitulo' => 'Confirma la operación sobre el registro de la Tabla Maestra.',
     'textoConfirmar' => 'Eliminar',
 ])
 @endcomponent
+@include('components.templates.form_tabla_maestra')
 @endsection
 
 @push('scripts') {{-- CARGAR SCRIPTS DE JS --}}

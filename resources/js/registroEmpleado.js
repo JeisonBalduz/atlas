@@ -14,6 +14,10 @@ import {
 import { mostrarToast } from "/js/components/toast/toast.js";
 import { calcularEdad } from "/js/utils/calcularEdad.js";
 import { inicializarCampoFechaDobleFormato } from "/js/utils/formatearFecha.js";
+import {
+  cargarMunicipiosSelect,
+  cargarParroquiasSelect,
+} from "/js/utils/ubicacionSelects.js";
 
 const obtenerFechaHoyIso = () => {
   const hoy = new Date();
@@ -77,17 +81,17 @@ const parsearFechaNacimiento = (valor) => {
     };
   }
 
-  const dd = String(dia).padStart(2, "0");
-  const mm = String(mes).padStart(2, "0");
-  const yyyy = String(anio).padStart(4, "0");
+  const diaTexto = String(dia).padStart(2, "0");
+  const mesTexto = String(mes).padStart(2, "0");
+  const anioTexto = String(anio).padStart(4, "0");
 
   return {
     valida: true,
     anio,
     mes,
     dia,
-    visual: `${dd}-${mm}-${yyyy}`,
-    iso: `${yyyy}-${mm}-${dd}`,
+    visual: `${diaTexto}-${mesTexto}-${anioTexto}`,
+    iso: `${anioTexto}-${mesTexto}-${diaTexto}`,
   };
 };
 
@@ -215,35 +219,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   selectEstado?.addEventListener("change", async () => {
     const estadoId = selectEstado.value;
-    actualizarOpcionesSelect("#municipio", {});
     actualizarOpcionesSelect("#parroquia", {});
-    if (!estadoId) return;
-
-    const res = await Solicitud.get(`/api/ubicacion/municipios/${estadoId}`);
-    if (!res.ok || !res.data?.ok) {
-      mostrarToast(
-        "error",
-        res.message || "No se pudieron cargar los municipios.",
-      );
-      return;
+    const resultado = await cargarMunicipiosSelect({
+      selector: "#municipio",
+      estadoId,
+      valorSeleccionado: "",
+    });
+    if (estadoId && resultado && Object.keys(resultado).length === 0) {
+      mostrarToast("info", "No se encontraron municipios para el estado seleccionado.");
     }
-    actualizarOpcionesSelect("#municipio", res.data.data || {});
   });
 
   selectMunicipio?.addEventListener("change", async () => {
-    const municipioId = selectMunicipio.value;
-    actualizarOpcionesSelect("#parroquia", {});
-    if (!municipioId) return;
-
-    const res = await Solicitud.get(`/api/ubicacion/parroquias/${municipioId}`);
-    if (!res.ok || !res.data?.ok) {
-      mostrarToast(
-        "error",
-        res.message || "No se pudieron cargar las parroquias.",
-      );
-      return;
-    }
-    actualizarOpcionesSelect("#parroquia", res.data.data || {});
+    await cargarParroquiasSelect({
+      selector: "#parroquia",
+      municipioId: selectMunicipio.value,
+      valorSeleccionado: "",
+    });
   });
 
   let enviando = false;

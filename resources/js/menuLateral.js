@@ -70,16 +70,16 @@ const alternarSidebar = () => {
   mainContent.classList.toggle('ml-64', !isExpanded);
   mainContent.classList.toggle('ml-20', isExpanded);
 
-  document.querySelectorAll('.sidebar-text').forEach((el) => {
+  document.querySelectorAll('.sidebar-text').forEach((elementoTexto) => {
     if (isExpanded) {
-      el.classList.remove('opacity-100');
-      el.classList.add('opacity-0');
-      setTimeout(() => el.classList.add('hidden'), 300);
+      elementoTexto.classList.remove('opacity-100');
+      elementoTexto.classList.add('opacity-0');
+      setTimeout(() => elementoTexto.classList.add('hidden'), 300);
     } else {
-      el.classList.remove('hidden');
+      elementoTexto.classList.remove('hidden');
       setTimeout(() => {
-        el.classList.remove('opacity-0');
-        el.classList.add('opacity-100');
+        elementoTexto.classList.remove('opacity-0');
+        elementoTexto.classList.add('opacity-100');
       }, 50);
     }
   });
@@ -137,9 +137,9 @@ const mostrarBurbujaMenu = (btn, menuKey) => {
   activeMenuKey = menuKey;
 };
 
-const toggleHeaderBubble = (bubbleToToggle, e) => {
+const toggleHeaderBubble = (bubbleToToggle, evento) => {
   if (!bubbleToToggle) return;
-  e.stopPropagation();
+  evento.stopPropagation();
   closeSidebarBubble();
   const isTargetOpen = bubbleToToggle.classList.contains('scale-y-100');
   closeHeaderBubbles();
@@ -155,27 +155,27 @@ if (sidebar && mainContent && hamburgerBtn) {
     const accordion = container.querySelector('.accordion-content');
     const chevron = container.querySelector('.chevron');
 
-    btn?.addEventListener('click', (e) => {
-      e.stopPropagation();
+    btn?.addEventListener('click', (evento) => {
+      evento.stopPropagation();
       closeHeaderBubbles();
       const isExpanded = sidebar.getAttribute('data-expanded') === 'true';
       isExpanded ? alternarAcordeon(accordion, chevron) : mostrarBurbujaMenu(btn, menuKey);
     });
   });
 
-  notiBtn?.addEventListener('click', (e) => toggleHeaderBubble(notiBubble, e));
-  profileBtn?.addEventListener('click', (e) => toggleHeaderBubble(profileBubble, e));
+  notiBtn?.addEventListener('click', (evento) => toggleHeaderBubble(notiBubble, evento));
+  profileBtn?.addEventListener('click', (evento) => toggleHeaderBubble(profileBubble, evento));
 
-  document.addEventListener('click', (e) => {
-    if (sidebarBubble && !sidebarBubble.contains(e.target)) closeSidebarBubble();
-    if ((!notiBubble || !notiBubble.contains(e.target)) && (!profileBubble || !profileBubble.contains(e.target))) {
+  document.addEventListener('click', (evento) => {
+    if (sidebarBubble && !sidebarBubble.contains(evento.target)) closeSidebarBubble();
+    if ((!notiBubble || !notiBubble.contains(evento.target)) && (!profileBubble || !profileBubble.contains(evento.target))) {
       closeHeaderBubbles();
     }
   });
 
   mainContent.addEventListener('scroll', closeAllBubbles);
   sidebar.addEventListener('scroll', closeSidebarBubble);
-  sidebarBubble?.addEventListener('click', (e) => e.stopPropagation());
-  notiBubble?.addEventListener('click', (e) => e.stopPropagation());
-  profileBubble?.addEventListener('click', (e) => e.stopPropagation());
+  sidebarBubble?.addEventListener('click', (evento) => evento.stopPropagation());
+  notiBubble?.addEventListener('click', (evento) => evento.stopPropagation());
+  profileBubble?.addEventListener('click', (evento) => evento.stopPropagation());
 }

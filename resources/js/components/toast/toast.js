@@ -22,7 +22,7 @@ export const mostrarToast = (type, message, position = 'top-center', duration = 
   toastEl.id = id;
   toastEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
   toastEl.style.cssText =
-    'pointer-events: auto; width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.08); font-size: 14px; line-height: 1.45; font-weight: 500; font-family: "Inter", system-ui, -apple-system, sans-serif; color: #18181b; box-sizing: border-box; -webkit-font-smoothing: antialiased;';
+    'pointer-events: auto; width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.05); font-size: 14px; line-height: 1.45; font-weight: 500; font-family: "Inter", system-ui, -apple-system, sans-serif; color: #18181b; box-sizing: border-box; -webkit-font-smoothing: antialiased;';
   toastEl.className = 'toast-anim-in';
 
   toastEl.innerHTML = `

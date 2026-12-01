@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Http\LimpiarInputs;
-use App\Model\Beneficios\DetalleBeneficioModel;
-use App\Model\Beneficios\TipoBeneficiosModel;
-use App\Model\Personas\EmpleadosModel;
-use App\Model\Personas\FamiliaresModel;
 use App\Services\BeneficiosService;
 use App\Services\CatalogosService;
+use App\Services\DataTableEloquent;
 use App\Services\GestorDocumentos;
 use App\Utils\Config;
 use flight\Engine;
@@ -20,7 +17,7 @@ use Throwable;
 /**
  * Controlador de asignación y aprobación de beneficios socioeconómicos conectado a BD real y Contrato Colectivo INCES.
  */
-class RegistroBeneficiosController extends BaseController
+final class RegistroBeneficiosController extends BaseController
 {
     private BeneficiosService $beneficiosService;
     private ?GestorDocumentos $gestorDocumentos;
@@ -56,11 +53,9 @@ class RegistroBeneficiosController extends BaseController
      */
     public function renderPrecarga(): void
     {
-        $pendientes = $this->beneficiosService->listarPrecarga();
-
         $this->renderVista('precarga_beneficios', [
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
-            'total_pendientes' => count($pendientes),
+            'total_pendientes' => $this->beneficiosService->contarPendientes(),
         ]);
     }
 
@@ -104,6 +99,23 @@ class RegistroBeneficiosController extends BaseController
         }
     }
 
+    /**
+     * [POST] Procesa el DataTable Server-Side de beneficios asignados.
+     */
+    public function datatable(): void
+    {
+        $entrada = $this->entradaDataTable();
+
+        try {
+            $this->app->json($this->beneficiosService->listarDatatable($entrada), 200);
+        } catch (Throwable) {
+            $this->app->json(
+                DataTableEloquent::error($entrada, 'No se pudieron consultar los beneficios asignados.'),
+                500
+            );
+        }
+    }
+
     public function store(): void
     {
         $input = new LimpiarInputs();
@@ -119,9 +131,7 @@ class RegistroBeneficiosController extends BaseController
             $tipoDocRaw = $input->get('tipo_documento_id');
             $tipoDocId = is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null;
 
-            $archivos = $this->app->request()->getUploadedFiles();
-            /** @var array<string, mixed>|null $archivoSoporte */
-            $archivoSoporte = $_FILES['archivo_soporte'] ?? ($archivos['archivo_soporte'] ?? null);
+            $archivoSoporte = $this->archivoSubido('archivo_soporte');
 
             $gestor = $this->gestorDocumentos ?? new GestorDocumentos(
                 DB::connection(),
@@ -136,7 +146,7 @@ class RegistroBeneficiosController extends BaseController
                 (int) $input->get('beneficio_id'),
                 trim((string) $input->get('fecha_solicitud')),
                 $fechaAprobada,
-                is_array($archivoSoporte) ? $archivoSoporte : null,
+                $archivoSoporte,
                 $tipoDocId,
                 $gestor,
                 true,
@@ -144,96 +154,30 @@ class RegistroBeneficiosController extends BaseController
             );
 
             $this->jsonOk(['dtbeneficio_id' => (int) $registro->dtbeneficio_id], 'Beneficio asignado correctamente conforme al Contrato Colectivo.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo asignar el beneficio.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo asignar el beneficio.');
         }
     }
 
     public function cargaMasiva(): void
     {
-        // Captura y saneamiento de parámetros recibidos en la petición
         $input = new LimpiarInputs();
         $beneficioId = (int) $input->get('beneficio_id', 0);
-        $tipo = trim((string) $input->get('tipo_asignacion', ''));
-
-        // 2. Valida que el ID del beneficio sea positivo y exista en la base de datos
-        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->whereKey($beneficioId)->exists()) {
-            $this->jsonError('Selecciona un tipo de beneficio válido.', 422);
-            return;
-        }
-
-        // Valida de forma estricta que el tipo de asignación esté entre las opciones permitidas
-        if (!in_array($tipo, ['empleado', 'familiar'], true)) {
-            $this->jsonError('Selecciona una sola opción: empleados o familiar.', 422);
-            return;
-        }
+        $tipoAsignacion = trim((string) $input->get('tipo_asignacion', ''));
 
         try {
-            // Obtiene los persona_id objetivo según el tipo elegido (solo vinculados a empleados activos)
-            $personaIds = $tipo === 'empleado'
-                ? EmpleadosModel::query()
-                ->where('estatus_actual', 1)
-                ->pluck('persona_id')
-                : FamiliaresModel::query()
-                ->whereIn(
-                    'empleado_id',
-                    EmpleadosModel::query()->where('estatus_actual', 1)->select('empleado_id')
-                )
-                ->pluck('persona_id');
+            $resultado = $this->beneficiosService->generarCargaMasiva($beneficioId, $tipoAsignacion);
+            $insertados = (int) ($resultado['insertados'] ?? 0);
 
-            // Consulta qué personas ya tienen este beneficio hoy o en precarga pendiente para no duplicarlas
-            $hoy = date('Y-m-d');
-            $existentes = DetalleBeneficioModel::query()
-                ->where('beneficio_id', $beneficioId)
-                ->where(static function ($q) use ($hoy): void {
-                    $q->where('fecha_solicitud', $hoy)
-                        ->orWhere('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE);
-                })
-                ->pluck('persona_id')
-                ->map(static fn($id): int => (int) $id) // Normaliza cada ID a entero
-                ->all();
-
-            // Filtra duplicados, descarta los ya existentes y construye las filas pendientes sin fecha de aprobación
-            $filas = $personaIds
-                ->map(static fn($id): int => (int) $id) // Normaliza IDs a entero para que unique/diff sean precisos
-                ->unique()                               // Evita IDs repetidos en la consulta origen
-                ->diff($existentes)                      // Excluye personas ya asignadas hoy o pendientes
-                ->map(static fn(int $id): array => [    // Da formato de fila pendiente para la tabla detalle_beneficio
-                    'persona_id' => $id,
-                    'beneficio_id' => $beneficioId,
-                    'fecha_solicitud' => $hoy,
-                    'fecha_aprobada' => null,
-                    'estatus' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
-                ])
-                ->values();                              // Reindexa las claves numéricas de la colección (0, 1, 2...)
-
-            // Ejecuta la inserción masiva en bloques de 500 dentro de una transacción (todo o nada)
-            DB::connection()->transaction(static function () use ($filas): void {
-                foreach ($filas->chunk(500) as $lote) {
-                    DetalleBeneficioModel::query()->insert($lote->values()->all());
-                }
-            });
-
-            // Devuelve el total de registros insertados, total pendiente y la ruta de precarga
-            $total = $filas->count();
             $this->jsonOk(
-                [
-                    'insertados' => $total,
-                    'total_pendientes' => $this->beneficiosService->contarPendientes(),
-                    'url_precarga' => '/beneficios/precarga',
-                ],
-                $total > 0
-                    ? "Precarga generada con {$total} beneficiarios pendientes por aprobar."
+                $resultado,
+                $insertados > 0
+                    ? "Precarga generada con {$insertados} beneficiarios pendientes por aprobar."
                     : 'No hay beneficiarios nuevos por agregar a la precarga.',
                 201
             );
-        } catch (Throwable) {
-            // Captura cualquier fallo técnico (BD, conexión, tipos) y responde con error 500 genérico
-            $this->jsonError('No se pudo realizar la carga masiva del beneficio.', 500);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo realizar la carga masiva del beneficio.');
         }
     }
 
@@ -260,9 +204,7 @@ class RegistroBeneficiosController extends BaseController
             $tipoDocRaw = $input->get('tipo_documento_id');
             $tipoDocId = is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null;
 
-            $archivos = $this->app->request()->getUploadedFiles();
-            /** @var array<string, mixed>|null $archivoSoporte */
-            $archivoSoporte = $_FILES['archivo_soporte'] ?? ($archivos['archivo_soporte'] ?? null);
+            $archivoSoporte = $this->archivoSubido('archivo_soporte');
 
             $gestor = $this->gestorDocumentos ?? new GestorDocumentos(
                 DB::connection(),
@@ -278,7 +220,7 @@ class RegistroBeneficiosController extends BaseController
                 (int) $input->get('beneficio_id'),
                 trim((string) $input->get('fecha_solicitud')),
                 $fechaAprobada,
-                is_array($archivoSoporte) ? $archivoSoporte : null,
+                $archivoSoporte,
                 $tipoDocId,
                 $gestor,
                 true,
@@ -290,12 +232,8 @@ class RegistroBeneficiosController extends BaseController
                 'persona_id' => (int) $registro->persona_id,
                 'beneficio_id' => (int) $registro->beneficio_id,
             ], 'Beneficio actualizado correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo actualizar el beneficio.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar el beneficio.');
         }
     }
 
@@ -313,9 +251,8 @@ class RegistroBeneficiosController extends BaseController
                 'fecha_aprobada' => $registro->fecha_aprobada?->format('Y-m-d'),
                 'estatus' => (int) $registro->estatus,
             ], 'Beneficio aprobado correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 500);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo aprobar el beneficio.');
         }
     }
 
@@ -362,12 +299,8 @@ class RegistroBeneficiosController extends BaseController
                 'dtbeneficio_id' => (int) $registro->dtbeneficio_id,
                 'total_pendientes' => $this->beneficiosService->contarPendientes(),
             ], 'Persona agregada a la precarga pendiente.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo agregar la persona a la precarga.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo agregar la persona a la precarga.');
         }
     }
 
@@ -377,11 +310,7 @@ class RegistroBeneficiosController extends BaseController
     public function actualizarPrecarga(): void
     {
         $input = new LimpiarInputs();
-        $excluidosRaw = $input->get('excluidos', []);
-        /** @var list<int> $idsExcluidos */
-        $idsExcluidos = is_array($excluidosRaw)
-            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
-            : [];
+        $idsExcluidos = $this->parsearListaIdsEnteros($input->get('excluidos', []));
 
         try {
             $eliminados = $this->beneficiosService->actualizarPrecarga($idsExcluidos);
@@ -402,11 +331,7 @@ class RegistroBeneficiosController extends BaseController
     public function aprobarPrecarga(): void
     {
         $input = new LimpiarInputs();
-        $excluidosRaw = $input->get('excluidos', []);
-        /** @var list<int> $idsExcluidos */
-        $idsExcluidos = is_array($excluidosRaw)
-            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
-            : [];
+        $idsExcluidos = $this->parsearListaIdsEnteros($input->get('excluidos', []));
 
         try {
             $aprobados = $this->beneficiosService->aprobarPrecarga($idsExcluidos);

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Http\LimpiarInputs;
 use App\Services\AusenciasRepososService;
 use App\Services\CatalogosService;
+use App\Services\ExploradorArchivosService;
 use App\Services\VacacionesService;
 use App\Utils\Config;
 use flight\Engine;
@@ -16,7 +17,7 @@ use Throwable;
 /**
  * Controlador de ausencias justificadas (permisos y reposos médicos) conectado a PostgreSQL.
  */
-class RegistroAusenciaController extends BaseController
+final class RegistroAusenciaController extends BaseController
 {
     private AusenciasRepososService $ausenciasService;
     private VacacionesService $vacacionesService;
@@ -52,17 +53,34 @@ class RegistroAusenciaController extends BaseController
     {
         try {
             $ausencias = $this->ausenciasService->listarAusenciasJustificadas(['limite' => 250]);
+            $idsPermisos = [];
+            $idsReposos = [];
+            foreach ($ausencias as $filaBase) {
+                $ausenciaId = (int) ($filaBase->ausencia_id ?? 0);
+                if ($ausenciaId <= 0) {
+                    continue;
+                }
+                if ((string) ($filaBase->tipo_ausencia_descripcion ?? 'Permiso') === 'Permiso') {
+                    $idsPermisos[] = $ausenciaId;
+                } else {
+                    $idsReposos[] = $ausenciaId;
+                }
+            }
 
             $permisosPorAusencia = [];
-            foreach ($this->ausenciasService->listarDetallePermisos(['limite' => 250]) as $permObj) {
-                $perm = (array) $permObj;
-                $permisosPorAusencia[(int) ($perm['ausencia_id'] ?? 0)] = $perm;
+            if ($idsPermisos !== []) {
+                foreach ($this->ausenciasService->listarDetallePermisos(['ausencia_ids' => $idsPermisos]) as $permObj) {
+                    $perm = (array) $permObj;
+                    $permisosPorAusencia[(int) ($perm['ausencia_id'] ?? 0)] = $perm;
+                }
             }
 
             $repososPorAusencia = [];
-            foreach ($this->ausenciasService->listarDetalleReposos(['limite' => 250]) as $repObj) {
-                $rep = (array) $repObj;
-                $repososPorAusencia[(int) ($rep['ausencia_id'] ?? 0)] = $rep;
+            if ($idsReposos !== []) {
+                foreach ($this->ausenciasService->listarDetalleReposos(['ausencia_ids' => $idsReposos]) as $repObj) {
+                    $rep = (array) $repObj;
+                    $repososPorAusencia[(int) ($rep['ausencia_id'] ?? 0)] = $rep;
+                }
             }
 
             $datos = [];
@@ -73,17 +91,18 @@ class RegistroAusenciaController extends BaseController
                 $detalle = '—';
 
                 if ($tipoTexto === 'Permiso' && isset($permisosPorAusencia[$id])) {
-                    $p = $permisosPorAusencia[$id];
-                    $detalle = implode(' · ', array_filter([(string) ($p['permiso'] ?? ''), (string) ($p['motivo'] ?? '')]));
+                    $permisoItem = $permisosPorAusencia[$id];
+                    $detalle = implode(' · ', array_filter([(string) ($permisoItem['permiso'] ?? ''), (string) ($permisoItem['motivo'] ?? '')]));
                 } elseif (isset($repososPorAusencia[$id])) {
-                    $r = $repososPorAusencia[$id];
-                    $detalle = implode(' · ', array_filter([(string) ($r['tipo_reposo'] ?? ''), (string) ($r['motivo_reposo'] ?? '')]));
+                    $reposoItem = $repososPorAusencia[$id];
+                    $detalle = implode(' · ', array_filter([(string) ($reposoItem['tipo_reposo'] ?? ''), (string) ($reposoItem['motivo_reposo'] ?? '')]));
                 }
 
                 $datos[] = [
                     'ausencia_id' => $id,
                     'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
                     'cedula' => (string) ($fila['cedula'] ?? '—'),
+                    'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                     'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
                     'tipo_texto' => $tipoTexto,
                     'detalle' => $detalle !== '' ? $detalle : $tipoTexto,
@@ -297,12 +316,8 @@ class RegistroAusenciaController extends BaseController
             });
 
             $this->jsonOk($resultado, $resultado['mensaje'], 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar la ausencia justificada.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la ausencia justificada.');
         }
     }
 
@@ -352,9 +367,8 @@ class RegistroAusenciaController extends BaseController
             );
 
             $this->jsonOk(['ausencia_id' => (int) $actualizada->ausencia_id], 'Ausencia justificada actualizada correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar la ausencia justificada.', 422);
         }
     }
 
@@ -383,9 +397,8 @@ class RegistroAusenciaController extends BaseController
             );
 
             $this->jsonOk($resultado, $resultado['mensaje']);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo reanudar la ausencia justificada.', 422);
         }
     }
 
@@ -418,8 +431,8 @@ class RegistroAusenciaController extends BaseController
             );
 
             $this->jsonOk(['detalle_reposo_validado_id' => $validadoId], 'Reposo médico convalidado correctamente.', 201);
-        } catch (Throwable $e) {
-            $this->jsonError('No se pudo convalidar el reposo: ' . $e->getMessage(), 422);
+        } catch (Throwable $excepcion) {
+            $this->jsonError('No se pudo convalidar el reposo: ' . $excepcion->getMessage(), 422);
         }
     }
 }

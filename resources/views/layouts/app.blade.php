@@ -28,6 +28,7 @@
         @yield('header')
         @yield('contenido')
     </main>
+    @include('components.templates.estados_modal')
     {{-- Inyección de scripts --}}
     @stack('scripts')
     <script>

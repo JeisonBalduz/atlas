@@ -27,17 +27,16 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de familiares --}}
     <header class="col-span-full rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1.5">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="heart-handshake" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Actualización de Carga Familiar</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Carga Familiar <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Familiar</h1>
-            <p class="text-sm text-zinc-400">Modifica los datos personales, parentesco y registro de acta civil del familiar.</p>
+            <p class="text-sm text-zinc-400">Modifica los datos personales, parentesco y registro de acta civil del familiar</p>
         </div>
 
         <a
             href="/empleado/registros/familiar"
-            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
+            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
         >
             <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
             <span>Volver a Familiares</span>
@@ -55,12 +54,12 @@
                 <h2 class="mt-1 text-lg font-semibold text-white">Empleado Responsable</h2>
                 <p class="mt-0.5 text-xs text-marca-100">Trabajador al que pertenece esta carga familiar.</p>
             </div>
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </header>
 
-        <article class="rounded-2xl border border-white/15 bg-white/10 p-4 space-y-2 text-sm">
+        <article class="rounded-2xl border border-marca-600 bg-marca-700 p-4 space-y-2 text-sm">
             <p id="editar-titular-nombre" class="text-base font-bold text-white">{{ $titular->nombre ?? '' }}</p>
             <p id="editar-titular-cedula" class="text-xs font-medium text-marca-100">{{ $titular->cedula ?? '' }}</p>
             <p id="editar-titular-cargo" class="text-xs text-marca-200">{{ $titular->cargo ?? '' }}</p>
@@ -167,12 +166,12 @@
         <div class="border-t border-slate-200 pt-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-sm font-semibold text-zinc-900">Discapacidad (Opcional)</h3>
+                    <h3 class="text-sm font-semibold text-zinc-900">Discapacidad opcional</h3>
                     <p class="text-xs text-zinc-500">Gestiona la información de discapacidad solo cuando aplique al familiar.</p>
                 </div>
                 <button type="button"
                     id="btn-toggle-discapacidad-familiar"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer {{ $tieneDiscapacidad ? 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'bg-marca text-white hover:bg-marca-700' }}">
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $tieneDiscapacidad ? 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500' : 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500' }}">
                     <i data-lucide="accessibility" class="h-4 w-4" aria-hidden="true"></i>
                     <span data-texto-toggle-disc>{{ $tieneDiscapacidad ? 'Ocultar discapacidad' : 'Asignar discapacidad' }}</span>
                 </button>
@@ -181,7 +180,7 @@
             <input type="hidden" id="tiene_discapacidad" name="tiene_discapacidad" value="{{ $tieneDiscapacidad ? '1' : '0' }}" />
             <input type="hidden" id="dt_discapacidad_id" name="dt_discapacidad_id" value="{{ $discapacidad->dt_discapacidad_id ?? '' }}" />
 
-            <div id="panel-discapacidad-familiar" class="{{ $tieneDiscapacidad ? '' : 'hidden' }} rounded-2xl border border-slate-200 bg-slate-50/70 p-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div id="panel-discapacidad-familiar" class="{{ $tieneDiscapacidad ? '' : 'hidden' }} rounded-2xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 @component('components.select', [
                     'label' => 'Tipo de discapacidad',
                     'id' => 'tipo_discapacidad',
@@ -315,13 +314,13 @@
         <footer class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
             <a
                 href="/empleado/registros/familiar"
-                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
             >
                 Cancelar
             </a>
             <button
                 type="submit"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Actualizar Familiar</span>

@@ -56,20 +56,20 @@ export const parsearFechaIsoUtc = (fechaIso) => {
 export const esFechaIsoValida = (fechaIso) => parsearFechaIsoUtc(fechaIso) !== null;
 
 const calcularDomingoPascuaUtc = (anio) => {
-  const a = anio % 19;
-  const b = Math.floor(anio / 100);
-  const c = anio % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const mes = Math.floor((h + l - 7 * m + 114) / 31);
-  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  const cicloMeton = anio % 19;
+  const siglo = Math.floor(anio / 100);
+  const anioSiglo = anio % 100;
+  const bisiestosSiglo = Math.floor(siglo / 4);
+  const restoSiglo = siglo % 4;
+  const correccionLunar = Math.floor((siglo + 8) / 25);
+  const ajusteEpacta = Math.floor((siglo - correccionLunar + 1) / 3);
+  const epacta = (19 * cicloMeton + siglo - bisiestosSiglo - ajusteEpacta + 15) % 30;
+  const bisiestosAnio = Math.floor(anioSiglo / 4);
+  const restoAnio = anioSiglo % 4;
+  const correccionDominical = (32 + 2 * restoSiglo + 2 * bisiestosAnio - epacta - restoAnio) % 7;
+  const ajusteMes = Math.floor((cicloMeton + 11 * epacta + 22 * correccionDominical) / 451);
+  const mes = Math.floor((epacta + correccionDominical - 7 * ajusteMes + 114) / 31);
+  const dia = ((epacta + correccionDominical - 7 * ajusteMes + 114) % 31) + 1;
 
   return new Date(Date.UTC(anio, mes - 1, dia));
 };
@@ -138,8 +138,8 @@ export const obtenerFeriadosIncesAnio = (anio) => {
  */
 export const obtenerListaFeriadosInces = (anioBase = new Date().getFullYear()) => {
   const acumulados = new Set();
-  for (let a = anioBase - 1; a <= anioBase + 3; a += 1) {
-    obtenerFeriadosIncesAnio(a).forEach((f) => acumulados.add(f));
+  for (let anioActual = anioBase - 1; anioActual <= anioBase + 3; anioActual += 1) {
+    obtenerFeriadosIncesAnio(anioActual).forEach((fechaFeriado) => acumulados.add(fechaFeriado));
   }
   return Array.from(acumulados).sort();
 };

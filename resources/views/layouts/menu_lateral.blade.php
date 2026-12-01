@@ -184,6 +184,9 @@
                         <a href="/vacaciones"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Gestionar
                             vacaciones</a>
+                        <a href="/vacaciones/detalles"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Detalles
+                            generales</a>
                     </div>
                 </div>
             </div>

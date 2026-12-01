@@ -22,18 +22,17 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de carga familiar --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-5">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="heart-handshake" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Filiación y Carga Familiar</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Filiación y Carga Familiar <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registros de Familiares</h1>
-            <p class="text-sm text-zinc-400">Control centralizado de carga familiar, parentescos y datos de actas civiles asociados al personal del instituto.</p>
+            <p class="text-sm text-zinc-400">Control centralizado de carga familiar, parentescos y datos de actas civiles asociados al personal del instituto</p>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
             <a
                 href="/empleado/registros"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
             >
                 <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Directorio de Empleados</span>
@@ -41,7 +40,7 @@
 
             <a
                 href="/empleado/registrar/familiar"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950 active:scale-[0.98]"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
             >
                 <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Registrar Familiar</span>
@@ -53,7 +52,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Tipos de parentesco</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="network" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -67,7 +66,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Registro Civil</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 border border-sky-200 text-sky-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                 <i data-lucide="book-open-check" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -81,11 +80,24 @@
     @component('components.contenedor_tabla', [
         'idTitulo' => 'titulo-carga-familiar',
         'icono' => 'users',
-        'titulo' => 'Carga Familiar Registrada',
+        'titulo' => 'Carga Familiar de los trabajadores <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Incluye vínculo con el titular, parentesco, cálculo automático de edad y datos de acta civil.',
     ])
-        @slot('filtros')
-            <div class="w-full sm:w-56">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4">
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-empleado-familiar',
+                    'name' => 'filtro_empleado_familiar',
+                    'placeholder' => 'Todos los titulares',
+                    'selected' => '',
+                    'search' => true,
+                    'remoteUrl' => '/api/select/empleados?incluir_pendientes=1',
+                    'options' => ['' => 'Todos los titulares'],
+                ])
+                @endcomponent
+            </div>
+
+            <div>
                 @component('components.select', [
                     'id' => 'filtro-parentesco',
                     'name' => 'filtro_parentesco',
@@ -96,10 +108,56 @@
                 ])
                 @endcomponent
             </div>
-        @endslot
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-genero-familiar',
+                    'name' => 'filtro_genero_familiar',
+                    'placeholder' => 'Todos los géneros',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todos los géneros',
+                        'F' => 'Femenino',
+                        'M' => 'Masculino',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-edad-familiar',
+                    'name' => 'filtro_edad_familiar',
+                    'placeholder' => 'Todas las edades',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todas las edades',
+                        'menores_12' => 'Menores de 12 años',
+                        '12_18' => 'Entre 12 y 18 años',
+                        'mayores_18' => 'Mayores de 18 años',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-discapacidad-familiar',
+                    'name' => 'filtro_discapacidad_familiar',
+                    'placeholder' => 'Con y sin discapacidad',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Con y sin discapacidad',
+                        '1' => 'Con discapacidad',
+                        '0' => 'Sin discapacidad',
+                    ],
+                ])
+                @endcomponent
+            </div>
+        </div>
 
         <table id="tabla-familiares" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Cédula Titular</th>
                     <th>Empleado Titular</th>

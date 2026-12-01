@@ -31,17 +31,16 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera de Roles y Permisos --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="shield-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Matriz RBAC del Sistema</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Matriz RBAC <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Roles y Permisos</h1>
-            <p class="text-sm text-zinc-400">Administra los roles institucionales y define qué permisos puede ejecutar cada perfil.</p>
+            <p class="text-sm text-zinc-400">Administra los roles institucionales y define qué permisos puede ejecutar cada perfil</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-zinc-800 pt-4">
             <a href="/usuarios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950">
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
                 <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Ir a Usuarios</span>
             </a>
@@ -49,7 +48,7 @@
             <button
                 type="button"
                 id="btn-nuevo-rol"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
             >
                 <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Nuevo Rol</span>
@@ -61,7 +60,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Roles Configurados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -71,11 +70,11 @@
         </div>
     </article>
 
-    {{-- Card 3 (Bento Blanca): Catálogo total de permisos --}}
+    {{-- Card 3 (Bento Blanca): Total de permisos --}}
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Catálogo de Permisos</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-green-50 border border-green-200 text-green-800">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Permisos del Sistema</span>
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
                 <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -90,11 +89,11 @@
         'colSpan' => 'col-span-full lg:col-span-5',
         'idTitulo' => 'titulo-tabla-roles',
         'icono' => 'shield',
-        'titulo' => 'Roles del Sistema',
+        'titulo' => 'Roles del Sistema <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Selecciona un rol para configurar sus permisos.',
     ])
         <table id="tabla-roles" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Rol</th>
                     <th class="text-center">Usuarios</th>
@@ -119,10 +118,10 @@
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" id="btn-rol-marcar-todos" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">
+                    <button type="button" id="btn-rol-marcar-todos" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Todos
                     </button>
-                    <button type="button" id="btn-rol-desmarcar-todos" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">
+                    <button type="button" id="btn-rol-desmarcar-todos" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Ninguno
                     </button>
                 </div>
@@ -133,7 +132,7 @@
 
             <div id="contenedor-modulos-permisos" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[56vh] overflow-y-auto pr-1">
                 @foreach ($catalogo_permisos ?? [] as $grupo)
-                    <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600">{{ $grupo['modulo'] }}</h3>
                         <div class="space-y-2">
                             @foreach ($grupo['permisos'] as $perm)
@@ -164,7 +163,7 @@
                 <button
                     type="submit"
                     id="btn-guardar-permisos-rol"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Guardar Permisos del Rol</span>

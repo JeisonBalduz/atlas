@@ -3,11 +3,12 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
+import { clonarEstadoCargando, clonarEstadoError, clonarEstadoVacio } from '/js/components/modal/estadosModal.js';
+import { pintarPerfilTrabajador } from '/js/components/perfil/pintarPerfilTrabajador.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import {
   escaparHtml,
-  obtenerIniciales,
   renderAvatarCircular,
 } from '/js/utils/html.js';
 
@@ -30,48 +31,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const selectEmpleado = document.getElementById('explorador_empleado_id');
   const btnTodos = document.getElementById('btn-explorador-todos');
-  const tarjetaPerfil = document.getElementById('tarjeta-perfil-trabajador');
-  const perfilFoto = document.getElementById('perfil-foto');
-  const perfilIniciales = document.getElementById('perfil-iniciales');
+  const tarjetaPerfil = document.getElementById('perfil-tarjeta-trabajador');
   const tituloCarpetas = document.getElementById('titulo-carpetas');
   const contArbol = document.getElementById('arbol-carpetas');
 
   const confirmarDescarga = crearConfirmadorDialogo('#modal-confirmar-descarga');
 
+  const cachePerfiles = new Map();
   const cacheArboles = new Map();
   const nombresArchivos = new Map();
 
-  const mostrarFallbackIniciales = (nombres, apellidos) => {
-    if (perfilFoto) {
-      perfilFoto.classList.add('hidden');
-      perfilFoto.removeAttribute('src');
-    }
-    if (perfilIniciales) {
-      perfilIniciales.textContent = obtenerIniciales(nombres, apellidos);
-      perfilIniciales.classList.remove('hidden');
-    }
-  };
-
   const pintarPerfil = (perfil) => {
-    if (!tarjetaPerfil || !perfil) return;
-
-    document.getElementById('perfil-nombre').textContent = `${perfil.nombres || ''} ${perfil.apellidos || ''}`.trim();
-    document.getElementById('perfil-cedula').textContent = perfil.cedula || '—';
-    document.getElementById('perfil-cargo').textContent = perfil.cargo || 'Sin asignar';
-    document.getElementById('perfil-estatus').textContent = perfil.estatus || 'Sin definir';
-    document.getElementById('perfil-departamento').textContent = perfil.departamento || 'Sin asignar';
-    document.getElementById('perfil-dependencia').textContent = perfil.dependencia || 'Sin asignar';
-
-    if (perfil.foto_url && perfilFoto) {
-      perfilFoto.onerror = () => mostrarFallbackIniciales(perfil.nombres, perfil.apellidos);
-      perfilFoto.src = perfil.foto_url;
-      perfilFoto.classList.remove('hidden');
-      perfilIniciales?.classList.add('hidden');
-    } else {
-      mostrarFallbackIniciales(perfil.nombres, perfil.apellidos);
-    }
-
-    tarjetaPerfil.classList.remove('hidden');
+    pintarPerfilTrabajador(perfil, { prefijo: 'perfil', tarjeta: tarjetaPerfil });
   };
 
   const construirHtmlNodos = (nodos) =>
@@ -80,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nodo.tipo === 'carpeta') {
           const hijosHtml = construirHtmlNodos(nodo.hijos || []);
           return `
-            <details class="rounded-xl border border-slate-200 bg-slate-50/70">
+            <details class="rounded-xl border border-slate-200 bg-slate-50">
               <summary class="flex items-center gap-2 px-4 py-2.5 cursor-pointer text-sm font-semibold text-zinc-900 select-none">
                 <i data-lucide="folder" class="h-4 w-4 text-marca-600 shrink-0" aria-hidden="true"></i>
                 <span>${escaparHtml(nodo.etiqueta || nodo.nombre)}</span>
@@ -151,13 +122,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderArbol = (nodos, contenedor) => {
     if (!contenedor) return;
     if (!Array.isArray(nodos) || nodos.length === 0) {
-      contenedor.innerHTML =
-        '<p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">Este trabajador aún no tiene documentos cargados.</p>';
+      contenedor.replaceChildren(
+        clonarEstadoVacio({
+          icono: 'folder-open',
+          titulo: 'Este trabajador aún no tiene documentos cargados.',
+        })
+      );
+      window.lucide?.createIcons({ root: contenedor });
       return;
     }
 
     contenedor.innerHTML = construirHtmlNodos(nodos);
-    window.lucide?.createIcons();
+    window.lucide?.createIcons({ root: contenedor });
   };
 
   const cargarEmpleado = async (empleadoId) => {
@@ -165,28 +141,55 @@ document.addEventListener('DOMContentLoaded', () => {
       tarjetaPerfil?.classList.add('hidden');
       if (tituloCarpetas) tituloCarpetas.textContent = 'Carpetas';
       if (contArbol) {
-        contArbol.innerHTML =
-          '<p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-zinc-500">Selecciona un trabajador o pulsa <strong>Todos</strong> para explorar las carpetas.</p>';
+        contArbol.replaceChildren(
+          clonarEstadoVacio({
+            icono: 'folder-search',
+            titulo: 'Selecciona un trabajador o pulsa Todos para explorar las carpetas.',
+          })
+        );
+        window.lucide?.createIcons({ root: contArbol });
       }
       return;
     }
 
+    const empIdNum = Number(empleadoId);
+    if (cachePerfiles.has(empIdNum) && cacheArboles.has(empIdNum)) {
+      const perfilCacheado = cachePerfiles.get(empIdNum);
+      pintarPerfil(perfilCacheado);
+      if (tituloCarpetas) {
+        tituloCarpetas.textContent = `Carpetas de ${perfilCacheado?.nombre_completo || 'trabajador'}`;
+      }
+      renderArbol(cacheArboles.get(empIdNum) || [], contArbol);
+      return;
+    }
+
     if (contArbol) {
-      contArbol.innerHTML = '<p class="py-6 text-center text-sm text-zinc-500">Cargando expediente documental...</p>';
+      contArbol.replaceChildren(clonarEstadoCargando('Cargando expediente documental...'));
+      window.lucide?.createIcons({ root: contArbol });
     }
 
     const res = await Solicitud.get(`/api/archivos/empleado/${empleadoId}`, {
       claveCancelacion: 'explorador-emp',
+      cacheTtlMs: 30000,
     });
     if (res.aborted) return;
 
     if (!res.ok || !res.data?.ok || !res.data?.data) {
+      if (contArbol) {
+        contArbol.replaceChildren(
+          clonarEstadoError({
+            mensaje: res.message || 'No se pudo consultar el expediente del trabajador.',
+          })
+        );
+        window.lucide?.createIcons({ root: contArbol });
+      }
       mostrarToast('error', res.message || 'No se pudo consultar el expediente del trabajador.');
       return;
     }
 
     const { perfil, arbol } = res.data.data;
-    cacheArboles.set(Number(empleadoId), arbol || []);
+    cachePerfiles.set(empIdNum, perfil);
+    cacheArboles.set(empIdNum, arbol || []);
     pintarPerfil(perfil);
     if (tituloCarpetas) {
       tituloCarpetas.textContent = `Carpetas de ${perfil?.nombre_completo || 'trabajador'}`;
@@ -194,19 +197,32 @@ document.addEventListener('DOMContentLoaded', () => {
     renderArbol(arbol || [], contArbol);
   };
 
-  const cargarModoTodos = async () => {
+  const cargarModoTodos = async (forzarRecarga = false) => {
     tarjetaPerfil?.classList.add('hidden');
     if (tituloCarpetas) tituloCarpetas.textContent = 'Todos los trabajadores';
+    if (forzarRecarga) {
+      Solicitud.invalidarCache('/api/archivos/raices');
+    }
     if (contArbol) {
-      contArbol.innerHTML = '<p class="py-6 text-center text-sm text-zinc-500">Cargando carpetas del personal...</p>';
+      contArbol.replaceChildren(clonarEstadoCargando('Cargando carpetas del personal...'));
+      window.lucide?.createIcons({ root: contArbol });
     }
 
     const res = await Solicitud.get('/api/archivos/raices', {
       claveCancelacion: 'explorador-todos',
+      cacheTtlMs: forzarRecarga ? 0 : 30000,
     });
     if (res.aborted) return;
 
     if (!res.ok || !res.data?.ok) {
+      if (contArbol) {
+        contArbol.replaceChildren(
+          clonarEstadoError({
+            mensaje: res.message || 'No se pudieron consultar las carpetas.',
+          })
+        );
+        window.lucide?.createIcons({ root: contArbol });
+      }
       mostrarToast('error', res.message || 'No se pudieron consultar las carpetas.');
       return;
     }
@@ -214,29 +230,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const carpetas = Array.isArray(res.data.data?.carpetas) ? res.data.data.carpetas : [];
     if (carpetas.length === 0) {
       if (contArbol) {
-        contArbol.innerHTML =
-          '<p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">No hay trabajadores registrados.</p>';
+        contArbol.replaceChildren(
+          clonarEstadoVacio({
+            icono: 'users',
+            titulo: 'No hay trabajadores registrados.',
+          })
+        );
+        window.lucide?.createIcons({ root: contArbol });
       }
       return;
     }
 
     if (contArbol) {
       contArbol.innerHTML = carpetas
-        .map((r) => {
-          const badgeDocs = crearBadge(`${r.total_documentos ?? 0} archivos`, Number(r.total_documentos) > 0 ? 'marca' : 'neutro');
+        .map((raizEmpleado) => {
+          const badgeDocs = crearBadge(`${raizEmpleado.total_documentos ?? 0} archivos`, Number(raizEmpleado.total_documentos) > 0 ? 'marca' : 'neutro');
           const avatarHtml = renderAvatarCircular({
-            src: r.foto_url,
-            nombre: r.nombre_completo,
+            src: raizEmpleado.foto_url,
+            nombre: raizEmpleado.nombre_completo,
           });
           return `
-            <details data-empleado-id="${Number(r.empleado_id)}" class="rounded-2xl border border-slate-200 bg-white">
+            <details data-empleado-id="${Number(raizEmpleado.empleado_id)}" class="rounded-2xl border border-slate-200 bg-white">
               <summary class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 select-none">
                 <div class="flex items-center gap-3 min-w-0">
                   ${avatarHtml}
                   <i data-lucide="folder" class="h-5 w-5 text-marca-600 shrink-0" aria-hidden="true"></i>
                   <div class="min-w-0">
-                    <span class="block text-sm font-semibold text-zinc-900 truncate">${escaparHtml(r.nombre_completo)}</span>
-                    <span class="block text-xs text-zinc-500">${escaparHtml(r.cedula)}</span>
+                    <span class="block text-sm font-semibold text-zinc-900 truncate">${escaparHtml(raizEmpleado.nombre_completo)}</span>
+                    <span class="block text-xs text-zinc-500">${escaparHtml(raizEmpleado.cedula)}</span>
                   </div>
                 </div>
                 <div class="shrink-0">${badgeDocs}</div>
@@ -253,8 +274,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  selectEmpleado?.addEventListener('change', (e) => {
-    cargarEmpleado(e.target.value);
+  selectEmpleado?.addEventListener('change', (evento) => {
+    cargarEmpleado(evento.target.value);
   });
 
   btnTodos?.addEventListener('click', () => {

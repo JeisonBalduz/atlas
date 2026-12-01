@@ -1,21 +1,10 @@
-import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { crearBadgeEstatus, resolverVarianteEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { renderAvatarCircular } from '/js/utils/html.js';
 
-export const varianteEstatusVacaciones = (estatus) => {
-  const mapa = {
-    Pendiente: 'yellow',
-    'Aprobada por Talento Humano': 'green',
-    'Aprobada por Gerencia': 'green',
-    'Negada por Talento Humano': 'red',
-    'Negada por Gerencia': 'red',
-    Reposo: 'sky',
-    Suspendida: 'sky',
-    Terminada: 'marca',
-  };
-  return mapa[estatus] || 'neutro';
-};
+export const varianteEstatusVacaciones = (estatus) => resolverVarianteEstatus(estatus);
 
 const renderAccionesVacaciones = (fila, esAdmin = false) => {
   const id = fila.solicitud_vacaciones_id;
@@ -77,35 +66,51 @@ const renderAccionesVacaciones = (fila, esAdmin = false) => {
 export const columnasTablaVacaciones = (esAdmin = false) => [
   {
     data: 'nombre_completo',
-    render: (v) => `<span class="font-medium text-zinc-900">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => `
+      <div class="flex items-center gap-3 min-w-44">
+        ${renderAvatarCircular({
+          src: filaRegistro.foto_url || null,
+          cedula: 'foto_url' in filaRegistro ? null : filaRegistro.cedula,
+          nombre: valorCelda || 'Trabajador',
+          claseTamano: 'h-9 w-9',
+        })}
+        <span class="font-medium text-zinc-900">${valorCelda || '—'}</span>
+      </div>
+    `,
   },
   {
     data: 'cedula',
-    render: (v) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'dias_solicitado',
     className: 'text-center',
-    render: (v) => `<span class="font-semibold text-zinc-900">${v ?? 0}</span>`,
+    defaultContent: '0',
+    render: (valorCelda) => `<span class="font-semibold text-zinc-900">${valorCelda ?? 0}</span>`,
   },
   {
     data: 'fecha_inicio',
-    render: (v) => `<span class="whitespace-nowrap">${formatearFecha(v)}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`,
   },
   {
     data: 'fecha_final',
-    render: (v) => `<span class="whitespace-nowrap">${formatearFecha(v)}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`,
   },
   {
     data: 'estatus_descripcion',
     className: 'text-center',
-    render: (v) => crearBadge(v || 'Pendiente', varianteEstatusVacaciones(v)),
+    defaultContent: 'Pendiente',
+    render: (valorCelda) => crearBadgeEstatus(valorCelda || 'Pendiente'),
   },
   {
     data: null,
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_d, _t, fila) => renderAccionesVacaciones(fila, esAdmin),
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderAccionesVacaciones(filaRegistro, esAdmin),
   },
 ];

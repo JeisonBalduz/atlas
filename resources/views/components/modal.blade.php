@@ -25,6 +25,7 @@
 
     $variantesConfirmar = [
         'marca' => 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500',
+        'negro' => 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900',
         'red' => 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
         'green' => 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
     ];
@@ -66,11 +67,11 @@
 
     {{-- Pie de acciones del modal --}}
     @if ($mostrarPieModal)
-        <footer data-modal-pie class="flex flex-col-reverse gap-2.5 border-t border-slate-200 bg-slate-50/70 px-6 py-4 sm:flex-row sm:justify-end">
+        <footer data-modal-pie class="flex flex-col-reverse gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:justify-end">
             <button
                 type="button"
                 data-modal-cerrar
-                class="w-full sm:w-auto rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="w-full sm:w-auto rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 {{ $textoCancelar ?? 'Cerrar' }}
             </button>
@@ -79,7 +80,7 @@
                 <button
                     type="button"
                     data-modal-confirmar
-                    class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
+                    class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
                 >
                     {{ $textoConfirmar }}
                 </button>

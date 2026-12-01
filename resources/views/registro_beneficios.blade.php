@@ -22,20 +22,19 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de beneficios --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="gift" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Bienestar Social · Convención Colectiva INCES</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Bienestar Social <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Beneficios</h1>
-            <p class="text-sm text-zinc-400">Asignación con validación de periodicidad contractual (entregas múltiples) y control de recaudos obligatorios.</p>
+            <p class="text-sm text-zinc-400">Asignación con validación de periodicidad contractual para entregas múltiples y control de recaudos obligatorios</p>
         </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Catálogo real de beneficios --}}
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Catálogo de Beneficios</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Beneficios Activos</span>
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -49,7 +48,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Beneficiarios Elegibles</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-green-50 border border-green-200 text-green-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
                 <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -145,7 +144,7 @@
                     <div id="contenedor-select-tipo-doc"></div>
                     <div>
                         <label for="archivo_soporte" class="block text-xs font-semibold text-zinc-900 mb-1">
-                            Soporte documental (PDF/JPG/PNG, máx. 5 MB)
+                            Soporte documental PDF, JPG o PNG máximo 5 MB
                         </label>
                         <input
                             id="archivo_soporte"
@@ -190,7 +189,7 @@
                 <label
                     for="fecha_aprobada"
                     class="block text-sm font-medium text-zinc-900">
-                    Fecha de aprobación (opcional)
+                    Fecha de aprobación opcional
                 </label>
                 <div class="relative">
                     <input
@@ -229,7 +228,7 @@
             <div class="flex flex-col gap-2">
                 <button
                     type="submit"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="gift" class="h-4 w-4" aria-hidden="true"></i>
                     <span id="texto-btn-submit-beneficio">Registrar Beneficio</span>
@@ -238,7 +237,7 @@
                 <button
                     type="button"
                     id="btn-cancelar-edicion-beneficio"
-                    class="hidden w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-zinc-700 transition-all hover:bg-slate-50 cursor-pointer"
+                    class="hidden w-full items-center justify-center gap-2 rounded-xl bg-slate-200 px-5 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Cancelar edición</span>
@@ -252,11 +251,31 @@
         'colSpan' => 'col-span-full lg:col-span-8',
         'idTitulo' => 'titulo-tabla-beneficios',
         'icono' => 'list-checks',
-        'titulo' => 'Beneficios Asignados',
+        'titulo' => 'Beneficios de los trabajadores <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta beneficiarios, fechas de solicitud y aprobación.',
     ])
         @slot('filtros')
-            <div class="w-full sm:w-52">
+            
+            <a
+                href="/beneficios/precarga"
+                id="btn-revisar-pendientes-beneficio"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-yellow-500 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+            >
+                <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Pendientes</span>
+                <span id="badge-pendientes-beneficio" class="inline-flex items-center justify-center rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-bold text-white">{{ $total_pendientes ?? 0 }}</span>
+            </a>
+            <button
+                type="button"
+                id="btn-carga-masiva-beneficio"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Carga masiva</span>
+            </button>
+        @endslot
+
+        <div class="w-full sm:w-52">
                 @component('components.select', [
                     'id' => 'filtro-estatus-beneficio',
                     'name' => 'filtro_estatus_beneficio',
@@ -271,27 +290,9 @@
                 ])
                 @endcomponent
             </div>
-            <a
-                href="/beneficios/precarga"
-                id="btn-revisar-pendientes-beneficio"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm font-medium text-yellow-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
-            >
-                <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Revisar Pendientes</span>
-                <span id="badge-pendientes-beneficio" class="inline-flex items-center justify-center rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-bold text-yellow-900">{{ $total_pendientes ?? 0 }}</span>
-            </a>
-            <button
-                type="button"
-                id="btn-carga-masiva-beneficio"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
-            >
-                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Carga masiva</span>
-            </button>
-        @endslot
 
         <table id="tabla-beneficios" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Cédula</th>
                     <th>Beneficiario</th>
@@ -322,7 +323,7 @@
 
 @component('components.modal', [
     'id' => 'modal-carga-masiva-beneficio',
-    'titulo' => 'Carga masiva de beneficio (Precarga)',
+    'titulo' => 'Carga masiva de beneficio en precarga',
     'subtitulo' => 'Genera una precarga pendiente para todos los empleados activos o sus familiares.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',

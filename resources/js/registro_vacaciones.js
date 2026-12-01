@@ -8,6 +8,7 @@ import {
 } from '/js/components/alerta/alerta.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { refrescarReglasCalendario } from '/js/components/calendario/calendario.js';
+import { clonarEstadoCargando, clonarEstadoError } from '/js/components/modal/estadosModal.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
@@ -64,7 +65,7 @@ const actualizarCalculoVacaciones = ({
   if (inicioTexto !== '' && (!inicio || !esFechaIsoValida(inicio) || !esDiaHabilInces(inicio))) {
     toggleMensajeCampo(
       nodoErrorInicio,
-      'La fecha de inicio debe ser un día hábil laborable (lunes a viernes, no feriado).'
+      'La fecha de inicio debe ser un día hábil laborable de lunes a viernes, no feriado.'
     );
     hayError = true;
   }
@@ -79,7 +80,7 @@ const actualizarCalculoVacaciones = ({
       if (saldoMaximo !== null && dias > saldoMaximo) {
         toggleMensajeCampo(
           nodoErrorDias,
-          `Los días ingresados (${dias}) superan el saldo disponible (${saldoMaximo} días).`
+          `Los días ingresados, ${dias}, superan el saldo disponible de ${saldoMaximo} días.`
         );
         hayError = true;
       }
@@ -110,7 +111,7 @@ const actualizarCalculoVacaciones = ({
   if (inputFin) inputFin.value = fechaIsoAVisual(fechaFinal);
   if (inputFinIso) inputFinIso.value = fechaFinal;
   if (nodoReincorporacion && fechaReincorporacion) {
-    nodoReincorporacion.textContent = `Reincorporación estimada: ${formatearFecha(fechaReincorporacion)} (siguiente día hábil)`;
+    nodoReincorporacion.textContent = `Reincorporación estimada: ${formatearFecha(fechaReincorporacion)}, siguiente día hábil`;
     nodoReincorporacion.classList.remove('hidden');
   }
 
@@ -120,10 +121,10 @@ const actualizarCalculoVacaciones = ({
 const renderDetalleVacaciones = (detalle) => {
   const filasPeriodos = (detalle.periodos_descontados || [])
     .map(
-      (p) => `
+      (periodoItem) => `
         <li class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm">
-          <span class="font-medium text-zinc-900">Período ${p.periodo}</span>
-          <span class="font-semibold text-marca-700">${p.dias_descontados ?? p.dia_descontados ?? 0} días descontados</span>
+          <span class="font-medium text-zinc-900">Período ${periodoItem.periodo}</span>
+          <span class="font-semibold text-marca-700">${periodoItem.dias_descontados ?? periodoItem.dia_descontados ?? 0} días descontados</span>
         </li>
       `
     )
@@ -131,10 +132,10 @@ const renderDetalleVacaciones = (detalle) => {
 
   const filasReposos = (detalle.reposos_afectados || [])
     .map(
-      (r) => `
+      (reposoItem) => `
         <li class="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs text-sky-900">
-          <span>Reposo: ${r.tipo_reposo || 'Médico'} (${formatearFecha(r.fecha_inicio_reposo)} al ${formatearFecha(r.fecha_fin_reposo)})</span>
-          <span class="font-semibold">${r.dias_afectados} días reintegrados</span>
+          <span>Reposo: ${reposoItem.tipo_reposo || 'Médico'} · ${formatearFecha(reposoItem.fecha_inicio_reposo)} al ${formatearFecha(reposoItem.fecha_fin_reposo)}</span>
+          <span class="font-semibold">${reposoItem.dias_afectados} días reintegrados</span>
         </li>
       `
     )
@@ -142,31 +143,41 @@ const renderDetalleVacaciones = (detalle) => {
 
   const filasHistorial = (detalle.historial || [])
     .map(
-      (h) => `
+      (historialItem) => `
         <li class="rounded-lg border border-slate-200 bg-white p-3 text-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            ${crearBadge(h.estatus_descripcion || h.estatus || 'Movimiento', varianteEstatusVacaciones(h.estatus_descripcion || h.estatus))}
-            <span class="text-xs text-zinc-500">${formatearFecha(h.fecha_registro)}</span>
+            ${crearBadge(historialItem.estatus_descripcion || historialItem.estatus || 'Movimiento', varianteEstatusVacaciones(historialItem.estatus_descripcion || historialItem.estatus))}
+            <span class="text-xs text-zinc-500">${formatearFecha(historialItem.fecha_registro)}</span>
           </div>
-          <p class="mt-1.5 text-xs text-zinc-700">${h.observacion || 'Sin observación'}</p>
+          <p class="mt-1.5 text-xs text-zinc-700">${historialItem.observacion || 'Sin observación'}</p>
         </li>
       `
     )
     .join('');
 
-  return `
-    <div class="space-y-5">
-      <section>
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Períodos descontados</h3>
-        <ul class="space-y-2">${filasPeriodos || '<li class="text-xs text-zinc-500">Sin desglose registrado aún (se aplica al aprobar).</li>'}</ul>
-      </section>
-      ${filasReposos ? `<section><h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Reposos que interrumpieron disfrute</h3><ul class="space-y-2">${filasReposos}</ul></section>` : ''}
-      <section>
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Historial de movimientos</h3>
-        <ul class="space-y-2">${filasHistorial || '<li class="text-xs text-zinc-500">Sin movimientos registrados.</li>'}</ul>
-      </section>
-    </div>
-  `;
+  const plantilla = document.getElementById('tpl-detalle-vacaciones');
+  if (plantilla instanceof HTMLTemplateElement) {
+    const fragmento = plantilla.content.cloneNode(true);
+    const listaPeriodos = fragmento.querySelector('[data-lista-periodos]');
+    const seccionReposos = fragmento.querySelector('[data-seccion-reposos]');
+    const listaReposos = fragmento.querySelector('[data-lista-reposos]');
+    const listaHistorial = fragmento.querySelector('[data-lista-historial]');
+
+    if (listaPeriodos) {
+      listaPeriodos.innerHTML =
+        filasPeriodos || '<li class="text-xs text-zinc-500">Sin desglose registrado aún; se aplica al aprobar.</li>';
+    }
+    if (filasReposos && seccionReposos && listaReposos) {
+      seccionReposos.classList.remove('hidden');
+      listaReposos.innerHTML = filasReposos;
+    }
+    if (listaHistorial) {
+      listaHistorial.innerHTML = filasHistorial || '<li class="text-xs text-zinc-500">Sin movimientos registrados.</li>';
+    }
+    return fragmento;
+  }
+
+  return '';
 };
 
 // Clona <template id="tpl-form-editar-vacaciones"> y precarga fechas, días y firma de gerencia.
@@ -206,7 +217,7 @@ const construirNodoSuspenderVacaciones = (registro) => {
     slotAlerta.innerHTML = crearAlertaConfirmacion({
       variante: 'yellow',
       icono: 'pause-circle',
-      mensajeHtml: `Al suspender la solicitud de <strong>${registro.nombre_completo}</strong> (${totalDias} días hábiles del <strong>${formatearFecha(fechaInicio)}</strong> al <strong>${formatearFecha(fechaFinal)}</strong>), los días no disfrutados se reintegrarán automáticamente a sus períodos abiertos.`,
+      mensajeHtml: `Al suspender la solicitud de <strong>${registro.nombre_completo}</strong> por ${totalDias} días hábiles del <strong>${formatearFecha(fechaInicio)}</strong> al <strong>${formatearFecha(fechaFinal)}</strong>, los días no disfrutados se reintegrarán automáticamente a sus períodos abiertos.`,
     });
   }
 
@@ -218,7 +229,7 @@ const construirNodoSuspenderVacaciones = (registro) => {
   if (inpCorte) inpCorte.value = fechaIsoAVisual(fechaInicio);
   if (inpCorteIso) inpCorteIso.value = fechaInicio;
   if (txtAyuda) {
-    txtAyuda.textContent = `Rango válido: ${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFinal)}. Selecciona la fecha de inicio (${formatearFecha(fechaInicio)}) si no llegó a disfrutar días.`;
+    txtAyuda.textContent = `Rango válido: ${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFinal)}. Selecciona la fecha de inicio ${formatearFecha(fechaInicio)} si no llegó a disfrutar días.`;
   }
   if (inpReintegrar) inpReintegrar.value = String(totalDias);
 
@@ -365,8 +376,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     mostrarToast('success', res.data.message || 'Solicitud de vacaciones actualizada.');
-    await cargarSolicitudes();
-    if (selectEmpleado?.value) consultarSaldoEmpleado(selectEmpleado.value);
+    await Promise.all([
+      cargarSolicitudes(),
+      selectEmpleado?.value ? consultarSaldoEmpleado(selectEmpleado.value) : Promise.resolve(),
+    ]);
     return true;
   };
 
@@ -381,10 +394,10 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoHtml: crearAlertaConfirmacion({
         variante: 'green',
         icono: 'check-circle',
-        mensajeHtml: `¿Confirmas aprobar por <strong>${etiquetaNivel}</strong> los <strong>${registro.dias_solicitado} días hábiles</strong> (${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)})? Los días se descontarán desde los períodos abiertos más antiguos.`,
+        mensajeHtml: `¿Confirmas aprobar por <strong>${etiquetaNivel}</strong> los <strong>${registro.dias_solicitado} días hábiles</strong> del ${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)}? Los días se descontarán desde los períodos abiertos más antiguos.`,
       }),
       mostrarConfirmar: true,
-      textoConfirmar: `Aprobar (${etiquetaNivel})`,
+      textoConfirmar: `Aprobar por ${etiquetaNivel}`,
       varianteConfirmar: 'green',
       alConfirmar: () => ejecutarCambioEstatus(id, { estatus: nuevoEstatus }),
     });
@@ -480,8 +493,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         notificarExitoFormulario(form, res.data.message || 'Vacación suspendida y días reintegrados.');
-        await cargarSolicitudes();
-        if (selectEmpleado?.value) consultarSaldoEmpleado(selectEmpleado.value);
+        await Promise.all([
+          cargarSolicitudes(),
+          selectEmpleado?.value ? consultarSaldoEmpleado(selectEmpleado.value) : Promise.resolve(),
+        ]);
         return true;
       },
     });
@@ -601,8 +616,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         notificarExitoFormulario(form, res.data.message || 'Solicitud actualizada correctamente.');
-        await cargarSolicitudes();
-        if (selectEmpleado?.value) consultarSaldoEmpleado(selectEmpleado.value);
+        await Promise.all([
+          cargarSolicitudes(),
+          selectEmpleado?.value ? consultarSaldoEmpleado(selectEmpleado.value) : Promise.resolve(),
+        ]);
         return true;
       },
     });
@@ -612,24 +629,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = registro.solicitud_vacaciones_id;
     modalDetalle.abrir({
       titulo: `Solicitud #${id} · ${registro.nombre_completo || 'Trabajador'}`,
-      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)} (${registro.dias_solicitado} días hábiles)`,
-      contenidoHtml: '<p class="py-8 text-center text-sm text-zinc-500">Consultando períodos e historial...</p>',
+      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)} · ${registro.dias_solicitado} días hábiles`,
+      contenidoNodo: clonarEstadoCargando('Consultando períodos e historial...'),
       mostrarConfirmar: false,
     });
 
     const res = await Solicitud.get(`/api/vacaciones/${id}`);
     if (!res.ok || !res.data?.ok) {
-      modalDetalle.establecerContenido('<p class="py-6 text-center text-sm text-red-600">No se pudo cargar el detalle de la solicitud.</p>');
+      modalDetalle.establecerContenido(
+        clonarEstadoError({ mensaje: 'No se pudo cargar el detalle de la solicitud.' })
+      );
       return;
     }
 
     const detalle = res.data.data || {};
     const esPendiente = Number(registro.estatus) === 1 || registro.estatus_descripcion === 'Pendiente';
+    const contenidoDetalle = renderDetalleVacaciones(detalle);
 
     modalDetalle.abrir({
       titulo: `Solicitud #${id} · ${registro.nombre_completo || 'Trabajador'}`,
-      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)} (${registro.dias_solicitado} días hábiles)`,
-      contenidoHtml: renderDetalleVacaciones(detalle),
+      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)} · ${registro.dias_solicitado} días hábiles`,
+      ...(contenidoDetalle instanceof Node
+        ? { contenidoNodo: contenidoDetalle }
+        : { contenidoHtml: contenidoDetalle }),
       mostrarConfirmar: esPendiente,
       textoConfirmar: registro.requiere_gerencia ? 'Aprobar por Gerencia' : 'Aprobar por RRHH',
       varianteConfirmar: 'green',
@@ -695,7 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!esFechaIsoValida(calculo.inicio) || !esDiaHabilInces(calculo.inicio)) {
       notificarErrorFormulario(
         formulario,
-        'La fecha de inicio debe ser un día hábil laborable (lunes a viernes, no feriado).'
+        'La fecha de inicio debe ser un día hábil laborable de lunes a viernes, no feriado.'
       );
       return;
     }

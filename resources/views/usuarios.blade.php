@@ -31,17 +31,16 @@
     {{-- Card 1 (Hero Oscura): Bienvenida al módulo y acción principal --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="shield-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Seguridad del Sistema</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Seguridad del Sistema <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Gestión de Usuarios</h1>
-            <p class="text-sm text-zinc-400">Administra las cuentas de acceso del personal, asigna roles institucionales y personaliza los permisos por usuario.</p>
+            <p class="text-sm text-zinc-400">Administra las cuentas de acceso del personal, asigna roles institucionales y personaliza los permisos por usuario</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-zinc-800 pt-4">
             <a href="/roles-permisos"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950">
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
                 <i data-lucide="key-round" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Roles y Permisos</span>
             </a>
@@ -49,7 +48,7 @@
             <button
                 type="button"
                 id="btn-crear-usuario"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
             >
                 <i data-lucide="user-plus" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Crear</span>
@@ -61,7 +60,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Usuarios Creados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-marca-50 border border-marca-200 text-marca-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-100 text-marca-800">
                 <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -75,7 +74,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Usuarios Desactivados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-50 border border-red-200 text-red-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-800">
                 <i data-lucide="user-x" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -90,7 +89,7 @@
         'colSpan' => 'col-span-full',
         'idTitulo' => 'titulo-tabla-usuarios',
         'icono' => 'users',
-        'titulo' => 'Usuarios del Sistema',
+        'titulo' => 'Usuarios del Sistema <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Busca por trabajador, cédula o usuario y filtra por estado.',
     ])
         @slot('filtros')
@@ -104,15 +103,15 @@
                 />
 
                 <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Filtrar por estado">
-                    <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all cursor-pointer">Todos</button>
-                    <button type="button" data-filtro-estado="Activo" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all hover:text-zinc-900 cursor-pointer">Activos</button>
-                    <button type="button" data-filtro-estado="Desactivado" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all hover:text-zinc-900 cursor-pointer">Desactivados</button>
+                    <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
+                    <button type="button" data-filtro-estado="Activo" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Activos</button>
+                    <button type="button" data-filtro-estado="Desactivado" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Desactivados</button>
                 </div>
             </div>
         @endslot
 
         <table id="tabla-usuarios" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Cédula</th>
                     <th>Trabajador</th>
@@ -200,10 +199,10 @@
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" data-marcar-permisos="1" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">
+                    <button type="button" data-marcar-permisos="1" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Todos
                     </button>
-                    <button type="button" data-marcar-permisos="0" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">
+                    <button type="button" data-marcar-permisos="0" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Ninguno
                     </button>
                 </div>
@@ -273,7 +272,7 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label for="edit-usr-clave" class="block text-sm font-medium text-zinc-900 mb-1.5">Nueva contraseña (opcional)</label>
+                <label for="edit-usr-clave" class="block text-sm font-medium text-zinc-900 mb-1.5">Nueva contraseña opcional</label>
                 <input
                     id="edit-usr-clave"
                     name="contrasena"
@@ -283,7 +282,7 @@
                 />
             </div>
             <div>
-                <label for="edit-usr-pin" class="block text-sm font-medium text-zinc-900 mb-1.5">PIN (opcional)</label>
+                <label for="edit-usr-pin" class="block text-sm font-medium text-zinc-900 mb-1.5">PIN opcional</label>
                 <input
                     id="edit-usr-pin"
                     name="pin"
@@ -302,6 +301,7 @@
         </label>
     </form>
 </template>
+@include('components.templates.grupos_permisos')
 @endsection
 
 @push('scripts')

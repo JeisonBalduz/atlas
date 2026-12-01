@@ -4,44 +4,137 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+/**
+ * Contenedor e higienizador de entradas HTTP (JSON, POST o arreglos inyectados sin mutar superglobales).
+ */
 final class LimpiarInputs
 {
+    /** @var array<string, mixed> */
     private array $data = [];
 
-    public function __construct()
+    /**
+     * @param array<string, mixed>|null $datosIniciales
+     */
+    public function __construct(?array $datosIniciales = null)
     {
-        // Capturamos tanto JSON (para fetch) como datos POST tradicionales
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-
-        if (\str_contains($contentType, 'application/json')) {
-            $input = \json_decode(\file_get_contents('php://input'), true);
-            $this->data = \is_array($input) ? $input : [];
-        } else {
-            $this->data = $_POST;
+        if ($datosIniciales !== null) {
+            $this->data = $datosIniciales;
+            return;
         }
+
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+        if (str_contains((string) $contentType, 'application/json')) {
+            $rawInput = file_get_contents('php://input');
+            $decoded = is_string($rawInput) ? json_decode($rawInput, true) : null;
+            $this->data = is_array($decoded) ? $decoded : [];
+            return;
+        }
+
+        $this->data = $_POST;
     }
 
     /**
-     * Obtiene un valor específico del request limpiando espacios y barras invertidas básicas
+     * Construye una instancia limpia a partir de cualquier arreglo (ej. query string o payload interno).
+     *
+     * @param array<string, mixed> $datosCrudos
      */
-    public function get(string $key, $default = null)
+    public static function desdeArray(array $datosCrudos): self
     {
-        if (!isset($this->data[$key])) {
+        return new self($datosCrudos);
+    }
+
+    /**
+     * Obtiene un valor del request aplicando trim y stripslashes cuando corresponde.
+     */
+    public function get(string $key, mixed $default = null): mixed
+    {
+        if (!array_key_exists($key, $this->data)) {
             return $default;
         }
 
         $value = $this->data[$key];
-
-        // Si es un string, aplicamos trim() para eliminar espacios a ambos lados y stripslashes por seguridad básica
-        if (\is_string($value)) {
-            return \trim(\stripslashes($value));
+        if (is_string($value)) {
+            return trim(stripslashes($value));
         }
 
         return $value;
     }
 
     /**
-     * Retorna todos los datos limpios
+     * Retorna una cadena limpia (o fallback por defecto).
+     */
+    public function cadena(string $key, string $default = ''): string
+    {
+        $valor = $this->get($key, $default);
+        return is_scalar($valor) ? trim((string) $valor) : $default;
+    }
+
+    /**
+     * Retorna un entero (o default si no es numérico).
+     */
+    public function entero(string $key, int $default = 0): int
+    {
+        $valor = $this->get($key);
+        return is_numeric($valor) ? (int) $valor : $default;
+    }
+
+    /**
+     * Retorna entero positivo mayor a cero o null si viene vacío / inválido.
+     */
+    public function enteroPositivoONulo(string $key): ?int
+    {
+        $valor = $this->entero($key, 0);
+        return $valor > 0 ? $valor : null;
+    }
+
+    /**
+     * Interpreta valores booleanos comunes ('1', 'true', 'on', 'si', true, 1).
+     */
+    public function booleano(string $key, bool $default = false): bool
+    {
+        if (!array_key_exists($key, $this->data)) {
+            return $default;
+        }
+
+        $valor = $this->get($key);
+        if (is_bool($valor)) {
+            return $valor;
+        }
+        if (is_int($valor) || is_float($valor)) {
+            return (int) $valor === 1;
+        }
+
+        return in_array(strtolower(trim((string) $valor)), ['1', 'true', 'on', 'si', 'sí', 'yes'], true);
+    }
+
+    /**
+     * Normaliza fechas recibidas en ISO (YYYY-MM-DD) o visual (DD-MM-YYYY) a YYYY-MM-DD, o null si inválida.
+     */
+    public function fechaIso(string $key): ?string
+    {
+        $texto = $this->cadena($key);
+        if ($texto === '') {
+            return null;
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $texto, $partes) === 1) {
+            return checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]) ? $texto : null;
+        }
+
+        if (preg_match('/^(\d{2})[-\/](\d{2})[-\/](\d{4})$/', $texto, $partes) === 1) {
+            $dia = (int) $partes[1];
+            $mes = (int) $partes[2];
+            $anio = (int) $partes[3];
+            return checkdate($mes, $dia, $anio) ? sprintf('%04d-%02d-%02d', $anio, $mes, $dia) : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Retorna todos los datos capturados.
+     *
+     * @return array<string, mixed>
      */
     public function todo(): array
     {
@@ -49,34 +142,37 @@ final class LimpiarInputs
     }
 
     /**
-     * Valida que los campos requeridos tengan contenido
+     * Valida que los campos requeridos tengan contenido no vacío.
+     *
+     * @param list<string> $fields
      */
     public function validar(array $fields): ?string
     {
         foreach ($fields as $field) {
             $value = $this->get($field);
-            if (empty($value)) {
+            if ($value === null || $value === '' || $value === []) {
                 return "El campo '{$field}' es obligatorio.";
             }
         }
+
         return null;
     }
 
     /**
-     * Valida que un campo contenga estrictamente solo números (ej. Cédula, Teléfono)
+     * Valida que un campo contenga estrictamente dígitos numéricos.
      */
     public function validarNumericos(string $field): bool
     {
         $value = $this->get($field);
-        return ctype_digit((string) $value);
+        return is_scalar($value) && ctype_digit((string) $value);
     }
 
     /**
-     * Valida que un campo contenga estrictamente solo letras
+     * Valida que un campo contenga estrictamente caracteres alfabéticos ASCII.
      */
     public function validarTexto(string $field): bool
     {
         $value = $this->get($field);
-        return ctype_alpha((string) $value);
+        return is_scalar($value) && ctype_alpha((string) $value);
     }
 }

@@ -3,12 +3,21 @@ import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { renderAvatarInicialesFamiliar } from '/js/utils/html.js';
 
 const renderNombreFamiliar = (valor, fila) => {
   const fechaHtml = fila.fecha_nacimiento
     ? `<span class="block text-xs text-zinc-500">Nac: ${formatearFecha(fila.fecha_nacimiento)}</span>`
     : '';
-  return `<div class="min-w-44"><span class="font-semibold text-zinc-900">${valor || '—'}</span>${fechaHtml}</div>`;
+  return `
+    <div class="flex items-center gap-3 min-w-48">
+      ${renderAvatarInicialesFamiliar({ nombre: valor, claseTamano: 'h-9 w-9' })}
+      <div class="min-w-0">
+        <span class="block font-semibold text-zinc-900">${valor || '—'}</span>
+        ${fechaHtml}
+      </div>
+    </div>
+  `;
 };
 
 // Recibe los datos de discapacidad y la fila del familiar; renderiza botón "Ver" o "Asignar".
@@ -99,31 +108,46 @@ export const columnasTablaFamiliares = () => [
   {
     data: 'cedula_titular',
     name: 'cedula_titular',
-    render: (v) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'empleado_titular',
     name: 'empleado_titular',
-    render: (v) => `<span class="font-medium text-zinc-900">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900">${valorCelda || '—'}</span>`,
   },
   {
     data: 'cedula_familiar',
     name: 'cedula_familiar',
-    render: (v) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
-  { data: 'nombre_familiar', name: 'nombre_familiar', render: (v, _t, fila) => renderNombreFamiliar(v, fila) },
-  { data: 'parentesco', name: 'parentesco', render: (v) => crearBadge(v || 'Sin definir', 'marca') },
+  {
+    data: 'nombre_familiar',
+    name: 'nombre_familiar',
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => renderNombreFamiliar(valorCelda, filaRegistro),
+  },
+  {
+    data: 'parentesco',
+    name: 'parentesco',
+    defaultContent: 'Sin definir',
+    render: (valorCelda) => crearBadge(valorCelda || 'Sin definir', 'marca'),
+  },
   {
     data: 'edad_texto',
     name: 'edad_texto',
     className: 'text-center',
-    render: (v) => `<span class="text-zinc-900 whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'genero',
     name: 'genero',
     className: 'text-center',
-    render: (v) => `<span class="whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'tomo_folio',
@@ -131,7 +155,8 @@ export const columnasTablaFamiliares = () => [
     orderable: false,
     searchable: false,
     className: 'text-center',
-    render: (v) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'discapacidad',
@@ -139,13 +164,14 @@ export const columnasTablaFamiliares = () => [
     orderable: false,
     searchable: false,
     className: 'text-center',
-    render: (v, _t, fila) => renderDiscapacidad(v, fila),
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => renderDiscapacidad(valorCelda, filaRegistro),
   },
   {
     data: null,
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_d, _t, fila) => renderAccionesDropdown(fila),
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderAccionesDropdown(filaRegistro),
   },
 ];

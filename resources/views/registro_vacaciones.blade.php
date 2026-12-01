@@ -36,12 +36,11 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de vacaciones --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="palmtree" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Períodos y Disfrute Vacacional · Cláusula 29</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Períodos y Disfrute Vacacional <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Vacaciones</h1>
-            <p class="text-sm text-zinc-400">Solicitud en días hábiles INCES, control de saldo acumulado desde los períodos más antiguos e historial de aprobaciones.</p>
+            <p class="text-sm text-zinc-400">Solicitud en días hábiles, control de saldo acumulado desde los períodos más antiguos e historial de aprobaciones</p>
         </div>
     </header>
 
@@ -49,13 +48,13 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Personal Elegible</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
         <div class="mt-4">
             <p id="resumen-vacaciones-elegibles" class="text-4xl font-bold tracking-tight text-white">{{ $total_empleados_activos ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Nómina activa (excluye jubilados)</p>
+            <p class="mt-2 text-xs font-medium text-marca-100">Nómina activa excluyendo jubilados</p>
         </div>
     </article>
 
@@ -63,7 +62,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Solicitudes en Sistema</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 border border-sky-200 text-sky-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                 <i data-lucide="calendar-check-2" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -76,7 +75,7 @@
     </article>
 
     {{-- Bloque 1: Formulario de nueva solicitud de vacaciones --}}
-    <section class="col-span-full lg:col-span-5 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-4 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2>
             <p class="text-sm text-zinc-500">Excluye automáticamente sábados, domingos y feriados INCES.</p>
@@ -156,7 +155,7 @@
                     <label
                         for="fecha_final"
                         class="block text-sm font-medium text-zinc-900">
-                        Fecha final (último día hábil)
+                        Fecha final último día hábil
                     </label>
                     <div class="relative">
                         <input
@@ -199,7 +198,7 @@
 
             <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="calendar-check" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Registrar Solicitud</span>
@@ -209,10 +208,10 @@
 
     {{-- Bloque 2: Tabla de solicitudes de vacaciones (DataTables 3.1.5) --}}
     @component('components.contenedor_tabla', [
-        'colSpan' => 'col-span-full lg:col-span-7 xl:col-span-8',
+        'colSpan' => 'col-span-full lg:col-span-8 xl:col-span-8',
         'idTitulo' => 'titulo-tabla-vacaciones',
         'icono' => 'calendar-days',
-        'titulo' => 'Solicitudes de Vacaciones',
+        'titulo' => 'Solicitudes de Vacaciones <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta el estatus de aprobación y el desglose de períodos descontados.',
     ])
         @slot('filtros')
@@ -240,26 +239,35 @@
                 <a
                     href="/vacaciones/colectivas/precarga"
                     id="btn-revisar-precarga-colectivas"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm font-medium text-yellow-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-yellow-500 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
                 >
                     <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Revisar Precarga Colectiva</span>
-                    <span class="inline-flex items-center justify-center rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-bold text-yellow-900">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
+                    <span class="inline-flex items-center justify-center rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-bold text-white">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
                 </a>
             @endif
 
             <button
                 type="button"
                 id="btn-vacaciones-colectivas"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Colectivas</span>
             </button>
+
+            <a
+                href="/vacaciones/detalles"
+                id="btn-detalles-vacaciones"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+            >
+                <i data-lucide="calendar-search" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Detalles</span>
+            </a>
         @endslot
 
         <table id="tabla-vacaciones" data-es-admin="{{ !empty($es_administrador) ? '1' : '0' }}" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Empleado</th>
                     <th>Cédula</th>
@@ -322,7 +330,7 @@
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p class="text-xs font-medium text-zinc-500">Trabajadores elegibles</p>
                 <p id="colectivas-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $infoCol['total_elegibles'] }}</p>
-                <p class="text-[11px] text-zinc-500">Solo nómina activa (sin jubilados ni inactivos)</p>
+                <p class="text-[11px] text-zinc-500">Solo nómina activa sin jubilados ni inactivos</p>
             </article>
 
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -397,7 +405,7 @@
             </div>
         </div>
         <div>
-            <label for="edit-vac-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha final (último día hábil) *</label>
+            <label for="edit-vac-fin" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha final último día hábil *</label>
             <input
                 id="edit-vac-fin"
                 type="text"
@@ -454,7 +462,7 @@
                     name="dias_reintegrar"
                     type="text"
                     readonly
-                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-emerald-700 cursor-not-allowed outline-none"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-green-800 cursor-not-allowed outline-none"
                 />
             </div>
         </div>
@@ -471,6 +479,7 @@
         </div>
     </form>
 </template>
+@include('components.templates.detalle_vacaciones')
 @endsection
 
 @push('scripts')

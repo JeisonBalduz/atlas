@@ -16,6 +16,12 @@ use Throwable;
  */
 final class AsistenciaService extends BaseVistaService
 {
+    private AusenciasRepososService $ausenciasService;
+
+    public function __construct(?AusenciasRepososService $ausenciasService = null)
+    {
+        $this->ausenciasService = $ausenciasService ?? new AusenciasRepososService();
+    }
     /**
      * Consulta la vista de solo lectura `public.vw_asistencia_empleados`.
      *
@@ -48,29 +54,26 @@ final class AsistenciaService extends BaseVistaService
 
         try {
             $nominaActiva = (int) DB::table('empleados')->where('estatus_actual', 1)->count();
-            $presentes = (int) DB::table('detalle_asistencia')
-                ->whereDate('fecha', $dia)
-                ->distinct()
-                ->count('empleado_id');
-            $enJornada = (int) DB::table('detalle_asistencia')
-                ->whereDate('fecha', $dia)
-                ->whereNull('hora_salida')
-                ->count();
-            $cerradas = (int) DB::table('detalle_asistencia')
-                ->whereDate('fecha', $dia)
-                ->whereNotNull('hora_salida')
-                ->count();
+            $conteosAsistencia = DB::table('detalle_asistencia')
+                ->where('fecha', $dia)
+                ->selectRaw(
+                    'COUNT(DISTINCT empleado_id) AS presentes_hoy, '
+                    . 'COUNT(*) FILTER (WHERE hora_salida IS NULL) AS en_jornada_hoy, '
+                    . 'COUNT(*) FILTER (WHERE hora_salida IS NOT NULL) AS cerradas_hoy'
+                )
+                ->first();
+
             $enReposo = (int) DB::table('ausencia_justificada')
                 ->where('tipo_ausencia', 2)
-                ->whereDate('fecha_inicio', '<=', $dia)
-                ->whereDate('fecha_fin', '>=', $dia)
+                ->where('fecha_inicio', '<=', $dia)
+                ->where('fecha_fin', '>=', $dia)
                 ->distinct()
                 ->count('empleado_id');
 
             return [
-                'presentes_hoy' => $presentes,
-                'en_jornada_hoy' => $enJornada,
-                'cerradas_hoy' => $cerradas,
+                'presentes_hoy' => (int) ($conteosAsistencia->presentes_hoy ?? 0),
+                'en_jornada_hoy' => (int) ($conteosAsistencia->en_jornada_hoy ?? 0),
+                'cerradas_hoy' => (int) ($conteosAsistencia->cerradas_hoy ?? 0),
                 'en_reposo_hoy' => $enReposo,
                 'nomina_activa' => $nominaActiva,
             ];
@@ -119,37 +122,34 @@ final class AsistenciaService extends BaseVistaService
             ->limit(max(1, min($limite, 500)));
 
         if ($fecha !== null && trim($fecha) !== '') {
-            $query->whereDate('detalle_asistencia.fecha', trim($fecha));
+            $query->where('detalle_asistencia.fecha', trim($fecha));
         }
 
         $salida = [];
         foreach ($query->get() as $filaObj) {
-            /** @var array<string, mixed> $f */
-            $f = (array) $filaObj;
-            $partesNombre = array_filter([
-                trim((string) ($f['primer_nombre'] ?? '')),
-                trim((string) ($f['segundo_nombre'] ?? '')),
-                trim((string) ($f['primer_apellido'] ?? '')),
-                trim((string) ($f['segundo_apellido'] ?? '')),
-            ]);
-            $nombre = implode(' ', $partesNombre);
-            $nombreMostrar = function_exists('mb_convert_case')
-                ? mb_convert_case($nombre, MB_CASE_TITLE, 'UTF-8')
-                : ucwords(strtolower($nombre));
+            /** @var array<string, mixed> $fila */
+            $fila = (array) $filaObj;
+            $nombreMostrar = CatalogosService::formatearNombre(
+                (string) ($fila['primer_nombre'] ?? ''),
+                (string) ($fila['segundo_nombre'] ?? ''),
+                (string) ($fila['primer_apellido'] ?? ''),
+                (string) ($fila['segundo_apellido'] ?? '')
+            );
 
-            $horaEntrada = substr((string) ($f['hora_entrada'] ?? ''), 0, 5);
-            $horaSalida = !empty($f['hora_salida']) ? substr((string) $f['hora_salida'], 0, 5) : '';
+            $horaEntrada = substr((string) ($fila['hora_entrada'] ?? ''), 0, 5);
+            $horaSalida = !empty($fila['hora_salida']) ? substr((string) $fila['hora_salida'], 0, 5) : '';
 
             $salida[] = [
-                'dtasistencia_id' => (int) ($f['dtasistencia_id'] ?? 0),
-                'empleado_id' => (int) ($f['empleado_id'] ?? 0),
-                'codigo_empleado' => (string) ($f['codigo_empleado'] ?? '—'),
-                'cedula' => strtoupper((string) ($f['nacionalidad'] ?? 'V')) . '-' . (string) ($f['cedula'] ?? ''),
+                'dtasistencia_id' => (int) ($fila['dtasistencia_id'] ?? 0),
+                'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
+                'codigo_empleado' => (string) ($fila['codigo_empleado'] ?? '—'),
+                'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
+                'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                 'nombre_completo' => $nombreMostrar,
-                'departamento' => (string) ($f['departamento'] ?? 'Sin asignar'),
-                'cargo' => (string) ($f['cargo'] ?? 'Sin cargo'),
-                'turno' => (string) ($f['turno'] ?? 'Diurno'),
-                'fecha' => substr((string) ($f['fecha'] ?? ''), 0, 10),
+                'departamento' => (string) ($fila['departamento'] ?? 'Sin asignar'),
+                'cargo' => (string) ($fila['cargo'] ?? 'Sin cargo'),
+                'turno' => (string) ($fila['turno'] ?? 'Diurno'),
+                'fecha' => substr((string) ($fila['fecha'] ?? ''), 0, 10),
                 'hora_entrada' => $horaEntrada,
                 'hora_salida' => $horaSalida,
                 'estado_jornada' => $horaSalida !== '' ? 'Completada' : 'En jornada',
@@ -187,7 +187,7 @@ final class AsistenciaService extends BaseVistaService
         $reposo = $this->buscarReposoActivo($empleadoId, $dia);
         $asistenciaDia = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
+            ->where('fecha', $dia)
             ->orderByDesc('dtasistencia_id')
             ->first();
 
@@ -251,7 +251,7 @@ final class AsistenciaService extends BaseVistaService
 
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
+            ->where('fecha', $dia)
             ->whereNull('hora_salida')
             ->first();
 
@@ -287,7 +287,7 @@ final class AsistenciaService extends BaseVistaService
 
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
+            ->where('fecha', $dia)
             ->whereNull('hora_salida')
             ->orderByDesc('dtasistencia_id')
             ->first();
@@ -315,34 +315,10 @@ final class AsistenciaService extends BaseVistaService
     }
 
     /**
-     * @return array{ausencia_id: int, fecha_inicio: string, fecha_fin: string, tipo_reposo: string}|null
+     * @return array{activo: bool, ausencia_id: int, fecha_inicio: string, fecha_fin: string, tipo_reposo: string}|null
      */
     private function buscarReposoActivo(int $empleadoId, string $fecha): ?array
     {
-        $fila = DB::table('ausencia_justificada')
-            ->leftJoin('detalle_reposo', 'detalle_reposo.ausencia_id', '=', 'ausencia_justificada.ausencia_id')
-            ->leftJoin('tipo_reposos', 'tipo_reposos.tpreposo_id', '=', 'detalle_reposo.tpreposo_id')
-            ->where('ausencia_justificada.empleado_id', $empleadoId)
-            ->where('ausencia_justificada.tipo_ausencia', 2)
-            ->whereDate('ausencia_justificada.fecha_inicio', '<=', $fecha)
-            ->whereDate('ausencia_justificada.fecha_fin', '>=', $fecha)
-            ->orderByDesc('ausencia_justificada.fecha_fin')
-            ->first([
-                'ausencia_justificada.ausencia_id',
-                'ausencia_justificada.fecha_inicio',
-                'ausencia_justificada.fecha_fin',
-                'tipo_reposos.reposo',
-            ]);
-
-        if ($fila === null) {
-            return null;
-        }
-
-        return [
-            'ausencia_id' => (int) $fila->ausencia_id,
-            'fecha_inicio' => substr((string) $fila->fecha_inicio, 0, 10),
-            'fecha_fin' => substr((string) $fila->fecha_fin, 0, 10),
-            'tipo_reposo' => (string) ($fila->reposo ?? 'Reposo médico'),
-        ];
+        return $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $fecha);
     }
 }

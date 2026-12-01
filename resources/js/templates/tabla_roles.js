@@ -5,35 +5,38 @@ import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 export const columnasTablaRoles = () => [
   {
     data: 'rol',
-    render: (v) => `<span class="font-semibold text-zinc-900">${v || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-semibold text-zinc-900">${valorCelda || '—'}</span>`,
   },
   {
     data: 'usuarios_count',
     className: 'text-center',
-    render: (v) => crearBadge(`${v ?? 0}`, 'neutro'),
+    defaultContent: '0',
+    render: (valorCelda) => crearBadge(`${valorCelda ?? 0}`, 'neutro'),
   },
   {
     data: 'permisos_count',
     className: 'text-center',
-    render: (v) => crearBadge(`${v ?? 0}`, 'marca'),
+    defaultContent: '0',
+    render: (valorCelda) => crearBadge(`${valorCelda ?? 0}`, 'marca'),
   },
   {
     data: null,
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_d, _t, fila) =>
+    render: (_valorCelda, _tipoRender, filaRegistro) =>
       crearGrupoBotones([
         crearBotonAccion({
           accion: 'configurar-permisos',
-          id: fila.rol_id,
+          id: filaRegistro.rol_id,
           etiqueta: 'Permisos',
           icono: 'key-round',
           variante: 'marca',
         }),
         crearBotonAccion({
           accion: 'editar',
-          id: fila.rol_id,
+          id: filaRegistro.rol_id,
           etiqueta: 'Editar',
           icono: 'pencil',
           variante: 'zinc',

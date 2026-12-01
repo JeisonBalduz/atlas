@@ -1,14 +1,15 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 
 /**
  * Define la configuración de columnas, filtros y campos del formulario modal
- * para los 25 catálogos de Tabla Maestra.
+ * para las 25 tablas maestras institucionales.
  */
 export const construirConfigCatalogos = (estadosMapa) => ({
   estatus: {
-    titulo: 'Catálogo de Estatus',
+    titulo: 'Tabla Maestra de Estatus',
     claveId: 'estatus_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -18,7 +19,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   dependencias: {
-    titulo: 'Catálogo de Dependencias',
+    titulo: 'Tabla Maestra de Dependencias',
     claveId: 'dependencia_id',
     tieneActivo: true,
     filtros: { estado: true, activo: true },
@@ -30,7 +31,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   departamentos: {
-    titulo: 'Catálogo de Departamentos',
+    titulo: 'Tabla Maestra de Departamentos',
     claveId: 'departamento_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -40,7 +41,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   cargo: {
-    titulo: 'Catálogo de Cargos',
+    titulo: 'Tabla Maestra de Cargos',
     claveId: 'cargo_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -50,7 +51,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   nivel_academicos: {
-    titulo: 'Catálogo de Niveles Académicos',
+    titulo: 'Tabla Maestra de Niveles Académicos',
     claveId: 'nivel_academico_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -61,7 +62,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   carrera: {
-    titulo: 'Catálogo de Carreras',
+    titulo: 'Tabla Maestra de Carreras',
     claveId: 'carrera_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -71,7 +72,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   estados: {
-    titulo: 'Catálogo de Estados',
+    titulo: 'Tabla Maestra de Estados',
     claveId: 'estado_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -81,7 +82,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   municipios: {
-    titulo: 'Catálogo de Municipios',
+    titulo: 'Tabla Maestra de Municipios',
     claveId: 'municipio_id',
     tieneActivo: true,
     filtros: { estado: true, activo: true },
@@ -92,7 +93,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   parroquias: {
-    titulo: 'Catálogo de Parroquias',
+    titulo: 'Tabla Maestra de Parroquias',
     claveId: 'parroquia_id',
     tieneActivo: true,
     filtros: { estado: true, municipio: true, activo: true },
@@ -104,7 +105,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   ciudades: {
-    titulo: 'Catálogo de Ciudades',
+    titulo: 'Tabla Maestra de Ciudades',
     claveId: 'ciudad_id',
     tieneActivo: false,
     filtros: { estado: true },
@@ -115,7 +116,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   estado_civil: {
-    titulo: 'Catálogo de Estado Civil',
+    titulo: 'Tabla Maestra de Estado Civil',
     claveId: 'estado_civil_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -125,7 +126,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_permisos: {
-    titulo: 'Catálogo de Tipos de Permiso',
+    titulo: 'Tabla Maestra de Tipos de Permiso',
     claveId: 'tppermiso_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -135,7 +136,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_reposos: {
-    titulo: 'Catálogo de Tipos de Reposo',
+    titulo: 'Tabla Maestra de Tipos de Reposo',
     claveId: 'tpreposo_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -145,7 +146,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_institucion_emisora: {
-    titulo: 'Catálogo de Instituciones Emisoras',
+    titulo: 'Tabla Maestra de Instituciones Emisoras',
     claveId: 'tpinstitucion_emisora_id',
     tieneActivo: false,
     filtros: {},
@@ -154,7 +155,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_documentos: {
-    titulo: 'Catálogo de Tipos de Documento',
+    titulo: 'Tabla Maestra de Tipos de Documento',
     claveId: 'tpdocumentos_id',
     tieneActivo: false,
     filtros: {},
@@ -163,7 +164,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_parentesco: {
-    titulo: 'Catálogo de Tipos de Parentesco',
+    titulo: 'Tabla Maestra de Tipos de Parentesco',
     claveId: 'parentesco_id',
     tieneActivo: false,
     filtros: {},
@@ -172,7 +173,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_beneficios: {
-    titulo: 'Catálogo de Tipos de Beneficio',
+    titulo: 'Tabla Maestra de Tipos de Beneficio',
     claveId: 'tpbeneficio_id',
     tieneActivo: false,
     filtros: {},
@@ -181,7 +182,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_discapacidad: {
-    titulo: 'Catálogo de Tipos de Discapacidad',
+    titulo: 'Tabla Maestra de Tipos de Discapacidad',
     claveId: 'tpdiscapacidad_id',
     tieneActivo: false,
     filtros: {},
@@ -190,7 +191,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   grado_discapacidad: {
-    titulo: 'Catálogo de Grados de Discapacidad',
+    titulo: 'Tabla Maestra de Grados de Discapacidad',
     claveId: 'gradodisca_id',
     tieneActivo: false,
     filtros: {},
@@ -201,7 +202,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_patologias: {
-    titulo: 'Catálogo de Tipos de Patología',
+    titulo: 'Tabla Maestra de Tipos de Patología',
     claveId: 'tppatologia_id',
     tieneActivo: false,
     filtros: {},
@@ -210,7 +211,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_egresos: {
-    titulo: 'Catálogo de Tipos de Egreso',
+    titulo: 'Tabla Maestra de Tipos de Egreso',
     claveId: 'tpegreso_id',
     tieneActivo: false,
     filtros: {},
@@ -220,7 +221,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_movimientos: {
-    titulo: 'Catálogo de Tipos de Movimiento',
+    titulo: 'Tabla Maestra de Tipos de Movimiento',
     claveId: 'tpmovimiento_id',
     tieneActivo: false,
     filtros: {},
@@ -229,7 +230,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_sanciones: {
-    titulo: 'Catálogo de Tipos de Sanción',
+    titulo: 'Tabla Maestra de Tipos de Sanción',
     claveId: 'tpsanciones_id',
     tieneActivo: false,
     filtros: {},
@@ -238,7 +239,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   tipo_tramite: {
-    titulo: 'Catálogo de Tipos de Trámite',
+    titulo: 'Tabla Maestra de Tipos de Trámite',
     claveId: 'tptramite_id',
     tieneActivo: false,
     filtros: {},
@@ -247,7 +248,7 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     ],
   },
   dias_feriados: {
-    titulo: 'Catálogo de Días Feriados',
+    titulo: 'Tabla Maestra de Días Feriados',
     claveId: 'feriado_id',
     tieneActivo: true,
     filtros: { activo: true },
@@ -288,7 +289,10 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
         data: campo.nombre,
         title: etiquetaCol,
         className: 'text-center',
-        render: (valor) => crearBadge(valor ? textoSi : textoNo, valor ? varSi : varNo),
+        render: (valor) =>
+          esActivoCol
+            ? crearBadgeEstatus(valor ? textoSi : textoNo, { estatusActual: valor ? 1 : 0 })
+            : crearBadge(valor ? textoSi : textoNo, valor ? varSi : varNo),
       };
     }
 
@@ -296,7 +300,8 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
       return {
         data: null,
         title: 'Municipio',
-        render: (_valor, _tipo, fila) => fila?.municipio?.municipio || 'Sin asignar',
+        defaultContent: 'Sin asignar',
+        render: (_valorCelda, _tipoRender, filaRegistro) => filaRegistro?.municipio?.municipio || 'Sin asignar',
       };
     }
 
@@ -304,10 +309,11 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
       return {
         data: null,
         title: 'Estado',
-        render: (_valor, _tipo, fila) =>
-          fila?.estado?.estado ||
-          fila?.municipio?.estado?.estado ||
-          estadosMapa[String(fila?.estado_id)] ||
+        defaultContent: 'Sin asignar',
+        render: (_valorCelda, _tipoRender, filaRegistro) =>
+          filaRegistro?.estado?.estado ||
+          filaRegistro?.municipio?.estado?.estado ||
+          estadosMapa[String(filaRegistro?.estado_id)] ||
           'Sin asignar',
       };
     }
@@ -316,14 +322,16 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
       return {
         data: campo.nombre,
         title: campo.etiqueta,
-        render: (valor) => (valor ? String(valor).slice(0, 10) : '—'),
+        defaultContent: '—',
+        render: (valorCelda) => (valorCelda ? String(valorCelda).slice(0, 10) : '—'),
       };
     }
 
     return {
       data: campo.nombre,
       title: campo.etiqueta,
-      render: (valor) => valor ?? '—',
+      defaultContent: '—',
+      render: (valorCelda) => valorCelda ?? '—',
     };
   });
 
@@ -386,7 +394,7 @@ export const renderTablaVaciaCatalogo = (columnas) => {
 
   return `
     <table id="tabla-catalogo" class="w-full text-sm text-left">
-      <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+      <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
         <tr>${encabezadosHtml}</tr>
       </thead>
       <tbody class="divide-y divide-slate-100 text-zinc-700"></tbody>

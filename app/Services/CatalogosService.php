@@ -96,13 +96,38 @@ final class CatalogosService
             return $this->memo[$clave];
         }
 
-        $query = CargoModel::query()->orderBy('cargo');
-        if ($soloActivos) {
-            $query->where('activo', true);
+        // Reutiliza la consulta completa en memoria si `cargos(false)` ya fue cargada en el mismo ciclo
+        if ($soloActivos && isset($this->memo['cargos_completos_objetos'])) {
+            /** @var array<int, object> $objetos */
+            $objetos = $this->memo['cargos_completos_objetos'];
+            $activos = [];
+            foreach ($objetos as $cargoItem) {
+                if ((bool) ($cargoItem->activo ?? false)) {
+                    $activos[(int) $cargoItem->cargo_id] = (string) $cargoItem->cargo;
+                }
+            }
+
+            return $this->memo[$clave] = $activos;
+        }
+
+        if (!$soloActivos) {
+            $filas = CargoModel::query()->orderBy('cargo')->get(['cargo_id', 'cargo', 'activo'])->all();
+            $this->memo['cargos_completos_objetos'] = $filas;
+            $todos = [];
+            $activos = [];
+            foreach ($filas as $cargoItem) {
+                $todos[(int) $cargoItem->cargo_id] = (string) $cargoItem->cargo;
+                if ((bool) $cargoItem->activo) {
+                    $activos[(int) $cargoItem->cargo_id] = (string) $cargoItem->cargo;
+                }
+            }
+            $this->memo['cargos_1'] = $activos;
+
+            return $this->memo['cargos_0'] = $todos;
         }
 
         /** @var array<int|string, string> $datos */
-        $datos = $query->pluck('cargo', 'cargo_id')->all();
+        $datos = CargoModel::query()->where('activo', true)->orderBy('cargo')->pluck('cargo', 'cargo_id')->all();
 
         return $this->memo[$clave] = $datos;
     }
@@ -532,9 +557,6 @@ final class CatalogosService
                 'personas.cedula',
             ]);
 
-        $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
-        $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];
-
         $baseQuery = $query->toBase();
         if ($excluirJubilados) {
             $baseQuery->leftJoin('estatus', 'estatus.estatus_id', '=', 'empleados.estatus_id')
@@ -542,30 +564,13 @@ final class CatalogosService
                 ->whereRaw("LOWER(COALESCE(estatus.estatus, '')) NOT LIKE '%jubilad%'");
         }
         if ($sinUsuario) {
-            $baseQuery->whereNotExists(static function (QueryBuilder $q): void {
-                $q->selectRaw('1')
+            $baseQuery->whereNotExists(static function (QueryBuilder $subconsulta): void {
+                $subconsulta->selectRaw('1')
                     ->from('usuarios')
                     ->whereColumn('usuarios.empleado_id', 'empleados.empleado_id');
             });
         }
-        foreach ($terminos as $termino) {
-            if ($termino === '') {
-                continue;
-            }
-            $patron = '%' . $termino . '%';
-            $baseQuery->where(static function (QueryBuilder $q) use ($patron, $termino, $op): void {
-                $q->where('personas.primer_nombre', $op, $patron)
-                    ->orWhere('personas.segundo_nombre', $op, $patron)
-                    ->orWhere('personas.primer_apellido', $op, $patron)
-                    ->orWhere('personas.segundo_apellido', $op, $patron)
-                    ->orWhere('empleados.codigo_empleado', $op, $patron)
-                    ->orWhereRaw("CAST(personas.cedula AS TEXT) {$op} ?", [$patron]);
-
-                if (ctype_digit($termino)) {
-                    $q->orWhere('personas.cedula', (int) $termino);
-                }
-            });
-        }
+        $this->aplicarFiltroBusquedaPersona($baseQuery, $busqueda, true);
 
         return $baseQuery
             ->orderBy('personas.primer_apellido')
@@ -575,34 +580,6 @@ final class CatalogosService
             ->map(static fn (object $fila): array => self::formatearEmpleadoFila($fila))
             ->values()
             ->all();
-    }
-
-    /**
-     * @return list<array{value: string, label: string, sublabel: string}>
-     */
-    public function empleadosActivosParaSelect(): array
-    {
-        $items = EmpleadosModel::query()
-            ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
-            ->where('empleados.estatus_actual', 1)
-            ->select([
-                'empleados.empleado_id',
-                'empleados.codigo_empleado',
-                'personas.primer_nombre',
-                'personas.segundo_nombre',
-                'personas.primer_apellido',
-                'personas.segundo_apellido',
-                'personas.nacionalidad',
-                'personas.cedula',
-            ])
-            ->toBase()
-            ->get()
-            ->map(static fn (object $fila): array => self::formatearEmpleadoFila($fila))
-            ->all();
-
-        usort($items, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
-
-        return array_values($items);
     }
 
     /**
@@ -647,27 +624,8 @@ final class CatalogosService
                 ]);
         }
 
-        $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
-        $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];
-
         $baseQuery = $query->toBase();
-        foreach ($terminos as $termino) {
-            if ($termino === '') {
-                continue;
-            }
-            $patron = '%' . $termino . '%';
-            $baseQuery->where(static function (QueryBuilder $q) use ($patron, $termino, $op): void {
-                $q->where('personas.primer_nombre', $op, $patron)
-                    ->orWhere('personas.segundo_nombre', $op, $patron)
-                    ->orWhere('personas.primer_apellido', $op, $patron)
-                    ->orWhere('personas.segundo_apellido', $op, $patron)
-                    ->orWhereRaw("CAST(personas.cedula AS TEXT) {$op} ?", [$patron]);
-
-                if (ctype_digit($termino)) {
-                    $q->orWhere('personas.cedula', (int) $termino);
-                }
-            });
-        }
+        $this->aplicarFiltroBusquedaPersona($baseQuery, $busqueda, false);
 
         return $baseQuery
             ->orderBy('personas.primer_apellido')
@@ -681,33 +639,44 @@ final class CatalogosService
     }
 
     /**
-     * @return list<array{value: string, label: string, sublabel: string}>
+     * Aplica filtro multi-término por nombres, apellidos, código opcional y cédula indexada.
      */
-    public function personasParaSelect(): array
-    {
-        return PersonasModel::query()
-            ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
-            ->select([
-                'personas.persona_id',
-                'personas.primer_nombre',
-                'personas.segundo_nombre',
-                'personas.primer_apellido',
-                'personas.segundo_apellido',
-                'personas.nacionalidad',
-                'personas.cedula',
-                'empleados.empleado_id',
-                'tipo_parentesco.parentesco',
-            ])
-            ->orderBy('personas.primer_apellido')
-            ->orderBy('personas.primer_nombre')
-            ->toBase()
-            ->get()
-            ->map(static fn (object $fila): array => self::formatearPersonaFila($fila))
-            ->unique('value')
-            ->values()
-            ->all();
+    private function aplicarFiltroBusquedaPersona(
+        QueryBuilder $baseQuery,
+        string $busqueda,
+        bool $incluirCodigoEmpleado = false
+    ): void {
+        $driver = $baseQuery->getConnection()->getDriverName();
+        $operadorLike = $driver === 'pgsql' ? 'ILIKE' : 'LIKE';
+        $terminos = preg_split('/\s+/', trim($busqueda)) ?: [];
+
+        foreach ($terminos as $termino) {
+            if ($termino === '') {
+                continue;
+            }
+            $patron = '%' . $termino . '%';
+            $baseQuery->where(static function (QueryBuilder $subconsulta) use (
+                $patron,
+                $termino,
+                $operadorLike,
+                $incluirCodigoEmpleado
+            ): void {
+                if (ctype_digit($termino)) {
+                    $subconsulta->where('personas.cedula', (int) $termino)
+                        ->orWhereRaw("CAST(personas.cedula AS TEXT) {$operadorLike} ?", [$patron]);
+                } else {
+                    $subconsulta->where('personas.primer_nombre', $operadorLike, $patron)
+                        ->orWhere('personas.segundo_nombre', $operadorLike, $patron)
+                        ->orWhere('personas.primer_apellido', $operadorLike, $patron)
+                        ->orWhere('personas.segundo_apellido', $operadorLike, $patron)
+                        ->orWhereRaw("CAST(personas.cedula AS TEXT) {$operadorLike} ?", [$patron]);
+                }
+
+                if ($incluirCodigoEmpleado) {
+                    $subconsulta->orWhere('empleados.codigo_empleado', $operadorLike, $patron);
+                }
+            });
+        }
     }
 
     /**

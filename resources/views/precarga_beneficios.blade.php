@@ -22,7 +22,7 @@
     {{-- Card 1 (Bento Marca): Título de Precarga y enlace para volver --}}
     <header class="col-span-full lg:col-span-8 rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-marca-100">
+            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
                 <i data-lucide="layers" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 <span>Bienestar Social · Revisión Previa</span>
             </span>
@@ -33,7 +33,7 @@
         <nav aria-label="Navegación de precarga" class="flex flex-wrap items-center gap-3 pt-1">
             <a
                 href="/beneficios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-marca"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-marca"
             >
                 <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Regresar a Beneficios</span>
@@ -45,7 +45,7 @@
     <article class="col-span-full lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personas en Precarga</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 border border-sky-200 text-sky-800">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                 <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -89,7 +89,7 @@
                 <button
                     type="button"
                     id="btn-agregar-persona-precarga"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Agregar persona</span>
@@ -102,11 +102,11 @@
     @component('components.contenedor_tabla', [
         'idTitulo' => 'titulo-tabla-precarga-beneficios',
         'icono' => 'list-checks',
-        'titulo' => 'Listado de Precarga Pendiente',
+        'titulo' => 'Listado de Precarga de Beneficios <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
     ])
         <table id="tabla-precarga-beneficios" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th class="w-12 text-center">
                         <input
@@ -130,7 +130,7 @@
             <button
                 type="button"
                 id="btn-actualizar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="refresh-cw" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Actualizar cambios</span>
@@ -139,7 +139,7 @@
             <button
                 type="button"
                 id="btn-aceptar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="check-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Aceptar</span>
@@ -148,7 +148,7 @@
             <button
                 type="button"
                 id="btn-cancelar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="trash-2" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Cancelar</span>
@@ -172,7 +172,7 @@
         @endcomponent
 
         @component('components.select', [
-            'label' => 'Persona (Empleado o Familiar)',
+            'label' => 'Empleado o Familiar',
             'id' => 'precarga_persona_id',
             'name' => 'persona_id',
             'placeholder' => 'Buscar por nombre o cédula...',

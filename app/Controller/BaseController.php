@@ -9,6 +9,8 @@ use App\Interfaces\RenderInterfaces;
 use App\Services\ContextoSesion;
 use App\Utils\Config;
 use flight\Engine;
+use InvalidArgumentException;
+use Throwable;
 
 /**
  * Controlador base con utilidades HTTP compartidas (renderizado BladeOne, respuestas JSON,
@@ -118,5 +120,73 @@ abstract class BaseController implements RenderInterfaces
         return $request->method === 'GET'
             ? $request->query->getData()
             : $request->data->getData();
+    }
+
+    /**
+     * Unifica la respuesta HTTP/JSON ante excepciones de dominio o infraestructura.
+     */
+    protected function responderExcepcion(
+        Throwable $excepcion,
+        string $mensajeGenerico,
+        int $codigoPorDefecto = 500,
+    ): void {
+        $codigoCrudo = $excepcion->getCode();
+        $codigoHttp = is_int($codigoCrudo) && $codigoCrudo >= 400 && $codigoCrudo <= 499
+            ? $codigoCrudo
+            : ($excepcion instanceof InvalidArgumentException ? 422 : $codigoPorDefecto);
+
+        $mensaje = $excepcion instanceof InvalidArgumentException
+            ? $excepcion->getMessage()
+            : $mensajeGenerico;
+
+        $this->jsonError($mensaje, $codigoHttp);
+    }
+
+    /**
+     * Normaliza un arreglo o cadena separada por comas/corchetes en una lista única de IDs enteros positivos.
+     *
+     * @return list<int>
+     */
+    protected function parsearListaIdsEnteros(mixed $valorCrudo): array
+    {
+        $elementos = [];
+
+        if (is_array($valorCrudo)) {
+            $elementos = $valorCrudo;
+        } elseif (is_string($valorCrudo)) {
+            $textoLimpio = trim($valorCrudo);
+            if ($textoLimpio !== '') {
+                $decodificado = json_decode($textoLimpio, true);
+                $elementos = is_array($decodificado)
+                    ? $decodificado
+                    : explode(',', trim($textoLimpio, "[] \t\n\r\0\x0B"));
+            }
+        }
+
+        $idsNormalizados = [];
+        foreach ($elementos as $item) {
+            if (is_numeric($item) && (int) $item > 0) {
+                $idsNormalizados[] = (int) $item;
+            }
+        }
+
+        return array_values(array_unique($idsNormalizados));
+    }
+
+    /**
+     * Lee un archivo subido individual desde `$this->app->request()->files` evitando acceso directo a `$_FILES`.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function archivoSubido(string $nombreCampo): ?array
+    {
+        $archivos = $this->app->request()->files->getData();
+        $archivo = $archivos[$nombreCampo] ?? null;
+
+        if (!is_array($archivo) || !isset($archivo['tmp_name']) || !is_string($archivo['tmp_name'])) {
+            return null;
+        }
+
+        return $archivo;
     }
 }

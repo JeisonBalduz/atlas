@@ -7,38 +7,15 @@ import {
   notificarExitoFormulario,
 } from "/js/components/alerta/alerta.js";
 import { crearBadge } from "/js/components/badge/crearBadge.js";
+import { renderTarjetaRecaudo } from "/js/components/recaudos/renderTarjetaRecaudo.js";
 import { inicializarSelectsPersonalizados } from "/js/components/select/selectPersonalizado.js";
+import { calcularEdadTexto } from "/js/utils/edadHelpers.js";
 import {
   inicializarCampoFechaDobleFormato,
   inicializarRangoFechasDobleFormato,
   obtenerFechaHoyLocalIso,
   parsearFechaFlexible,
 } from "/js/utils/formatearFecha.js";
-
-const formatearEdadFamiliar = (fechaValor) => {
-  const parsed = parsearFechaFlexible(fechaValor);
-  if (!parsed) return "";
-
-  const { anio, mes, dia } = parsed;
-  const hoy = new Date();
-  const anioHoy = hoy.getFullYear();
-  const mesHoy = hoy.getMonth() + 1;
-  const diaHoy = hoy.getDate();
-
-  const esFutura =
-    anio > anioHoy ||
-    (anio === anioHoy && (mes > mesHoy || (mes === mesHoy && dia > diaHoy)));
-  if (esFutura) return "";
-
-  let edad = anioHoy - anio;
-  if (mesHoy < mes || (mesHoy === mes && diaHoy < dia)) {
-    edad -= 1;
-  }
-
-  if (edad < 0 || edad > 130) return "";
-  if (edad === 0) return "Menos de 1 año";
-  return `${edad} ${edad === 1 ? "año" : "años"}`;
-};
 import {
   filtrarRecaudosPorDiscapacidad,
   sincronizarPanelDiscapacidad,
@@ -47,40 +24,13 @@ import {
   validarBloqueDiscapacidadFamiliar,
 } from "/js/utils/reglasFamiliar.js";
 
-const renderTarjetaRecaudoFamiliar = (rec) => {
-  const badge = crearBadge(
-    rec.obligatorio ? "Obligatorio" : "Opcional",
-    rec.obligatorio ? "yellow" : "neutro",
-  );
-
-  const controlHtml = rec.es_titular
-    ? '<p class="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">Este documento se verifica directamente en el expediente del trabajador titular.</p>'
-    : `
-      <div>
-        <label for="doc-fam-${rec.tipo_documento_id}" class="block text-[11px] font-medium text-zinc-600 mb-1">
-          Adjuntar archivo (PDF/JPG/PNG)
-        </label>
-        <input
-          id="doc-fam-${rec.tipo_documento_id}"
-          name="documentos[${rec.tipo_documento_id}]"
-          type="file"
-          accept=".pdf,.jpg,.jpeg,.png,.webp"
-          class="atlas-doc-fam-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer"
-        />
-      </div>`;
-
-  return `
-    <article class="rounded-2xl border ${rec.obligatorio ? "border-yellow-300 bg-yellow-50/40" : "border-slate-200 bg-slate-50/40"} p-4 flex flex-col justify-between gap-3">
-      <div class="space-y-1">
-        <div class="flex items-start justify-between gap-2">
-          <h3 class="text-sm font-semibold text-zinc-900">${rec.etiqueta}</h3>
-          ${badge}
-        </div>
-        ${rec.motivo ? `<p class="text-xs text-zinc-500">${rec.motivo}</p>` : ""}
-      </div>
-      ${controlHtml}
-    </article>`;
-};
+const renderTarjetaRecaudoFamiliar = (recaudo) =>
+  renderTarjetaRecaudo(recaudo, {
+    prefijoId: "doc-fam",
+    claseInput: "atlas-doc-fam-input",
+    esEdicion: false,
+    mostrarBotonDirecto: false,
+  });
 
 const renderRecaudosFamiliar = (lista) => {
   if (!Array.isArray(lista) || lista.length === 0) {
@@ -217,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const actualizarEdadVisual = () => {
     if (!inputEdadVisual) return;
-    inputEdadVisual.value = formatearEdadFamiliar(
+    inputEdadVisual.value = calcularEdadTexto(
       inputFechaNacIso?.value || inputFechaNac?.value || "",
     );
   };
@@ -256,6 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const res = await Solicitud.get(`/api/empleados/${empleadoId}`, {
       claveCancelacion: "resumen-titular",
+      cacheTtlMs: 60000,
     });
 
     if (res.aborted) return;

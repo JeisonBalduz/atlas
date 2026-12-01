@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (nodoBadge) nodoBadge.innerHTML = crearBadge('En Reposo Médico', 'red');
       if (nodoAviso) {
         nodoAviso.className = 'font-semibold text-red-800';
-        nodoAviso.textContent = `Bloqueado hasta el ${formatearFecha(info.reposo.fecha_fin)} (${info.reposo.tipo_reposo}). Solo podrá marcar asistencia después de esa fecha.`;
+        nodoAviso.textContent = `Bloqueado hasta el ${formatearFecha(info.reposo.fecha_fin)} · ${info.reposo.tipo_reposo}. Solo podrá marcar asistencia después de esa fecha.`;
       }
       if (btnEntrada) btnEntrada.disabled = true;
       if (btnSalida) btnSalida.disabled = true;
@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (nodoBadge) nodoBadge.innerHTML = crearBadge('En jornada', 'yellow');
       if (nodoAviso) {
         nodoAviso.className = 'font-medium text-zinc-700';
-        nodoAviso.textContent = `Entrada marcada a las ${asis.hora_entrada} (${asis.turno}). Listo para marcar salida.`;
+        nodoAviso.textContent = `Entrada marcada a las ${asis.hora_entrada} · ${asis.turno}. Listo para marcar salida.`;
       }
       if (btnEntrada) btnEntrada.disabled = true;
       if (btnSalida) btnSalida.disabled = false;

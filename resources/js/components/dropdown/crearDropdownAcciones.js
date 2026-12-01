@@ -108,8 +108,10 @@ export const crearDropdownAcciones = ({
   const listaValida = items.filter(Boolean);
   const claseTrigger =
     variante === 'yellow'
-      ? 'border-yellow-300 bg-yellow-50 text-yellow-900 hover:bg-yellow-100'
-      : 'border-slate-300 bg-white text-zinc-900 hover:bg-slate-50';
+      ? 'bg-yellow-400 text-zinc-900 hover:bg-yellow-500 focus:ring-yellow-500'
+      : 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900';
+
+  const claseChevron = variante === 'yellow' ? 'text-zinc-900' : 'text-zinc-300';
 
   return `
     <div data-dropdown-acciones class="relative inline-flex justify-end">
@@ -118,11 +120,11 @@ export const crearDropdownAcciones = ({
         data-dropdown-trigger
         aria-haspopup="menu"
         aria-expanded="false"
-        class="inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 active:scale-[0.98] cursor-pointer whitespace-nowrap ${claseTrigger}"
+        class="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer whitespace-nowrap ${claseTrigger}"
       >
         <i data-lucide="${icono}" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
         <span>${etiqueta}</span>
-        <i data-lucide="chevron-down" class="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true"></i>
+        <i data-lucide="chevron-down" class="h-3.5 w-3.5 shrink-0 ${claseChevron}" aria-hidden="true"></i>
       </button>
 
       <div
@@ -172,8 +174,8 @@ export const inicializarDropdownsAcciones = () => {
       const { signal } = controlador;
       window.addEventListener(
         'scroll',
-        (ev) => {
-          if (menu.contains(ev.target)) return;
+        (eventoScroll) => {
+          if (menu.contains(eventoScroll.target)) return;
           if (!posicionarMenuDropdown(disparador, menu)) cerrarDropdownActivo();
         },
         { capture: true, passive: true, signal }

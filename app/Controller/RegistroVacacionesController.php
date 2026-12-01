@@ -16,7 +16,7 @@ use Throwable;
 /**
  * Controlador de solicitudes, saldo, edición, suspensión y aprobaciones de vacaciones conectado a PostgreSQL.
  */
-class RegistroVacacionesController extends BaseController
+final class RegistroVacacionesController extends BaseController
 {
     private VacacionesService $vacacionesService;
 
@@ -86,12 +86,8 @@ class RegistroVacacionesController extends BaseController
                 "Precarga de vacaciones colectivas {$resultado['anio']} generada para {$resultado['insertados']} trabajador(es).",
                 201
             );
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo generar la precarga de vacaciones colectivas.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo generar la precarga de vacaciones colectivas.');
         }
     }
 
@@ -129,12 +125,8 @@ class RegistroVacacionesController extends BaseController
             $this->jsonOk([
                 'periodo_vacaciones_id' => (int) $registro->periodo_vacaciones_id,
             ], 'Trabajador agregado a la precarga colectiva.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo agregar el trabajador a la precarga.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo agregar el trabajador a la precarga.');
         }
     }
 
@@ -211,10 +203,24 @@ class RegistroVacacionesController extends BaseController
     {
         try {
             $filas = $this->vacacionesService->listarSolicitudesVacaciones(['limite' => 250]);
+            $idsSolicitudes = [];
+            foreach ($filas as $filaObj) {
+                $solicitudId = (int) ($filaObj->solicitud_vacaciones_id ?? 0);
+                if ($solicitudId > 0) {
+                    $idsSolicitudes[] = $solicitudId;
+                }
+            }
+
             /** @var array<int, SolicitudVacacionesModel> $mapaMeta */
             $mapaMeta = [];
-            foreach (SolicitudVacacionesModel::query()->select(['solicitud_vacaciones_id', 'estatus', 'gerencia'])->get() as $mod) {
-                $mapaMeta[(int) $mod->solicitud_vacaciones_id] = $mod;
+            if ($idsSolicitudes !== []) {
+                foreach (
+                    SolicitudVacacionesModel::query()
+                        ->whereIn('solicitud_vacaciones_id', $idsSolicitudes)
+                        ->get(['solicitud_vacaciones_id', 'estatus', 'gerencia']) as $modeloSolicitud
+                ) {
+                    $mapaMeta[(int) $modeloSolicitud->solicitud_vacaciones_id] = $modeloSolicitud;
+                }
             }
 
             $datos = [];
@@ -227,6 +233,7 @@ class RegistroVacacionesController extends BaseController
                     'solicitud_vacaciones_id' => $id,
                     'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
                     'cedula' => (string) ($fila['cedula'] ?? '—'),
+                    'foto_url' => (string) ($fila['foto_url'] ?? '') !== '' ? (string) $fila['foto_url'] : null,
                     'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
                     'dias_solicitado' => (int) ($fila['dias_solicitado'] ?? 0),
                     'dias_afectados' => (int) ($fila['dias_afectados'] ?? 0),
@@ -263,6 +270,7 @@ class RegistroVacacionesController extends BaseController
 
         try {
             $catalogo = $this->vacacionesService->obtenerCatalogoFeriados($anioInicio, $anioFin);
+            $this->app->response()->header('Cache-Control', 'private, max-age=60');
             $this->jsonOk($catalogo);
         } catch (Throwable) {
             $this->jsonError('No se pudieron consultar los días feriados.', 500);
@@ -425,8 +433,8 @@ class RegistroVacacionesController extends BaseController
             }
 
             $this->jsonOk($resultado, $desc !== '' ? $desc : 'Solicitud de vacaciones registrada correctamente.', 201);
-        } catch (Throwable $e) {
-            $this->jsonError('No se pudo registrar la solicitud: ' . $e->getMessage(), 422);
+        } catch (Throwable $excepcion) {
+            $this->jsonError('No se pudo registrar la solicitud: ' . $excepcion->getMessage(), 422);
         }
     }
 
@@ -464,7 +472,7 @@ class RegistroVacacionesController extends BaseController
 
         $dias = $this->vacacionesService->calcularDiasHabilesInces($fechaInicio, $fechaFinal);
         if ($dias <= 0) {
-            $this->jsonError('El nuevo rango de fechas debe contener al menos un (1) día hábil laborable.', 422);
+            $this->jsonError('El nuevo rango de fechas debe contener al menos 1 día hábil laborable.', 422);
             return;
         }
 
@@ -481,9 +489,8 @@ class RegistroVacacionesController extends BaseController
                 'solicitud_vacaciones_id' => (int) $actualizada->solicitud_vacaciones_id,
                 'dias_solicitado' => (int) $actualizada->dias_solicitado,
             ], 'Solicitud de vacaciones actualizada correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar la solicitud de vacaciones.', 422);
         }
     }
 
@@ -549,9 +556,8 @@ class RegistroVacacionesController extends BaseController
                 'dias_disfrutados' => $nuevoEstatus === 6 ? (int) $solicitud->dias_afectados : null,
                 'dias_reintegrar' => $diasReintegrados,
             ], $mensaje);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar el estatus de la solicitud.', 422);
         }
     }
 }

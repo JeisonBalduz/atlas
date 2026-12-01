@@ -6,42 +6,41 @@ namespace App\Controller;
 
 use App\Http\LimpiarInputs;
 use App\Model\Beneficios\DetalleDiscapacidadModel;
-use App\Model\Beneficios\GradoDiscapacidadModel;
-use App\Model\Catalogos\CargoModel;
-use App\Model\Catalogos\DepartamentosModel;
-use App\Model\Catalogos\DependenciasModel;
-use App\Model\Catalogos\EstatusModel;
 use App\Model\Personas\DocumentosModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\FamiliaresModel;
 use App\Model\Personas\PersonasModel;
 use App\Services\CatalogosService;
 use App\Services\DataTableEloquent;
+use App\Services\DiscapacidadService;
+use App\Services\EmpleadoDataTableService;
+use App\Services\ExploradorArchivosService;
 use App\Services\GestorDocumentos;
-use App\Services\UtilidadesService;
 use App\Utils\Config;
 use DateTimeImmutable;
-use finfo;
 use flight\Engine;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 /**
- * Controlador general para el listado, consultas, DataTables, baja lógica y documentos de empleados.
+ * Controlador general para el listado, consultas, DataTables y baja lógica de empleados.
  */
-class RegistrosEmpleadosController extends BaseController
+final class RegistrosEmpleadosController extends BaseController
 {
-    private UtilidadesService $utilidades;
+    private DiscapacidadService $discapacidadService;
+    private EmpleadoDataTableService $empleadoDataTableService;
 
     public function __construct(
         Engine $app,
         Config $config,
         private CatalogosService $catalogos,
         private ?GestorDocumentos $gestorDocumentos = null,
-        ?UtilidadesService $utilidades = null,
+        ?DiscapacidadService $discapacidadService = null,
+        ?EmpleadoDataTableService $empleadoDataTableService = null,
     ) {
         parent::__construct($app, $config);
-        $this->utilidades = $utilidades ?? new UtilidadesService();
+        $this->discapacidadService = $discapacidadService ?? new DiscapacidadService(null, $this->gestorDocumentos);
+        $this->empleadoDataTableService = $empleadoDataTableService ?? new EmpleadoDataTableService();
     }
 
     public function render(): void
@@ -56,9 +55,12 @@ class RegistrosEmpleadosController extends BaseController
         $inactivos = max(0, $total - $activos);
 
         $this->renderVista('registros_empleados', [
+            'cargos' => $this->catalogos->cargos(true),
             'estatus_catalogo' => $this->catalogos->estatus(true),
             'dependencias' => $this->catalogos->dependencias(true),
             'departamentos' => $this->catalogos->departamentos(true),
+            'niveles_academicos' => $this->catalogos->nivelesAcademicos(true),
+            'carreras' => $this->catalogos->carreras(true),
             'tipos_documentos' => $this->catalogos->tiposDocumentos(),
             'tipos_discapacidad' => $this->catalogos->tiposDiscapacidad(),
             'grados_discapacidad' => $this->catalogos->gradosDiscapacidad(),
@@ -95,80 +97,27 @@ class RegistrosEmpleadosController extends BaseController
         $entrada = $this->entradaDataTable();
 
         try {
-            $query = EmpleadosModel::query()
-                ->select('empleados.*')
-                ->addSelect([
-                    'edad_texto' => PersonasModel::selectRaw(
-                        $this->utilidades->expresionSql('personas.fecha_nacimiento')
-                    )
-                        ->whereColumn('personas.persona_id', 'empleados.persona_id')
-                        ->limit(1),
-                ])
-                ->with([
-                    'persona.detallesDiscapacidad.gradoDiscapacidad',
-                    'persona.telefonos',
-                    'persona.documentos',
-                    'cargo',
-                    'departamento',
-                    'dependencia',
-                    'estatus',
-                    'nivelAcademico',
-                    'carrera',
-                ])
-                ->withCount('familiares');
+            $query = $this->empleadoDataTableService->crearConsultaBase([
+                'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula,fecha_nacimiento',
+                'persona.detallesDiscapacidad:dt_discapacidad_id,persona_id,grado_discapacidad_id,dirigido,numero_carnet,entidad_emisora,descripcion,fecha_emision_carnet,fecha_vencimiento_carnet',
+                'persona.detallesDiscapacidad.gradoDiscapacidad:gradodisca_id,nombre_gradodis',
+                'persona.telefonos:telefono_id,persona_id,numero_telefono,emergencia',
+                'persona.documentos' => static function ($consultaDocumentos): void {
+                    $consultaDocumentos->select(['documentos_id', 'persona_id', 'tipo_documento_id', 'nombre_original', 'estatus_documento'])
+                        ->where('tipo_documento_id', 10)
+                        ->where('estatus_documento', 'Vigente')
+                        ->orderByDesc('documentos_id');
+                },
+                'cargo:cargo_id,cargo',
+                'departamento:departamento_id,departamento',
+                'dependencia:dependencia_id,dependencia',
+                'estatus:estatus_id,estatus',
+                'nivelAcademico:nivel_academico_id,nivel_academico',
+                'carrera:carrera_id,carrera',
+            ], true);
 
-            $ordenarPorEdad = static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                PersonasModel::select('fecha_nacimiento')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1),
-                $dir === 'asc' ? 'desc' : 'asc'
-            );
-
-            $columnasOrdenables = [
-                'codigo_empleado' => 'codigo_empleado',
-                'cedula' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    PersonasModel::select('cedula')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1),
-                    $dir
-                ),
-                'nombre_completo' => static fn (Builder $q, string $dir): Builder => $q
-                    ->orderBy(PersonasModel::select('primer_apellido')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1), $dir)
-                    ->orderBy(PersonasModel::select('primer_nombre')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1), $dir),
-                'edad' => $ordenarPorEdad,
-                'edad_texto' => $ordenarPorEdad,
-                'cargo' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    CargoModel::select('cargo')->whereColumn('cargo.cargo_id', 'empleados.cargo_id')->limit(1),
-                    $dir
-                ),
-                'departamento' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    DepartamentosModel::select('departamento')->whereColumn('departamentos.departamento_id', 'empleados.departamento_id')->limit(1),
-                    $dir
-                ),
-                'dependencia' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    DependenciasModel::select('dependencia')->whereColumn('dependencias.dependencia_id', 'empleados.dependencia_id')->limit(1),
-                    $dir
-                ),
-                'estatus' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    EstatusModel::select('estatus')->whereColumn('estatus.estatus_id', 'empleados.estatus_id')->limit(1),
-                    $dir
-                ),
-                'estatus_actual' => static fn (Builder $q, string $dir): Builder => $q
-                    ->orderBy('estatus_actual', $dir)
-                    ->orderBy(EstatusModel::select('estatus')->whereColumn('estatus.estatus_id', 'empleados.estatus_id')->limit(1), $dir),
-            ];
-
-            $columnasBuscables = [
-                'codigo_empleado',
-                'correo',
-                'persona.primer_nombre',
-                'persona.segundo_nombre',
-                'persona.primer_apellido',
-                'persona.segundo_apellido',
-                'persona.nacionalidad',
-                'persona.cedula:int',
-                'cargo.cargo',
-                'departamento.departamento',
-                'dependencia.dependencia',
-                'dependencia.codigo',
-                'estatus.estatus',
-            ];
+            $columnasOrdenables = $this->empleadoDataTableService->columnasOrdenablesBase();
+            $columnasBuscables = $this->empleadoDataTableService->columnasBuscablesBase();
 
             $resultado = DataTableEloquent::procesar(
                 query: $query,
@@ -182,7 +131,7 @@ class RegistrosEmpleadosController extends BaseController
                         : null;
                     $docDiscVigente = $persona instanceof PersonasModel
                         ? $persona->documentos
-                            ->filter(static fn (DocumentosModel $d): bool => (int) $d->tipo_documento_id === 10 && strcasecmp((string) $d->estatus_documento, 'Vigente') === 0)
+                            ->filter(static fn (DocumentosModel $documento): bool => (int) $documento->tipo_documento_id === 10 && strcasecmp((string) $documento->estatus_documento, 'Vigente') === 0)
                             ->sortByDesc('documentos_id')
                             ->first()
                         : null;
@@ -241,6 +190,9 @@ class RegistrosEmpleadosController extends BaseController
                         'cedula' => $persona instanceof PersonasModel
                             ? strtoupper((string) $persona->nacionalidad) . '-' . (string) $persona->cedula
                             : '',
+                        'foto_url' => $persona instanceof PersonasModel
+                            ? ExploradorArchivosService::resolverFotoPorCedula((int) $persona->cedula)
+                            : null,
                         'nombre_completo' => CatalogosService::nombreCompletoPersona($persona),
                         'edad_texto' => $edadTexto,
                         'cargo' => (string) ($empleado->cargo?->cargo ?? ''),
@@ -259,29 +211,40 @@ class RegistrosEmpleadosController extends BaseController
                         'total_familiares' => (int) ($empleado->getAttribute('familiares_count') ?? 0),
                     ];
                 },
-                aplicarFiltros: static function (Builder $q, array $filtros): void {
+                aplicarFiltros: static function (Builder $consulta, array $filtros): void {
+                    if (isset($filtros['cargo_id']) && is_numeric($filtros['cargo_id'])) {
+                        $consulta->where('cargo_id', (int) $filtros['cargo_id']);
+                    }
                     if (isset($filtros['estatus_id']) && is_numeric($filtros['estatus_id'])) {
-                        $q->where('estatus_id', (int) $filtros['estatus_id']);
+                        $consulta->where('estatus_id', (int) $filtros['estatus_id']);
                     }
                     if (isset($filtros['estatus_actual']) && is_numeric($filtros['estatus_actual'])) {
-                        $q->where('estatus_actual', (int) $filtros['estatus_actual']);
+                        $consulta->where('estatus_actual', (int) $filtros['estatus_actual']);
                     }
                     if (isset($filtros['dependencia_id']) && is_numeric($filtros['dependencia_id'])) {
-                        $q->where('dependencia_id', (int) $filtros['dependencia_id']);
+                        $consulta->where('dependencia_id', (int) $filtros['dependencia_id']);
                     }
                     if (isset($filtros['departamento_id']) && is_numeric($filtros['departamento_id'])) {
-                        $q->where('departamento_id', (int) $filtros['departamento_id']);
+                        $consulta->where('departamento_id', (int) $filtros['departamento_id']);
+                    }
+                    if (isset($filtros['nivel_academico_id']) && is_numeric($filtros['nivel_academico_id'])) {
+                        $consulta->where('nivel_academico_id', (int) $filtros['nivel_academico_id']);
+                    }
+                    if (isset($filtros['carrera_id']) && is_numeric($filtros['carrera_id'])) {
+                        $consulta->where('carrera_id', (int) $filtros['carrera_id']);
                     }
                 },
                 ordenPorDefecto: ['empleado_id', 'desc'],
             );
 
-            $activosResumen = EmpleadosModel::query()->where('estatus_actual', 1)->count();
-            $resultado['resumen'] = [
-                'total' => $resultado['recordsTotal'],
-                'activos' => $activosResumen,
-                'inactivos' => max(0, $resultado['recordsTotal'] - $activosResumen),
-            ];
+            if ((int) ($resultado['draw'] ?? 1) === 1 || !empty($entrada['incluir_resumen'])) {
+                $activosResumen = EmpleadosModel::query()->where('estatus_actual', 1)->count();
+                $resultado['resumen'] = [
+                    'total' => $resultado['recordsTotal'],
+                    'activos' => $activosResumen,
+                    'inactivos' => max(0, $resultado['recordsTotal'] - $activosResumen),
+                ];
+            }
 
             $this->app->json($resultado, 200);
         } catch (Throwable) {
@@ -525,171 +488,6 @@ class RegistrosEmpleadosController extends BaseController
         $this->jsonOk(['empleado_id' => $empleadoId, 'estatus_actual' => 1], 'Trabajador activado correctamente.');
     }
 
-    public function listarDocumentos(string $id): void
-    {
-        $empleadoId = $this->idPositivo($id, 'empleado');
-        if ($empleadoId === null) {
-            return;
-        }
-
-        $empleado = EmpleadosModel::query()
-            ->with([
-                'persona.documentos.tipoDocumento',
-                'familiares.persona.documentos.tipoDocumento',
-                'familiares.tipoParentesco',
-            ])
-            ->find($empleadoId);
-
-        if (!$empleado instanceof EmpleadosModel || !$empleado->persona instanceof PersonasModel) {
-            $this->jsonError('Trabajador no encontrado.', 404);
-            return;
-        }
-
-        $personales = $empleado->persona->documentos
-            ->sortBy('documentos_id')
-            ->map(static fn (DocumentosModel $doc): array => self::formatearDocumento($doc))
-            ->values()
-            ->all();
-
-        $familiaresDocs = [];
-        foreach ($empleado->familiares as $familiar) {
-            if (!$familiar instanceof FamiliaresModel || !$familiar->persona instanceof PersonasModel) {
-                continue;
-            }
-            foreach ($familiar->persona->documentos->sortBy('documentos_id') as $doc) {
-                $item = self::formatearDocumento($doc);
-                $item['familia_id'] = (int) $familiar->familia_id;
-                $item['parentesco'] = (string) ($familiar->tipoParentesco?->parentesco ?? '');
-                $item['propietario_nombre'] = CatalogosService::nombreCompletoPersona($familiar->persona);
-                $familiaresDocs[] = $item;
-            }
-        }
-
-        $this->app->json([
-            'ok' => true,
-            'empleado_id' => $empleadoId,
-            'personales' => $personales,
-            'familiares' => $familiaresDocs,
-        ], 200);
-    }
-
-    public function subirDocumento(): void
-    {
-        if ($this->gestorDocumentos === null) {
-            $this->jsonError('Servicio documental no disponible.', 500);
-            return;
-        }
-
-        $input = new LimpiarInputs();
-        $error = $input->validar(['tipo_documento_id', 'empleado_id']);
-        if ($error !== null) {
-            $this->jsonError($error, 422);
-            return;
-        }
-
-        $tipoDocumentoId = (int) $input->get('tipo_documento_id');
-        $empleadoId = (int) $input->get('empleado_id');
-        $familiaRaw = $input->get('familia_id');
-        $familiaId = is_numeric($familiaRaw) && (int) $familiaRaw > 0 ? (int) $familiaRaw : null;
-
-        $archivos = $this->app->request()->files->getData();
-        $entradaArchivo = $archivos['archivo'] ?? null;
-        if (!is_array($entradaArchivo)) {
-            $this->jsonError('Debe adjuntar un archivo en el campo "archivo".', 422);
-            return;
-        }
-
-        try {
-            $documento = $this->gestorDocumentos->subir($entradaArchivo, $tipoDocumentoId, $empleadoId, $familiaId);
-            $this->jsonOk(self::formatearDocumento($documento), 'Documento cargado como Vigente.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 500);
-        }
-    }
-
-    public function reemplazarDocumento(string $id): void
-    {
-        if ($this->gestorDocumentos === null) {
-            $this->jsonError('Servicio documental no disponible.', 500);
-            return;
-        }
-
-        $docId = $this->idPositivo($id, 'documento');
-        if ($docId === null) {
-            return;
-        }
-
-        $input = new LimpiarInputs();
-        $archivos = $this->app->request()->files->getData();
-        $entradaArchivo = $archivos['archivo'] ?? null;
-
-        if (!is_array($entradaArchivo)) {
-            $this->jsonError('Debe adjuntar el nuevo archivo en el campo "archivo".', 422);
-            return;
-        }
-
-        $tipoRaw = $input->get('tipo_documento_id');
-        $nuevoTipoId = is_numeric($tipoRaw) && (int) $tipoRaw > 0 ? (int) $tipoRaw : null;
-        $empRaw = $input->get('empleado_id');
-        $empleadoId = is_numeric($empRaw) && (int) $empRaw > 0 ? (int) $empRaw : null;
-        $famRaw = $input->get('familia_id');
-        $familiaId = is_numeric($famRaw) && (int) $famRaw > 0 ? (int) $famRaw : null;
-
-        try {
-            $documento = $this->gestorDocumentos->reemplazar($docId, $entradaArchivo, $nuevoTipoId, $empleadoId, $familiaId);
-            $this->jsonOk(self::formatearDocumento($documento), 'Documento actualizado; versión anterior pasada a No vigente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 500);
-        }
-    }
-
-    public function descargarDocumento(string $id): void
-    {
-        if ($this->gestorDocumentos === null) {
-            $this->app->halt(500, 'Servicio documental no disponible.');
-            return;
-        }
-
-        $documento = ctype_digit($id) && (int) $id > 0 ? DocumentosModel::query()->find((int) $id) : null;
-        if (!$documento instanceof DocumentosModel) {
-            $this->app->halt(404, 'Documento no encontrado.');
-            return;
-        }
-
-        try {
-            $rutaAbsoluta = $this->gestorDocumentos->rutaAbsoluta($documento);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->app->halt($codigo >= 400 && $codigo < 600 ? $codigo : 404, $e->getMessage());
-            return;
-        }
-
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($rutaAbsoluta);
-        $mimesPermitidos = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-        if (!is_string($mime) || !in_array($mime, $mimesPermitidos, true)) {
-            $this->app->halt(415, 'Tipo de archivo no permitido.');
-            return;
-        }
-
-        $disposicion = ($this->app->request()->query['descargar'] ?? '') === '1' ? 'attachment' : 'inline';
-        $nombreSeguro = str_replace(["\r", "\n", '"'], '', (string) $documento->nombre_original) ?: basename($rutaAbsoluta);
-
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: private, no-store');
-        header('Content-Type: ' . $mime);
-        header('Content-Disposition: ' . $disposicion . '; filename="' . $nombreSeguro . '"');
-        if (($tamano = filesize($rutaAbsoluta)) !== false) {
-            header('Content-Length: ' . (string) $tamano);
-        }
-
-        readfile($rutaAbsoluta);
-        if (empty(getenv('PHPUNIT_TEST')) && PHP_SAPI !== 'cli') {
-            exit;
-        }
-    }
-
     public function asignarDiscapacidad(string $id): void
     {
         $empleadoId = $this->idPositivo($id, 'empleado');
@@ -697,107 +495,33 @@ class RegistrosEmpleadosController extends BaseController
             return;
         }
 
-        $empleado = EmpleadosModel::query()->with('persona')->find($empleadoId);
+        $empleado = EmpleadosModel::query()->with('persona:persona_id')->find($empleadoId);
         if (!$empleado instanceof EmpleadosModel || !$empleado->persona instanceof PersonasModel) {
             $this->jsonError('Trabajador no encontrado.', 404);
             return;
         }
 
-        $input = new LimpiarInputs();
-        $gradoRaw = $input->get('grado_discapacidad_id');
-        $gradoId = is_numeric($gradoRaw) && (int) $gradoRaw > 0 ? (int) $gradoRaw : null;
-        $tipoNombre = trim((string) $input->get('tipo_discapacidad', ''));
-        $numeroCarnet = trim((string) $input->get('numero_carnet', ''));
-        $entidadEmisora = trim((string) $input->get('entidad_emisora', 'CONAPDIS')) ?: 'CONAPDIS';
-        $descripcion = trim((string) $input->get('descripcion', ''));
-        $emisionRaw = trim((string) $input->get('fecha_emision_carnet', ''));
-        $vencimientoRaw = trim((string) $input->get('fecha_vencimiento_carnet', ''));
-        $fechaEmision = preg_match('/^\d{4}-\d{2}-\d{2}$/', $emisionRaw) === 1 ? $emisionRaw : date('Y-m-d');
-        $fechaVencimiento = preg_match('/^\d{4}-\d{2}-\d{2}$/', $vencimientoRaw) === 1
-            ? $vencimientoRaw
-            : date('Y-m-d', strtotime('+5 years'));
-
-        if ($gradoId === null || !GradoDiscapacidadModel::query()->whereKey($gradoId)->exists()) {
-            $this->jsonError('Debe seleccionar un grado de discapacidad válido.', 422);
-            return;
-        }
-        if ($numeroCarnet === '') {
-            $this->jsonError('El número de carnet CONAPDIS es obligatorio.', 422);
-            return;
-        }
-
         try {
-            $datosDisc = [
-                'persona_id' => (int) $empleado->persona_id,
-                'grado_discapacidad_id' => $gradoId,
-                'numero_carnet' => substr($numeroCarnet, 0, 30),
-                'entidad_emisora' => substr($entidadEmisora, 0, 100),
-                'descripcion' => $descripcion !== '' ? $descripcion : null,
-                'dirigido' => $tipoNombre !== '' ? substr($tipoNombre, 0, 30) : 'Trabajador',
-                'fecha_emision_carnet' => $fechaEmision,
-                'fecha_vencimiento_carnet' => $fechaVencimiento,
-            ];
+            $resultado = $this->discapacidadService->asignarConDocumento(
+                personaId: (int) $empleado->persona_id,
+                empleadoId: $empleadoId,
+                familiaId: null,
+                input: new LimpiarInputs(),
+                archivoSubido: $this->archivoSubido('archivo'),
+                rolPorDefecto: 'Trabajador',
+            );
 
-            $existente = DetalleDiscapacidadModel::query()
-                ->where('persona_id', (int) $empleado->persona_id)
-                ->orderByDesc('dt_discapacidad_id')
-                ->first();
-
-            if ($existente instanceof DetalleDiscapacidadModel) {
-                $existente->fill($datosDisc);
-                $existente->save();
-                $detalle = $existente;
-                $codigoHttp = 200;
-                $mensaje = 'Discapacidad actualizada correctamente para el trabajador.';
-            } else {
-                $detalle = DetalleDiscapacidadModel::query()->create($datosDisc);
-                $codigoHttp = 201;
-                $mensaje = 'Discapacidad asignada correctamente al trabajador.';
-            }
-
-            $archivo = $this->app->request()->files->getData()['archivo'] ?? null;
-            $documentoId = null;
-            if (
-                $this->gestorDocumentos !== null
-                && is_array($archivo)
-                && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
-            ) {
-                $doc = $this->gestorDocumentos->subir($archivo, 10, $empleadoId);
-                $documentoId = (int) $doc->documentos_id;
-            }
+            $mensaje = $resultado['creado']
+                ? 'Discapacidad asignada correctamente al trabajador.'
+                : 'Discapacidad actualizada correctamente para el trabajador.';
 
             $this->jsonOk([
-                'dt_discapacidad_id' => (int) $detalle->dt_discapacidad_id,
-                'persona_id' => (int) $empleado->persona_id,
-                'documento_id' => $documentoId,
-            ], $mensaje, $codigoHttp);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar la discapacidad del trabajador.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+                'dt_discapacidad_id' => $resultado['dt_discapacidad_id'],
+                'persona_id' => $resultado['persona_id'],
+                'documento_id' => $resultado['documento_id'],
+            ], $mensaje, $resultado['creado'] ? 201 : 200);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la discapacidad del trabajador.', 500);
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function formatearDocumento(DocumentosModel $documento): array
-    {
-        return [
-            'documentos_id' => (int) $documento->documentos_id,
-            'tipo_documento_id' => (int) $documento->tipo_documento_id,
-            'tipo_documento' => (string) ($documento->tipoDocumento?->tipo_documentos ?? ''),
-            'persona_id' => (int) $documento->persona_id,
-            'codigo' => (string) ($documento->codigo ?? ''),
-            'ruta' => (string) $documento->ruta,
-            'estatus_documento' => (string) ($documento->estatus_documento ?? 'Vigente'),
-            'nombre_original' => (string) $documento->nombre_original,
-            'tamano' => (int) $documento->tamano,
-            'formato' => (string) $documento->formato,
-            'fecha_subida' => $documento->fecha_subida?->format('Y-m-d H:i:s'),
-            'url_descarga' => '/documentos/' . (int) $documento->documentos_id,
-        ];
     }
 }

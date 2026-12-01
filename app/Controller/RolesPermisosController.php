@@ -65,9 +65,8 @@ final class RolesPermisosController extends BaseController
         try {
             $rol = $this->usuariosService->guardarRol(null, (string) $input->get('rol'));
             $this->jsonOk(['rol_id' => (int) $rol->rol_id, 'rol' => (string) $rol->rol], 'Rol creado correctamente.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo crear el rol.', 422);
         }
     }
 
@@ -91,9 +90,8 @@ final class RolesPermisosController extends BaseController
         try {
             $rol = $this->usuariosService->guardarRol($rolId, (string) $input->get('rol'));
             $this->jsonOk(['rol_id' => (int) $rol->rol_id, 'rol' => (string) $rol->rol], 'Rol actualizado correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo actualizar el rol.', 422);
         }
     }
 
@@ -108,16 +106,7 @@ final class RolesPermisosController extends BaseController
         }
 
         $datos = $this->app->request()->data->getData();
-        $rawIds = is_array($datos['permiso_ids'] ?? null) ? $datos['permiso_ids'] : [];
-        $sincronizar = !array_key_exists('sincronizar_usuarios', $datos)
-            || filter_var($datos['sincronizar_usuarios'], FILTER_VALIDATE_BOOLEAN);
-
-        $permisoIds = [];
-        foreach ($rawIds as $val) {
-            if (is_numeric($val) && (int) $val > 0) {
-                $permisoIds[] = (int) $val;
-            }
-        }
+        $permisoIds = $this->parsearListaIdsEnteros($datos['permiso_ids'] ?? []);
 
         try {
             $this->usuariosService->actualizarPermisosRol($rolId, $permisoIds, $sincronizar);
@@ -125,9 +114,8 @@ final class RolesPermisosController extends BaseController
                 'rol_id' => $rolId,
                 'total_permisos' => count($permisoIds),
             ], 'Permisos del rol actualizados correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 422);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudieron actualizar los permisos del rol.', 422);
         }
     }
 }

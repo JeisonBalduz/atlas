@@ -1,3 +1,5 @@
+const resolutoresPorDialogo = new WeakMap();
+
 /**
  * Controlador único para diálogos `<dialog role="alertdialog">` (`components/modal_alerta_confirmacion.blade.php`).
  * Encapsula apertura, promesa booleana (aceptar/cancelar), cierre por backdrop y actualización dinámica de textos.
@@ -17,17 +19,15 @@ export const crearConfirmadorDialogo = (selector) => {
   const btnCancelar = dialogo.querySelector('[data-confirmar-cancelar]');
   const btnAceptar = dialogo.querySelector('[data-confirmar-aceptar]');
 
-  let resolverActual = null;
-
   if (!dialogo.dataset.confirmadorVinculado) {
     dialogo.dataset.confirmadorVinculado = '1';
 
     dialogo.addEventListener('close', () => {
       const aceptado = dialogo.returnValue === 'aceptar';
       dialogo.returnValue = '';
-      if (typeof resolverActual === 'function') {
-        const resolver = resolverActual;
-        resolverActual = null;
+      const resolver = resolutoresPorDialogo.get(dialogo);
+      resolutoresPorDialogo.delete(dialogo);
+      if (typeof resolver === 'function') {
         resolver(aceptado);
       }
     });
@@ -50,7 +50,7 @@ export const crearConfirmadorDialogo = (selector) => {
   }
 
   return (opciones = {}) => {
-    if (resolverActual || dialogo.open) {
+    if (resolutoresPorDialogo.has(dialogo) || dialogo.open) {
       return Promise.resolve(false);
     }
 
@@ -66,7 +66,7 @@ export const crearConfirmadorDialogo = (selector) => {
     }
 
     return new Promise((resolve) => {
-      resolverActual = resolve;
+      resolutoresPorDialogo.set(dialogo, resolve);
       dialogo.returnValue = '';
       dialogo.showModal();
     });

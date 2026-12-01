@@ -1,4 +1,5 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { renderAvatarPersona } from '/js/utils/html.js';
 
 /**
  * Construye las columnas de DataTables para la tabla de Precarga de Beneficios Masivos.
@@ -27,17 +28,29 @@ export const columnasTablaPrecargaBeneficios = (idsExcluidos) => [
   },
   {
     data: 'nombre_completo',
-    render: (valor, _t, fila) => {
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => {
       const badgeRol = crearBadge(
-        fila.rol_parentesco || 'Titular',
-        fila.es_empleado ? 'sky' : 'yellow',
+        filaRegistro.rol_parentesco || 'Titular',
+        filaRegistro.es_empleado ? 'sky' : 'yellow',
       );
+      const avatarHtml = renderAvatarPersona({
+        esFamiliar: !filaRegistro.es_empleado,
+        src: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+        cedula: filaRegistro.cedula,
+        nombre: valorCelda || 'Beneficiario',
+        claseTamano: 'h-9 w-9',
+      });
       return `
-        <div class="space-y-0.5">
-          <span class="block font-medium text-zinc-900">${valor || '—'}</span>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-            ${badgeRol}
-            <span>${fila.tipo_beneficio || ''}</span>
+        <div class="flex items-center gap-3 min-w-48">
+          ${avatarHtml}
+          <div class="space-y-0.5 min-w-0">
+            <span class="block font-medium text-zinc-900">${valorCelda || '—'}</span>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+              ${badgeRol}
+              <span>${filaRegistro.tipo_beneficio || ''}</span>
+            </div>
           </div>
         </div>
       `;
@@ -45,10 +58,12 @@ export const columnasTablaPrecargaBeneficios = (idsExcluidos) => [
   },
   {
     data: 'cedula',
-    render: (valor) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valor || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
   {
     data: 'edad',
-    render: (valor) => `<span class="whitespace-nowrap text-zinc-700">${valor || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="whitespace-nowrap text-zinc-700">${valorCelda || '—'}</span>`,
   },
 ];

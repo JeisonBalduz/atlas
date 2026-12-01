@@ -46,13 +46,12 @@
         {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de empleados --}}
         <header class="col-span-full lg:col-span-8 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div class="space-y-1.5">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                    <i data-lucide="user-cog" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                    <span>Actualización de Expediente</span>
+                <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                    <span>Actualización de Expediente <span class="text-red-600 font-bold">INCES</span></span>
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Empleado</h1>
                 <p id="subtitulo-editar-empleado" class="text-sm text-zinc-400">
-                    Actualiza la información personal, ubicación, teléfonos y recaudos vigentes del trabajador.
+                    Actualiza la información personal, ubicación, teléfonos y recaudos vigentes del trabajador
                 </p>
             </div>
 
@@ -63,13 +62,13 @@
                     data-codigo-empleado="{{ $empleado->codigo_empleado ?? '' }}"
                     data-cedula-empleado="{{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}"
                     data-nombre-empleado="{{ trim(($persona->primer_nombre ?? '') . ' ' . ($persona->segundo_nombre ?? '') . ' ' . ($persona->primer_apellido ?? '') . ' ' . ($persona->segundo_apellido ?? '')) }}"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer">
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer">
                     <i data-lucide="heart-handshake" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Familiares</span>
                 </button>
 
                 <a href="/empleado/registros"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-marca-400 focus:ring-offset-2 focus:ring-offset-zinc-950">
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
                     <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Volver a Empleados</span>
                 </a>
@@ -80,7 +79,7 @@
         <aside class="col-span-full lg:col-span-4 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Identificación en Nómina</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                     <i data-lucide="badge-check" class="h-5 w-5" aria-hidden="true"></i>
                 </div>
             </div>
@@ -93,18 +92,18 @@
                         Cédula: {{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}
                     </p>
                 </div>
-                <span id="badge-estatus-nomina-header"
-                    class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-                    @if (((int) ($empleado->estatus_actual ?? 1)) === 2)
-                        Pendiente de Documentos
-                    @elseif (((int) ($empleado->estatus_actual ?? 1)) === 3)
-                        Sin Contratar
-                    @elseif (((int) ($empleado->estatus_actual ?? 1)) === 1)
-                        Activo en Nómina
-                    @else
-                        Inactivo
-                    @endif
-                </span>
+                @component('components.badge_estatus', [
+                    'id' => 'badge-estatus-nomina-header',
+                    'estatus' => match ((int) ($empleado->estatus_actual ?? 1)) {
+                        2 => 'Pendiente de Documentos',
+                        3 => 'Sin Contratar',
+                        1 => 'Activo en Nómina',
+                        default => 'Inactivo',
+                    },
+                    'estatusActual' => (int) ($empleado->estatus_actual ?? 1),
+                    'claseExtra' => 'px-3 py-1 font-semibold',
+                ])
+                @endcomponent
             </div>
         </aside>
 
@@ -115,7 +114,7 @@
         <section class="col-span-full md:col-span-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
             <header>
                 <h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2>
-                <p class="text-sm text-zinc-500">Identificación civil del trabajador (impacta los documentos requeridos).</p>
+                <p class="text-sm text-zinc-500">Identificación civil del trabajador que define los documentos requeridos.</p>
             </header>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -338,7 +337,7 @@
                         'id' => 'estatus_actual',
                         'name' => 'estatus_actual',
                         'required' => true,
-                        'options' => ['1' => 'Activo / Contratado (1)', '2' => 'Pendiente de documentos (2)', '3' => 'Registrado sin contratar (3)', '0' => 'Inactivo (0)'],
+                        'options' => ['1' => 'Activo / Contratado', '2' => 'Pendiente de documentos', '3' => 'Registrado sin contratar', '0' => 'Inactivo'],
                         'selected' => (string) ($empleado->estatus_actual ?? '1'),
                     ])
                     @endcomponent
@@ -458,7 +457,7 @@
                     </div>
                     <button type="button"
                         id="btn-agregar-telefono"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 cursor-pointer">
+                        class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         <i data-lucide="plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span>Agregar teléfono</span>
                     </button>
@@ -471,7 +470,7 @@
                             $opActual = $tel['operadora'] ?? '';
                             $digActual = $tel['digitos'] ?? '';
                         @endphp
-                        <div data-fila-telefono class="rounded-2xl border {{ $esEmergencia ? 'border-marca-200 bg-marca-50/40' : 'border-slate-200 bg-slate-50/70' }} p-3.5 space-y-2.5 transition-colors">
+                        <div data-fila-telefono class="rounded-2xl border {{ $esEmergencia ? 'border-marca-200 bg-marca-50' : 'border-slate-200 bg-slate-50' }} p-3.5 space-y-2.5 transition-colors">
                             <div class="flex items-start gap-2">
                                 <div class="grid grid-cols-[6.75rem_1fr] gap-2 flex-1">
                                     <div>
@@ -499,7 +498,7 @@
                                 <button type="button"
                                     data-eliminar-telefono
                                     title="Eliminar teléfono"
-                                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100 cursor-pointer">
+                                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer">
                                     <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -657,14 +656,14 @@
                 <div>
                     <h2 class="text-lg font-semibold text-zinc-900">Expediente Documental del Trabajador</h2>
                     <p class="text-sm text-zinc-500">
-                        Evaluación automática según cargo, nivel académico y estado civil (Contrato Colectivo INCES).
+                        Evaluación automática según cargo, nivel académico y estado civil conforme al Contrato Colectivo INCES.
                         Al subir un archivo nuevo de un documento existente, el anterior pasa a <strong>No vigente</strong> y el nuevo queda <strong>Vigente</strong>.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <span id="badge-contador-obligatorios"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'bg-green-400/20 text-green-800' : 'bg-yellow-400/20 text-yellow-900' }}">
+                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'border-green-200 bg-green-50 text-green-800' : 'border-yellow-200 bg-yellow-50 text-yellow-900' }}">
                         <i data-lucide="{{ $resumenDoc['completos'] ? 'check-circle-2' : 'file-warning' }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span id="texto-contador-obligatorios">Obligatorios vigentes: {{ $resumenDoc['obligatorios_cargados'] }} / {{ $resumenDoc['obligatorios_total'] }}</span>
                     </span>
@@ -691,11 +690,11 @@
 
             <footer class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
                 <a href="/empleado/registros"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                     Cancelar
                 </a>
                 <button type="submit"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer">
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Actualizar Empleado</span>
                 </button>
@@ -711,6 +710,8 @@
         'tamano' => 'lg',
     ])
     @endcomponent
+@include('components.templates.modal_tabla_familiares')
+@include('components.templates.fila_telefono_empleado')
 @endsection
 
 @push('scripts')

@@ -18,35 +18,26 @@ import {
   construirConfigCatalogos,
   renderTablaVaciaCatalogo,
 } from '/js/templates/tabla_catalogo.js';
-
-const leerEstadosDesdeDom = (contenedor) => {
-  if (!contenedor?.dataset?.estados) return {};
-  try {
-    return JSON.parse(contenedor.dataset.estados) || {};
-  } catch {
-    return {};
-  }
-};
+import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { cargarMunicipiosSelect } from '/js/utils/ubicacionSelects.js';
 
 const renderCampoFormularioCatalogo = (campo, registroEditar) => {
-  const idCampo = `modal-catalogo-${campo.nombre}`;
   let valorActual = registroEditar ? (registroEditar[campo.nombre] ?? '') : '';
-
   if (campo.tipo === 'date' && valorActual) {
     valorActual = String(valorActual).slice(0, 10);
   }
+  const idCampo = `modal-catalogo-${campo.nombre}`;
 
   if (campo.tipo === 'checkbox') {
     const marcado = registroEditar ? Boolean(valorActual) : (campo.valorDefecto ?? true);
-    const descripcion =
-      campo.nombre === 'activo'
-        ? 'Define si este registro aparece habilitado en los selectores de formularios.'
-        : '';
     return crearCheck({
       id: idCampo,
       nombre: campo.nombre,
       etiqueta: campo.etiqueta,
-      descripcion,
+      descripcion:
+        campo.nombre === 'activo'
+          ? 'Define si este registro aparece habilitado en los selectores de formularios.'
+          : campo.descripcionCheck || 'Disponible inmediatamente en los formularios de Atlas.',
       marcado,
     });
   }
@@ -64,53 +55,51 @@ const renderCampoFormularioCatalogo = (campo, registroEditar) => {
     });
   }
 
-  const maxAttr = campo.maximo ? `maxlength="${campo.maximo}"` : '';
-  const reqAttr = campo.requerido ? 'required' : '';
+  const esTextarea = campo.tipo === 'textarea';
+  const plantilla = document.getElementById(esTextarea ? 'tpl-campo-textarea-catalogo' : 'tpl-campo-input-catalogo');
+  if (plantilla instanceof HTMLTemplateElement) {
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(plantilla.content.cloneNode(true));
+    const etiqueta = wrapper.querySelector('label');
+    const control = wrapper.querySelector(esTextarea ? 'textarea' : 'input');
 
-  if (campo.tipo === 'textarea') {
-    return `
-      <div class="space-y-1.5">
-        <label for="${idCampo}" class="block text-sm font-medium text-zinc-900">${campo.etiqueta}</label>
-        <textarea
-          id="${idCampo}"
-          name="${campo.nombre}"
-          rows="3"
-          ${maxAttr}
-          ${reqAttr}
-          class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
-        >${valorActual}</textarea>
-      </div>
-    `;
+    if (etiqueta) {
+      etiqueta.setAttribute('for', idCampo);
+      etiqueta.textContent = campo.etiqueta;
+    }
+    if (control) {
+      control.id = idCampo;
+      control.name = campo.nombre;
+      if (campo.maximo) control.maxLength = Number(campo.maximo);
+      if (campo.requerido) control.required = true;
+      if (esTextarea) {
+        control.textContent = String(valorActual);
+      } else {
+        control.type = campo.tipo;
+        control.setAttribute('value', String(valorActual));
+        if (campo.min !== undefined) control.min = String(campo.min);
+        if (campo.max !== undefined) control.max = String(campo.max);
+        if (campo.step !== undefined) control.step = String(campo.step);
+      }
+    }
+    return wrapper.innerHTML;
   }
 
-  const minAttr = campo.min !== undefined ? `min="${campo.min}"` : '';
-  const maxNumAttr = campo.max !== undefined ? `max="${campo.max}"` : '';
-  const stepAttr = campo.step !== undefined ? `step="${campo.step}"` : '';
-
-  return `
-    <div class="space-y-1.5">
-      <label for="${idCampo}" class="block text-sm font-medium text-zinc-900">${campo.etiqueta}</label>
-      <input
-        id="${idCampo}"
-        name="${campo.nombre}"
-        type="${campo.tipo}"
-        value="${valorActual}"
-        ${maxAttr}
-        ${minAttr}
-        ${maxNumAttr}
-        ${stepAttr}
-        ${reqAttr}
-        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
-      />
-    </div>
-  `;
+  return '';
 };
 
-const renderFormularioCatalogo = (config, registroEditar) => `
-  <form id="form-modal-catalogo" class="space-y-4" novalidate>
-    ${config.campos.map((campo) => renderCampoFormularioCatalogo(campo, registroEditar)).join('')}
-  </form>
-`;
+const renderFormularioCatalogo = (config, registroEditar) => {
+  const plantillaForm = document.getElementById('tpl-form-modal-catalogo');
+  if (plantillaForm instanceof HTMLTemplateElement) {
+    const fragmento = plantillaForm.content.cloneNode(true);
+    const formulario = fragmento.querySelector('#form-modal-catalogo');
+    if (formulario) {
+      formulario.innerHTML = config.campos.map((campo) => renderCampoFormularioCatalogo(campo, registroEditar)).join('');
+    }
+    return fragmento;
+  }
+  return '';
+};
 
 const leerPayloadFormulario = (formulario, campos) => {
   const payload = {};
@@ -169,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const filtroMunicipio = document.getElementById('filtro-catalogo-municipio');
   const filtroActivo = document.getElementById('filtro-catalogo-activo');
 
-  const estadosMapa = leerEstadosDesdeDom(contenedorTabla);
+  const estadosMapa = leerJsonDataset(contenedorTabla, 'estados', {});
   const configCatalogos = construirConfigCatalogos(estadosMapa);
   const modalFormulario = new Modal('#modal-formulario-catalogo');
   const modalEliminar = new Modal('#modal-eliminar-catalogo');
@@ -195,29 +184,14 @@ document.addEventListener('DOMContentLoaded', () => {
     sincronizandoFiltros = false;
   };
 
-  const cargarMunicipiosSelect = async (selector, estadoId, valorSeleccionado = '', incluirTodos = false) => {
-    const base = incluirTodos ? { todos: 'Todos los municipios' } : {};
-    if (!estadoId || estadoId === 'todos') {
-      sincronizandoFiltros = incluirTodos;
-      actualizarOpcionesSelect(selector, base, incluirTodos ? 'todos' : '');
-      sincronizandoFiltros = false;
-      return;
-    }
-
-    const res = await Solicitud.get(`/api/catalogos/municipios`, {
-      params: { estado_id: estadoId },
-      claveCancelacion: `municipios:${selector}`,
-    });
-    if (res.aborted) return;
-
-    const lista = res.ok && Array.isArray(res.data?.data) ? res.data.data : [];
-    const municipios = {};
-    lista.forEach((m) => {
-      municipios[String(m.municipio_id)] = m.municipio;
-    });
-
+  const cargarMunicipiosSelectFiltro = async (selector, estadoId, valorSeleccionado = '', incluirTodos = false) => {
     sincronizandoFiltros = incluirTodos;
-    actualizarOpcionesSelect(selector, { ...base, ...municipios }, valorSeleccionado);
+    await cargarMunicipiosSelect({
+      selector,
+      estadoId,
+      valorSeleccionado,
+      incluirTodos,
+    });
     sincronizandoFiltros = false;
   };
 
@@ -263,7 +237,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const cargarCatalogo = async (claveCatalogo) => {
     const config = configCatalogos[claveCatalogo];
     if (!config) return;
-    if (tituloTabla) tituloTabla.textContent = config.titulo;
+    if (tituloTabla) {
+      tituloTabla.innerHTML = `${config.titulo} <span class="text-red-600">INCES</span>`;
+    }
 
     configurarVisibilidadFiltros(config);
     const params = obtenerParametrosFiltro(config);
@@ -275,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
-      mostrarToast('error', res.message || 'No se pudo consultar el catálogo.');
+      mostrarToast('error', res.message || 'No se pudo consultar la tabla maestra.');
       return;
     }
 
@@ -333,11 +309,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (estadoInicial) {
         actualizarOpcionesSelect('#modal-catalogo-estado_id', estadosMapa, estadoInicial);
-        cargarMunicipiosSelect('#modal-catalogo-municipio_id', estadoInicial, municipioInicial);
+        cargarMunicipiosSelectFiltro('#modal-catalogo-municipio_id', estadoInicial, municipioInicial);
       }
 
       selectEstadoModal.addEventListener('change', () => {
-        cargarMunicipiosSelect('#modal-catalogo-municipio_id', selectEstadoModal.value, '');
+        cargarMunicipiosSelectFiltro('#modal-catalogo-municipio_id', selectEstadoModal.value, '');
       });
       return;
     }
@@ -349,17 +325,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const abrirModalRegistro = (registroEditar = null) => {
     const config = configCatalogos[catalogoActivo];
+    const nodoFormulario = renderFormularioCatalogo(config, registroEditar);
     modalFormulario.abrir({
       titulo: registroEditar ? `Editar en ${config.titulo}` : `Nuevo en ${config.titulo}`,
       subtitulo: 'Los cambios se guardan directamente en la base de datos.',
-      contenidoHtml: renderFormularioCatalogo(config, registroEditar),
+      ...(nodoFormulario instanceof Node
+        ? { contenidoNodo: nodoFormulario }
+        : { contenidoHtml: nodoFormulario }),
       textoConfirmar: registroEditar ? 'Actualizar' : 'Guardar',
       textoCargando: 'Guardando...',
       alConfirmar: async (dlg) => {
         const formulario = dlg.querySelector('#form-modal-catalogo');
         const payload = formulario ? leerPayloadFormulario(formulario, config.campos) : null;
         if (!payload) {
-          notificarErrorFormulario(formulario, 'Completa todos los campos obligatorios del catálogo.');
+          notificarErrorFormulario(formulario, 'Completa todos los campos obligatorios de la tabla maestra.');
           return false;
         }
 
@@ -451,7 +430,11 @@ document.addEventListener('DOMContentLoaded', () => {
   filtroEstado?.addEventListener('change', async () => {
     if (sincronizandoFiltros) return;
     if (catalogoActivo === 'parroquias') {
-      await cargarMunicipiosSelect('#filtro-catalogo-municipio', filtroEstado.value, 'todos', true);
+      await Promise.all([
+        cargarMunicipiosSelectFiltro('#filtro-catalogo-municipio', filtroEstado.value, 'todos', true),
+        cargarCatalogo(catalogoActivo),
+      ]);
+      return;
     }
     cargarCatalogo(catalogoActivo);
   });

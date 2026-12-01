@@ -4,6 +4,7 @@ import { crearAlertaConfirmacion } from '/js/components/alerta/alerta.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { inicializarDropdownsAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { abrirModalFamiliaresEmpleado } from '/js/components/modal/abrirModalFamiliaresEmpleado.js';
+import { clonarEstadoVacio } from '/js/components/modal/estadosModal.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import { abrirModalFormularioDiscapacidad } from '/js/components/modal/modalDiscapacidad.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
@@ -25,43 +26,43 @@ const actualizarContadores = (resumen) => {
 // Recibe el arreglo de teléfonos del empleado; construye la lista compacta para el modal de Teléfonos.
 const renderListaTelefonosModal = (telefonos = []) => {
   if (!Array.isArray(telefonos) || telefonos.length === 0) {
-    return `
-      <div class="flex flex-col items-center justify-center gap-2.5 py-6 text-center">
-        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-zinc-500">
-          <i data-lucide="phone-off" class="h-5 w-5" aria-hidden="true"></i>
-        </div>
-        <p class="text-sm font-medium text-zinc-900">Sin teléfonos registrados</p>
-        <p class="text-xs text-zinc-500">Puedes registrar líneas de contacto desde la vista de edición del trabajador.</p>
-      </div>
-    `;
+    return clonarEstadoVacio({
+      icono: 'phone-off',
+      titulo: 'Sin teléfonos registrados',
+      descripcion: 'Puedes registrar líneas de contacto desde la vista de edición del trabajador.',
+    });
   }
 
-  return `
-    <ul class="space-y-2.5">
-      ${telefonos
-        .map(
-          (tel) => `
-            <li class="flex items-center justify-between gap-3 rounded-xl border ${tel.emergencia ? 'border-marca-200 bg-marca-50/50' : 'border-slate-200 bg-slate-50'} px-4 py-3">
-              <div class="flex items-center gap-2.5">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg ${tel.emergencia ? 'bg-marca text-white' : 'bg-white border border-slate-200 text-zinc-700'}">
-                  <i data-lucide="phone" class="h-4 w-4" aria-hidden="true"></i>
-                </span>
-                <span class="text-sm font-semibold text-zinc-900 tracking-wide">${tel.numero_telefono}</span>
-              </div>
-              ${crearBadge(tel.emergencia ? 'Emergencia' : 'Personal', tel.emergencia ? 'marca' : 'neutro')}
-            </li>
-          `
-        )
-        .join('')}
-    </ul>
-  `;
+  const lista = document.createElement('ul');
+  lista.className = 'space-y-2.5';
+  lista.innerHTML = telefonos
+    .map(
+      (tel) => `
+        <li class="flex items-center justify-between gap-3 rounded-xl border ${tel.emergencia ? 'border-marca-200 bg-marca-50' : 'border-slate-200 bg-slate-50'} px-4 py-3">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg ${tel.emergencia ? 'bg-marca text-white' : 'bg-white border border-slate-200 text-zinc-700'}">
+              <i data-lucide="phone" class="h-4 w-4" aria-hidden="true"></i>
+            </span>
+            <span class="text-sm font-semibold text-zinc-900 tracking-wide">${tel.numero_telefono}</span>
+          </div>
+          ${crearBadge(tel.emergencia ? 'Emergencia' : 'Personal', tel.emergencia ? 'marca' : 'neutro')}
+        </li>
+      `
+    )
+    .join('');
+  return lista;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
   inicializarDropdownsAcciones();
 
+  const filtroCargo = document.getElementById('filtro-cargo-empleado');
   const filtroEstatus = document.getElementById('filtro-estatus-empleado');
+  const filtroDependencia = document.getElementById('filtro-dependencia-empleado');
+  const filtroDepartamento = document.getElementById('filtro-departamento-empleado');
+  const filtroNivelAcademico = document.getElementById('filtro-nivel-academico-empleado');
+  const filtroCarrera = document.getElementById('filtro-carrera-empleado');
   const filtroActivo = document.getElementById('filtro-activo-empleado');
   const modalFamiliares = new Modal('#modal-familiares-empleado');
   const modalTelefonos = new Modal('#modal-telefonos-empleado');
@@ -73,7 +74,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const leerFiltros = () => {
     const filtros = {};
+    if (filtroCargo?.value && filtroCargo.value !== 'todos') filtros.cargo_id = filtroCargo.value;
     if (filtroEstatus?.value && filtroEstatus.value !== 'todos') filtros.estatus_id = filtroEstatus.value;
+    if (filtroDependencia?.value && filtroDependencia.value !== 'todos') filtros.dependencia_id = filtroDependencia.value;
+    if (filtroDepartamento?.value && filtroDepartamento.value !== 'todos') filtros.departamento_id = filtroDepartamento.value;
+    if (filtroNivelAcademico?.value && filtroNivelAcademico.value !== 'todos') filtros.nivel_academico_id = filtroNivelAcademico.value;
+    if (filtroCarrera?.value && filtroCarrera.value !== 'todos') filtros.carrera_id = filtroCarrera.value;
     if (filtroActivo?.value && filtroActivo.value !== 'todos') filtros.estatus_actual = filtroActivo.value;
     return filtros;
   };
@@ -118,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalTelefonos.abrir({
       titulo: `Teléfonos · ${empleado.nombre_completo || 'Trabajador'}`,
       subtitulo: `${empleado.codigo_empleado || ''} · ${empleado.cedula || ''}`,
-      contenidoHtml: renderListaTelefonosModal(empleado.telefonos || []),
+      contenidoNodo: renderListaTelefonosModal(empleado.telefonos || []),
     });
   };
 
@@ -136,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   tabla = new GestorDataTable('#tabla-empleados', {
     url: '/api/empleados/datatable',
-    ordenInicial: [[2, 'asc']],
+    ordenInicial: [[1, 'asc']],
     obtenerFiltros: leerFiltros,
     alCargar: (json) => actualizarContadores(json?.resumen),
     columnas: columnasTablaEmpleados(),
@@ -151,8 +157,17 @@ document.addEventListener('DOMContentLoaded', () => {
     },
   });
 
-  filtroEstatus?.addEventListener('change', () => tabla.recargar(false));
-  filtroActivo?.addEventListener('change', () => tabla.recargar(false));
+  [
+    filtroCargo,
+    filtroEstatus,
+    filtroDependencia,
+    filtroDepartamento,
+    filtroNivelAcademico,
+    filtroCarrera,
+    filtroActivo,
+  ].forEach((selectorFiltro) => {
+    selectorFiltro?.addEventListener('change', () => tabla.recargar(false));
+  });
 
   document.getElementById('modal-familiares-empleado')?.addEventListener('click', (evento) => {
     if (evento.target.closest('[data-reintentar-familiares]') && ultimaFilaFamiliares) {

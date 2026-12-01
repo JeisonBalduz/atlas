@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
+use App\Controller\DetallesVacacionesController;
+use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
 use App\Controller\FichaTecnicaController;
@@ -73,6 +75,10 @@ $router->get('/empleado/familiar/editar', [EditarFamiliarController::class, 'ren
 $router->get('/vacaciones', [RegistroVacacionesController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
+// Ruta general de detalles de vacaciones y colectivas
+$router->get('/vacaciones/detalles', [DetallesVacacionesController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
 // Ruta de revisión y aprobación de precarga de vacaciones colectivas
 $router->get('/vacaciones/colectivas/precarga', [RegistroVacacionesController::class, 'renderPrecargaColectivas'])
     ->addMiddleware(SesionMiddleware::class);
@@ -111,7 +117,7 @@ $router->get('/ficha-tecnica', [FichaTecnicaController::class, 'render'])
 $router->get('/archivos', [ArchivosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
-$router->get('/documentos/@id:[0-9]+', [RegistrosEmpleadosController::class, 'descargarDocumento'])
+$router->get('/documentos/@id:[0-9]+', [DocumentosController::class, 'descargarDocumento'])
     ->addMiddleware(SesionMiddleware::class);
 
 // Cerramos la sesión

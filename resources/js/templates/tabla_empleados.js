@@ -1,14 +1,45 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { escaparHtml, renderAvatarCircular, renderAvatarInicialesFamiliar } from '/js/utils/html.js';
 
 const renderTextoSimple = (valor) => `<span class="font-medium text-zinc-900 whitespace-nowrap">${valor || '—'}</span>`;
 
 const renderNombre = (nombre, fila) => {
-  const correo = fila.correo ? `<span class="block text-xs text-zinc-500">${fila.correo}</span>` : '';
-  return `<div class="min-w-44"><span class="font-semibold text-zinc-900">${nombre || '—'}</span>${correo}</div>`;
+  const avatarHtml = renderAvatarCircular({
+    src: fila.foto_url || null,
+    cedula: 'foto_url' in fila ? null : fila.cedula_numero || fila.cedula,
+    nombre: nombre || 'Trabajador',
+    claseTamano: 'h-9 w-9',
+  });
+  const codigoHtml = fila.codigo_empleado
+    ? `<span class="block text-xs font-medium text-zinc-900">${escaparHtml(fila.codigo_empleado)}</span>`
+    : '';
+  const correoHtml = fila.correo
+    ? `<span class="block text-xs text-zinc-500">${escaparHtml(fila.correo)}</span>`
+    : '';
+  const textoAcademico = [fila.nivel_academico, fila.carrera]
+    .map((parte) => String(parte || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const badgeAcademicoHtml = textoAcademico
+    ? `<div class="mt-1">${crearBadge(textoAcademico, 'marca')}</div>`
+    : '';
+
+  return `
+    <div class="flex items-start gap-3 min-w-60">
+      ${avatarHtml}
+      <div class="min-w-0">
+        <span class="block font-semibold text-zinc-900">${escaparHtml(nombre || '—')}</span>
+        ${codigoHtml}
+        ${correoHtml}
+        ${badgeAcademicoHtml}
+      </div>
+    </div>
+  `;
 };
 
 // Recibe el objeto discapacidad y la fila; renderiza botón "Ver" si ya tiene discapacidad o "Asignar" si no.
@@ -36,15 +67,16 @@ const renderDiscapacidad = (discapacidad, fila) => {
 
 const renderEstatus = (fila) => {
   if (Number(fila.estatus_actual) === 2) {
-    return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadge('Pendiente', 'yellow')}</div>`;
+    return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadgeEstatus('Pendiente', { estatusActual: 2 })}</div>`;
   }
   if (Number(fila.estatus_actual) === 3) {
-    return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadge('Sin contratar', 'neutro')}</div>`;
+    return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${crearBadgeEstatus('Sin contratar', { estatusActual: 3 })}</div>`;
   }
 
-  const colorEstatus = fila.activo ? 'marca' : 'red';
-  const badgePrincipal = crearBadge(fila.estatus || 'Sin estatus', colorEstatus);
-  const badgeInactivo = fila.activo ? '' : ` ${crearBadge('Inactivo', 'red')}`;
+  const badgePrincipal = crearBadgeEstatus(fila.estatus || 'Sin estatus', {
+    estatusActual: fila.activo ? fila.estatus_actual : 0,
+  });
+  const badgeInactivo = fila.activo ? '' : ` ${crearBadgeEstatus('Inactivo', { estatusActual: 0 })}`;
 
   return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${badgePrincipal}${badgeInactivo}</div>`;
 };
@@ -180,38 +212,45 @@ const renderAccionesDropdown = (fila) => {
 };
 
 export const columnasTablaEmpleados = () => [
-  { data: 'codigo_empleado', name: 'codigo_empleado', render: (valor) => renderTextoSimple(valor) },
-  { data: 'cedula', name: 'cedula', render: (valor) => renderTextoSimple(valor) },
-  { data: 'nombre_completo', name: 'nombre_completo', render: (valor, _t, fila) => renderNombre(valor, fila) },
+  { data: 'cedula', name: 'cedula', defaultContent: '—', render: (valorCelda) => renderTextoSimple(valorCelda) },
+  {
+    data: 'nombre_completo',
+    name: 'nombre_completo',
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => renderNombre(valorCelda, filaRegistro),
+  },
   {
     data: 'edad_texto',
     name: 'edad_texto',
     className: 'text-center',
-    render: (valor) => `<span class="text-zinc-900 whitespace-nowrap">${valor || '—'}</span>`,
+    defaultContent: '—',
+    render: (valorCelda) => `<span class="text-zinc-900 whitespace-nowrap">${valorCelda || '—'}</span>`,
   },
-  { data: 'cargo', name: 'cargo', render: (valor) => valor || '—' },
-  { data: 'departamento', name: 'departamento', render: (valor) => valor || '—' },
-  { data: 'dependencia', name: 'dependencia', render: (valor) => valor || '—' },
+  { data: 'cargo', name: 'cargo', defaultContent: '—', render: (valorCelda) => valorCelda || '—' },
+  { data: 'departamento', name: 'departamento', defaultContent: '—', render: (valorCelda) => valorCelda || '—' },
+  { data: 'dependencia', name: 'dependencia', defaultContent: '—', render: (valorCelda) => valorCelda || '—' },
   {
     data: 'discapacidad',
     name: 'discapacidad',
     orderable: false,
     searchable: false,
     className: 'text-center',
-    render: (valor, _t, fila) => renderDiscapacidad(valor, fila),
+    defaultContent: '—',
+    render: (valorCelda, _tipoRender, filaRegistro) => renderDiscapacidad(valorCelda, filaRegistro),
   },
   {
     data: 'estatus_actual',
     name: 'estatus_actual',
     className: 'text-center',
-    render: (_valor, _t, fila) => renderEstatus(fila),
+    defaultContent: 'Pendiente',
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderEstatus(filaRegistro),
   },
   {
     data: null,
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_d, _t, fila) => renderAccionesDropdown(fila),
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderAccionesDropdown(filaRegistro),
   },
 ];
 
@@ -228,7 +267,12 @@ const renderFilaTablaFamiliaresModal = (fam) => {
   return `
     <tr class="hover:bg-slate-50/70 transition-colors">
       <td class="px-3.5 py-2.5 font-medium text-zinc-900 whitespace-nowrap">${fam.cedula || '—'}</td>
-      <td class="px-3.5 py-2.5 font-medium text-zinc-900">${fam.nombre_completo || '—'}</td>
+      <td class="px-3.5 py-2.5 font-medium text-zinc-900">
+        <div class="flex items-center gap-2.5">
+          ${renderAvatarInicialesFamiliar({ nombre: fam.nombre_completo, claseTamano: 'h-8 w-8' })}
+          <span>${fam.nombre_completo || '—'}</span>
+        </div>
+      </td>
       <td class="px-3.5 py-2.5 whitespace-nowrap">${crearBadge(fam.parentesco || 'Sin definir', 'marca')}</td>
       <td class="px-3.5 py-2.5 whitespace-nowrap text-zinc-600">
         <span>${formatearFecha(fam.fecha_nacimiento)}</span>
@@ -247,55 +291,38 @@ export const renderTablaFamiliaresEmpleado = (payload, empleadoIdFallback) => {
   const lista = Array.isArray(payload?.data) ? payload.data : [];
 
   if (lista.length === 0) {
-    return `
-      <div class="flex flex-col items-center justify-center gap-4 py-10 text-center">
-        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-zinc-500">
-          <i data-lucide="users" class="h-6 w-6" aria-hidden="true"></i>
-        </div>
-        <div class="max-w-sm space-y-1">
-          <p class="text-sm font-semibold text-zinc-900">Este trabajador no tiene familiares registrados</p>
-          <p class="text-xs text-zinc-500">Puedes asociar su carga familiar ahora mismo usando el botón inferior.</p>
-        </div>
-        <a href="/empleado/registrar/familiar?empleado=${empleadoId}"
-           class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-marca-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-marca active:scale-[0.98]">
-          <i data-lucide="user-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          <span>Registrar familiar</span>
-        </a>
-      </div>
-    `;
+    const plantillaVacio = document.getElementById('tpl-modal-familiares-vacio');
+    if (plantillaVacio instanceof HTMLTemplateElement) {
+      const fragmento = plantillaVacio.content.cloneNode(true);
+      const enlace = fragmento.querySelector('[data-enlace-asignar-familiar]');
+      if (enlace) {
+        enlace.setAttribute('href', `/empleado/registrar/familiar?empleado=${empleadoId}`);
+      }
+      return fragmento;
+    }
+    return '<p class="py-6 text-center text-sm text-zinc-500">Este trabajador no tiene familiares registrados.</p>';
   }
 
-  return `
-    <div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <div class="text-xs text-zinc-600">
-          <span class="font-semibold text-zinc-900">${lista.length}</span>
-          ${lista.length === 1 ? 'familiar registrado' : 'familiares registrados'}
-          ${empleado.departamento ? ` · <span>${empleado.departamento}</span>` : ''}
-        </div>
-        <a href="/empleado/registrar/familiar?empleado=${empleadoId}"
-           class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-marca-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-marca active:scale-[0.98]">
-          <i data-lucide="user-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          <span>Agregar familiar</span>
-        </a>
-      </div>
+  const plantillaTabla = document.getElementById('tpl-modal-familiares-tabla');
+  if (plantillaTabla instanceof HTMLTemplateElement) {
+    const fragmento = plantillaTabla.content.cloneNode(true);
+    const nodoTotal = fragmento.querySelector('[data-total-familiares]');
+    const enlaceAgregar = fragmento.querySelector('[data-enlace-agregar-familiar]');
+    const nodoBody = fragmento.querySelector('[data-tbody-familiares]');
 
-      <div class="overflow-x-auto rounded-xl border border-slate-200">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            <tr>
-              <th class="px-3.5 py-2.5">Cédula</th>
-              <th class="px-3.5 py-2.5">Nombre completo</th>
-              <th class="px-3.5 py-2.5">Parentesco</th>
-              <th class="px-3.5 py-2.5">Nacimiento / Edad</th>
-              <th class="px-3.5 py-2.5 text-center">Género</th>
-              <th class="px-3.5 py-2.5 text-center">Tomo / Folio</th>
-              <th class="px-3.5 py-2.5 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 bg-white">${lista.map(renderFilaTablaFamiliaresModal).join('')}</tbody>
-        </table>
-      </div>
-    </div>
-  `;
+    if (nodoTotal) {
+      const textoDepartamento = empleado.departamento ? ` · ${empleado.departamento}` : '';
+      const etiquetaRegistro = lista.length === 1 ? 'familiar registrado' : 'familiares registrados';
+      nodoTotal.textContent = `${lista.length} ${etiquetaRegistro}${textoDepartamento}`;
+    }
+    if (enlaceAgregar) {
+      enlaceAgregar.setAttribute('href', `/empleado/registrar/familiar?empleado=${empleadoId}`);
+    }
+    if (nodoBody) {
+      nodoBody.innerHTML = lista.map(renderFilaTablaFamiliaresModal).join('');
+    }
+    return fragmento;
+  }
+
+  return '';
 };

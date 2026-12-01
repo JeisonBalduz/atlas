@@ -33,16 +33,16 @@ export const parsearFechaFlexible = (valor) => {
     const anio = valor.getFullYear();
     const mes = valor.getMonth() + 1;
     const dia = valor.getDate();
-    const dd = String(dia).padStart(2, '0');
-    const mm = String(mes).padStart(2, '0');
-    const yyyy = String(anio).padStart(4, '0');
+    const diaTexto = String(dia).padStart(2, '0');
+    const mesTexto = String(mes).padStart(2, '0');
+    const anioTexto = String(anio).padStart(4, '0');
     return {
       anio,
       mes,
       dia,
       date: new Date(anio, mes - 1, dia),
-      visual: `${dd}-${mm}-${yyyy}`,
-      iso: `${yyyy}-${mm}-${dd}`,
+      visual: `${diaTexto}-${mesTexto}-${anioTexto}`,
+      iso: `${anioTexto}-${mesTexto}-${diaTexto}`,
     };
   }
 
@@ -77,17 +77,17 @@ export const parsearFechaFlexible = (valor) => {
     return null;
   }
 
-  const dd = String(dia).padStart(2, '0');
-  const mm = String(mes).padStart(2, '0');
-  const yyyy = String(anio).padStart(4, '0');
+  const diaTexto = String(dia).padStart(2, '0');
+  const mesTexto = String(mes).padStart(2, '0');
+  const anioTexto = String(anio).padStart(4, '0');
 
   return {
     anio,
     mes,
     dia,
     date: fecha,
-    visual: `${dd}-${mm}-${yyyy}`,
-    iso: `${yyyy}-${mm}-${dd}`,
+    visual: `${diaTexto}-${mesTexto}-${anioTexto}`,
+    iso: `${anioTexto}-${mesTexto}-${diaTexto}`,
   };
 };
 
@@ -97,10 +97,10 @@ export const fechaVisualAIso = (valorVisual) => parsearFechaFlexible(valorVisual
 
 export const obtenerFechaHoyLocalIso = () => {
   const hoy = new Date();
-  const yyyy = String(hoy.getFullYear()).padStart(4, '0');
-  const mm = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dd = String(hoy.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+  const anioTexto = String(hoy.getFullYear()).padStart(4, '0');
+  const mesTexto = String(hoy.getMonth() + 1).padStart(2, '0');
+  const diaTexto = String(hoy.getDate()).padStart(2, '0');
+  return `${anioTexto}-${mesTexto}-${diaTexto}`;
 };
 
 const resolverElementoInput = (selectorOInput) => {

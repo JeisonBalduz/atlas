@@ -3,8 +3,8 @@
     $obligatorio = !empty($rec['obligatorio']);
     $esTitular = !empty($rec['es_titular']);
     $bordeClase = $cargado
-        ? 'border-green-200 bg-green-50/40'
-        : ($obligatorio ? 'border-yellow-300 bg-yellow-50/40' : 'border-slate-200 bg-slate-50/40');
+        ? 'border-green-200 bg-green-50'
+        : ($obligatorio ? 'border-yellow-200 bg-yellow-50' : 'border-slate-200 bg-slate-50');
     $tipoId = $rec['tipo_documento_id'] ?? '';
     $inputId = ($prefijoId ?? 'doc') . '-' . $tipoId;
     $permitirSubidaDirecta = !empty($subidaDirecta);
@@ -16,11 +16,11 @@
             <h3 class="text-sm font-semibold text-zinc-900">{{ $rec['etiqueta'] }}</h3>
             <div class="flex items-center gap-1.5 shrink-0">
                 @if ($cargado)
-                    <span class="inline-flex items-center rounded-md bg-green-400/20 px-2 py-0.5 text-[11px] font-semibold text-green-800 whitespace-nowrap">Vigente</span>
+                    <span class="inline-flex items-center rounded-md border border-green-200 bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 whitespace-nowrap">Vigente</span>
                 @elseif ($obligatorio)
-                    <span class="inline-flex items-center rounded-md bg-yellow-400/20 px-2 py-0.5 text-[11px] font-semibold text-yellow-900 whitespace-nowrap">Obligatorio</span>
+                    <span class="inline-flex items-center rounded-md border border-yellow-200 bg-yellow-100 px-2 py-0.5 text-[11px] font-semibold text-yellow-900 whitespace-nowrap">Obligatorio</span>
                 @else
-                    <span class="inline-flex items-center rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 whitespace-nowrap">Opcional</span>
+                    <span class="inline-flex items-center rounded-md border border-slate-300 bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 whitespace-nowrap">Opcional</span>
                 @endif
             </div>
         </div>
@@ -49,7 +49,7 @@
         <div class="space-y-2">
             <div>
                 <label for="{{ $inputId }}" class="block text-[11px] font-medium text-zinc-600 mb-1">
-                    {{ $cargado ? 'Actualizar archivo (pasa anterior a No vigente)' : 'Adjuntar archivo (PDF/JPG/PNG)' }}
+                    {{ $cargado ? 'Actualizar archivo reemplaza el vigente' : 'Adjuntar archivo PDF, JPG o PNG' }}
                 </label>
                 <input id="{{ $inputId }}"
                     name="documentos[{{ $tipoId }}]"
@@ -62,7 +62,7 @@
             @if ($permitirSubidaDirecta)
                 <button type="button"
                     data-subir-documento-directo="{{ $tipoId }}"
-                    class="hidden w-full items-center justify-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-marca-700 cursor-pointer">
+                    class="hidden w-full items-center justify-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <i data-lucide="upload-cloud" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span>{{ $cargado ? 'Actualizar vigencia ahora' : 'Cargar documento ahora' }}</span>
                 </button>

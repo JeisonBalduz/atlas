@@ -55,7 +55,7 @@ export const filtrarRecaudosPorDiscapacidad = (
     tipo_documento_id: 10,
     etiqueta: "Certificado CONAPDIS / Informe Médico IVSS",
     obligatorio: false,
-    motivo: "Opcional · Soporte único de discapacidad registrada (CONAPDIS / IVSS)",
+    motivo: "Opcional · Soporte único de discapacidad registrada CONAPDIS o IVSS",
     es_titular: false,
     cargado: false,
   };
@@ -78,7 +78,7 @@ export const sincronizarReglaCedulaMenor = ({ inputFecha, inputCedula, avisoCedu
 
   inputCedula.required = !esMenorDeNueve;
   if (esMenorDeNueve) {
-    inputCedula.placeholder = "Opcional (< 9 años: se genera por Tomo/Folio)";
+    inputCedula.placeholder = "Opcional para menores de 9 años: se genera por Tomo/Folio";
     if (!String(inputCedula.value || "").trim()) {
       InputUI.establecerNeutral(inputCedula);
     }
@@ -129,13 +129,12 @@ export const sincronizarPanelDiscapacidad = ({
       spanTexto.textContent = estaActivo ? "Ocultar discapacidad" : "Asignar discapacidad";
     }
     botonToggle.classList.toggle("bg-marca", !estaActivo);
-    botonToggle.classList.toggle("text-white", !estaActivo);
     botonToggle.classList.toggle("hover:bg-marca-700", !estaActivo);
-    botonToggle.classList.toggle("border", estaActivo);
-    botonToggle.classList.toggle("border-red-200", estaActivo);
-    botonToggle.classList.toggle("bg-red-50", estaActivo);
-    botonToggle.classList.toggle("text-red-700", estaActivo);
-    botonToggle.classList.toggle("hover:bg-red-100", estaActivo);
+    botonToggle.classList.toggle("focus:ring-marca-500", !estaActivo);
+    botonToggle.classList.toggle("bg-red-600", estaActivo);
+    botonToggle.classList.toggle("hover:bg-red-700", estaActivo);
+    botonToggle.classList.toggle("focus:ring-red-500", estaActivo);
+    botonToggle.classList.add("text-white");
   }
 
   camposRequeridos.forEach((campo) => {

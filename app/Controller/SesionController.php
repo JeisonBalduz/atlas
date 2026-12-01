@@ -52,15 +52,12 @@ final class SesionController implements RenderInterfaces
             return;
         }
 
-        // Obtenemos los valores limpios
         $usuario = $this->input->get('usuario');
         $clave = $this->input->get('clave');
 
-        // Verificamos que el usuario exista
-        $vetificacionUsuario = $this->usuarioModel->existeUsuario($usuario);
-
-        // Si no devuelve nada, el usuario no existe
-        if (!$vetificacionUsuario) {
+        // 1 consulta SQL única para verificar existencia, hash de contraseña y estatus
+        $credencial = UsuarioModel::obtenerCredencialPorUsuario($usuario);
+        if ($credencial === null) {
             $this->app->json([
                 'ok' => false,
                 'message' => 'El usuario ingresado no existe'
@@ -68,8 +65,7 @@ final class SesionController implements RenderInterfaces
             return;
         }
 
-        $claveUsuario = (string) ($this->usuarioModel->obtenerClaveUsuario($usuario) ?? '');
-        // 3. Validamos la contraseña usando el array plano obtenido
+        $claveUsuario = $credencial['contrasena'];
         if ($claveUsuario === '' || !ManejadorClave::verificar($clave, $claveUsuario)) {
             $this->app->json([
                 'ok' => false,
@@ -78,19 +74,17 @@ final class SesionController implements RenderInterfaces
             return;
         }
 
-        // Obtenemos el id del usuario 
-        $usuario_id = $this->usuarioModel->obtenerUsuarioId($usuario);
-    
-        if (!$usuario_id) {
+        $usuarioId = (int) $credencial['usuario_id'];
+        if ($usuarioId <= 0) {
             $this->app->json([
                 'ok' => false,
                 'message' => 'Error interno al procesar la identidad del usuario'
-            ], 500); // 500 Internal Server Error
+            ], 500);
             return;
         }
 
-        // Con el id del usuario obtener todos los datos del usuario para iniciar sesión
-        $usuarioDatos = $this->usuarioModel->obtenerTodoDatosUsuarioId($usuario_id);
+        // 2ª consulta SQL únicamente tras validar la contraseña
+        $usuarioDatos = $this->usuarioModel->obtenerTodoDatosUsuarioId($usuarioId);
         
         if (empty($usuarioDatos)) {
             $this->app->json([
@@ -118,11 +112,11 @@ final class SesionController implements RenderInterfaces
                 'redirect' => '/Inicio'
             ], 200);
 
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $excepcion) {
             $this->app->json([
                 'ok' => false,
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $excepcion->getMessage()
             ], 422);
         }
     }

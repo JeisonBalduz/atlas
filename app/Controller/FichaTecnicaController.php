@@ -4,37 +4,35 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Model\Catalogos\CargoModel;
-use App\Model\Catalogos\DepartamentosModel;
-use App\Model\Catalogos\DependenciasModel;
-use App\Model\Catalogos\EstatusModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\PersonasModel;
 use App\Services\CatalogosService;
 use App\Services\DataTableEloquent;
+use App\Services\EmpleadoDataTableService;
+use App\Services\EmpleadosService;
 use App\Services\ExploradorArchivosService;
-use App\Services\UtilidadesService;
 use App\Utils\Config;
 use flight\Engine;
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 /**
  * Controlador de la vista Ficha Técnica del personal (consulta general y datos preparados para PDF).
  */
-class FichaTecnicaController extends BaseController
+final class FichaTecnicaController extends BaseController
 {
-    private UtilidadesService $utilidades;
+    private EmpleadoDataTableService $empleadoDataTableService;
+    private EmpleadosService $empleadosService;
 
     public function __construct(
         Engine $app,
         Config $config,
         private ExploradorArchivosService $exploradorArchivos,
-        ?UtilidadesService $utilidades = null,
+        ?EmpleadoDataTableService $empleadoDataTableService = null,
+        ?EmpleadosService $empleadosService = null,
     ) {
         parent::__construct($app, $config);
-        $this->utilidades = $utilidades ?? new UtilidadesService();
+        $this->empleadoDataTableService = $empleadoDataTableService ?? new EmpleadoDataTableService();
+        $this->empleadosService = $empleadosService ?? new EmpleadosService();
     }
 
     /**
@@ -57,64 +55,18 @@ class FichaTecnicaController extends BaseController
         $entrada = $this->entradaDataTable();
 
         try {
-            $query = EmpleadosModel::query()
-                ->select('empleados.*')
-                ->addSelect([
-                    'edad_texto' => PersonasModel::selectRaw(
-                        $this->utilidades->expresionSql('personas.fecha_nacimiento')
-                    )
-                        ->whereColumn('personas.persona_id', 'empleados.persona_id')
-                        ->limit(1),
-                ])
-                ->with([
-                    'persona',
-                    'dependencia',
-                    'departamento',
-                    'cargo',
-                    'estatus',
-                ]);
+            $query = $this->empleadoDataTableService->crearConsultaBase([
+                'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula,fecha_nacimiento',
+                'dependencia:dependencia_id,dependencia',
+                'departamento:departamento_id,departamento',
+                'cargo:cargo_id,cargo',
+                'estatus:estatus_id,estatus',
+                'nivelAcademico:nivel_academico_id,nivel_academico',
+                'carrera:carrera_id,carrera',
+            ]);
 
-            $ordenarPorEdad = static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                PersonasModel::select('fecha_nacimiento')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1),
-                $dir === 'asc' ? 'desc' : 'asc'
-            );
-
-            $columnasOrdenables = [
-                'nombre_completo' => static fn (Builder $q, string $dir): Builder => $q
-                    ->orderBy(PersonasModel::select('primer_apellido')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1), $dir)
-                    ->orderBy(PersonasModel::select('primer_nombre')->whereColumn('personas.persona_id', 'empleados.persona_id')->limit(1), $dir),
-                'dependencia' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    DependenciasModel::select('dependencia')->whereColumn('dependencias.dependencia_id', 'empleados.dependencia_id')->limit(1),
-                    $dir
-                ),
-                'departamento' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    DepartamentosModel::select('departamento')->whereColumn('departamentos.departamento_id', 'empleados.departamento_id')->limit(1),
-                    $dir
-                ),
-                'cargo' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    CargoModel::select('cargo')->whereColumn('cargo.cargo_id', 'empleados.cargo_id')->limit(1),
-                    $dir
-                ),
-                'estatus' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
-                    EstatusModel::select('estatus')->whereColumn('estatus.estatus_id', 'empleados.estatus_id')->limit(1),
-                    $dir
-                ),
-                'edad_texto' => $ordenarPorEdad,
-                'correo' => 'correo',
-            ];
-
-            $columnasBuscables = [
-                'correo',
-                'persona.primer_nombre',
-                'persona.segundo_nombre',
-                'persona.primer_apellido',
-                'persona.segundo_apellido',
-                'persona.cedula:int',
-                'dependencia.dependencia',
-                'departamento.departamento',
-                'cargo.cargo',
-                'estatus.estatus',
-            ];
+            $columnasOrdenables = $this->empleadoDataTableService->columnasOrdenablesBase();
+            $columnasBuscables = $this->empleadoDataTableService->columnasBuscablesBase();
 
             $explorador = $this->exploradorArchivos;
 
@@ -141,6 +93,8 @@ class FichaTecnicaController extends BaseController
                         'dependencia' => (string) ($empleado->dependencia?->dependencia ?? 'Sin asignar'),
                         'departamento' => (string) ($empleado->departamento?->departamento ?? 'Sin asignar'),
                         'cargo' => (string) ($empleado->cargo?->cargo ?? 'Sin asignar'),
+                        'nivel_academico' => (string) ($empleado->nivelAcademico?->nivel_academico ?? 'Sin registrar'),
+                        'carrera' => (string) ($empleado->carrera?->carrera ?? 'Sin registrar'),
                         'estatus' => (string) ($empleado->estatus?->estatus ?? 'Sin definir'),
                         'estatus_actual' => (int) $empleado->estatus_actual,
                         'edad_texto' => $edadTexto !== '' ? $edadTexto : '—',
@@ -171,13 +125,7 @@ class FichaTecnicaController extends BaseController
         }
 
         try {
-            $row = DB::connection()->selectOne(
-                'SELECT public.fn_obtener_ficha_tecnica_empleado(?) AS ficha',
-                [$empleadoId]
-            );
-
-            $raw = $row->ficha ?? '{}';
-            $datos = is_string($raw) ? (json_decode($raw, true) ?: []) : (array) $raw;
+            $datos = $this->empleadosService->obtenerFichaTecnica($empleadoId);
 
             if (isset($datos['error'])) {
                 $this->jsonError((string) $datos['error'], 404);

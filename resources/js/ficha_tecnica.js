@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Preparado con empleado_id para conectar la generación PDF cuando se instale la librería.
       mostrarToast(
         'info',
-        `Ficha Técnica de ${registro.nombre_completo || 'empleado'} (#${empleadoId}) lista. La exportación a PDF se habilitará al instalar la librería.`
+        `Ficha Técnica de ${registro.nombre_completo || 'empleado'} #${empleadoId} lista. La exportación a PDF se habilitará al instalar la librería.`
       );
     },
   });

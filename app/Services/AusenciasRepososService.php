@@ -26,14 +26,19 @@ final class AusenciasRepososService extends BaseVistaService
         $hoy = date('Y-m-d');
 
         try {
+            $conteos = DB::table('ausencia_justificada')
+                ->selectRaw(
+                    'COUNT(*) FILTER (WHERE tipo_ausencia = 1) AS permisos_total, '
+                    . 'COUNT(*) FILTER (WHERE tipo_ausencia = 2) AS reposos_total, '
+                    . 'COUNT(*) FILTER (WHERE tipo_ausencia = 2 AND fecha_inicio <= ? AND fecha_fin >= ?) AS reposos_vigentes_hoy',
+                    [$hoy, $hoy]
+                )
+                ->first();
+
             return [
-                'permisos_total' => (int) DB::table('ausencia_justificada')->where('tipo_ausencia', 1)->count(),
-                'reposos_total' => (int) DB::table('ausencia_justificada')->where('tipo_ausencia', 2)->count(),
-                'reposos_vigentes_hoy' => (int) DB::table('ausencia_justificada')
-                    ->where('tipo_ausencia', 2)
-                    ->where('fecha_inicio', '<=', $hoy)
-                    ->where('fecha_fin', '>=', $hoy)
-                    ->count(),
+                'permisos_total' => (int) ($conteos->permisos_total ?? 0),
+                'reposos_total' => (int) ($conteos->reposos_total ?? 0),
+                'reposos_vigentes_hoy' => (int) ($conteos->reposos_vigentes_hoy ?? 0),
             ];
         } catch (\Throwable) {
             return ['permisos_total' => 0, 'reposos_total' => 0, 'reposos_vigentes_hoy' => 0];
@@ -43,7 +48,7 @@ final class AusenciasRepososService extends BaseVistaService
     /**
      * Verifica si un empleado tiene un reposo médico activo en la fecha dada (`YYYY-MM-DD`).
      *
-     * @return array{activo: bool, fecha_inicio?: string, fecha_fin?: string}|null
+     * @return array{activo: bool, ausencia_id: int, fecha_inicio: string, fecha_fin: string, tipo_reposo: string}|null
      */
     public function obtenerReposoActivoEnFecha(int $empleadoId, string $fecha): ?array
     {
@@ -52,12 +57,19 @@ final class AusenciasRepososService extends BaseVistaService
         }
 
         $fila = DB::table('ausencia_justificada')
-            ->where('empleado_id', $empleadoId)
-            ->where('tipo_ausencia', 2)
-            ->where('fecha_inicio', '<=', $fecha)
-            ->where('fecha_fin', '>=', $fecha)
-            ->orderByDesc('fecha_fin')
-            ->first(['ausencia_id', 'fecha_inicio', 'fecha_fin']);
+            ->leftJoin('detalle_reposo', 'detalle_reposo.ausencia_id', '=', 'ausencia_justificada.ausencia_id')
+            ->leftJoin('tipo_reposos', 'tipo_reposos.tpreposo_id', '=', 'detalle_reposo.tpreposo_id')
+            ->where('ausencia_justificada.empleado_id', $empleadoId)
+            ->where('ausencia_justificada.tipo_ausencia', 2)
+            ->where('ausencia_justificada.fecha_inicio', '<=', $fecha)
+            ->where('ausencia_justificada.fecha_fin', '>=', $fecha)
+            ->orderByDesc('ausencia_justificada.fecha_fin')
+            ->first([
+                'ausencia_justificada.ausencia_id',
+                'ausencia_justificada.fecha_inicio',
+                'ausencia_justificada.fecha_fin',
+                'tipo_reposos.reposo',
+            ]);
 
         if ($fila === null) {
             return null;
@@ -65,8 +77,10 @@ final class AusenciasRepososService extends BaseVistaService
 
         return [
             'activo' => true,
+            'ausencia_id' => (int) $fila->ausencia_id,
             'fecha_inicio' => substr((string) $fila->fecha_inicio, 0, 10),
             'fecha_fin' => substr((string) $fila->fecha_fin, 0, 10),
+            'tipo_reposo' => (string) ($fila->reposo ?? 'Reposo médico'),
         ];
     }
 
@@ -100,6 +114,9 @@ final class AusenciasRepososService extends BaseVistaService
     public function listarDetallePermisos(array $filtros = []): array
     {
         $query = DB::table('public.vw_detalle_permisos');
+        if (!empty($filtros['ausencia_ids']) && is_array($filtros['ausencia_ids'])) {
+            $query->whereIn('ausencia_id', array_values($filtros['ausencia_ids']));
+        }
         $this->aplicarFiltros(
             $query,
             $filtros,
@@ -121,6 +138,9 @@ final class AusenciasRepososService extends BaseVistaService
     public function listarDetalleReposos(array $filtros = []): array
     {
         $query = DB::table('public.vw_detalle_reposos');
+        if (!empty($filtros['ausencia_ids']) && is_array($filtros['ausencia_ids'])) {
+            $query->whereIn('ausencia_id', array_values($filtros['ausencia_ids']));
+        }
         $this->aplicarFiltros(
             $query,
             $filtros,

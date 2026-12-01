@@ -11,7 +11,7 @@ import { formatearFecha } from '/js/utils/formatearFecha.js';
 
 const abrirDetalleFamiliar = (modalDetalle, registro) => {
   const edadTexto =
-    registro.edad !== null && registro.edad !== undefined ? ` (${registro.edad} años)` : '';
+    registro.edad !== null && registro.edad !== undefined ? ` · ${registro.edad} años` : '';
   const actaTexto =
     Number(registro.tomo || 0) > 0 || Number(registro.folio || 0) > 0
       ? `Tomo ${registro.tomo} · Folio ${registro.folio}`
@@ -80,7 +80,11 @@ document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
   inicializarDropdownsAcciones();
 
+  const filtroEmpleado = document.getElementById('filtro-empleado-familiar');
   const filtroParentesco = document.getElementById('filtro-parentesco');
+  const filtroGenero = document.getElementById('filtro-genero-familiar');
+  const filtroEdad = document.getElementById('filtro-edad-familiar');
+  const filtroDiscapacidad = document.getElementById('filtro-discapacidad-familiar');
   const modalDetalle = new Modal('#modal-detalle-familiar');
   const modalEliminar = new Modal('#modal-eliminar-familiar');
   const modalDiscapacidad = new Modal('#modal-discapacidad-familiar');
@@ -99,10 +103,15 @@ document.addEventListener('DOMContentLoaded', () => {
       alGuardar: () => tabla?.recargar(true),
     });
 
-  const obtenerFiltros = () =>
-    filtroParentesco && filtroParentesco.value !== 'todos'
-      ? { parentesco_id: filtroParentesco.value }
-      : {};
+  const obtenerFiltros = () => {
+    const filtros = {};
+    if (filtroEmpleado?.value) filtros.empleado_id = filtroEmpleado.value;
+    if (filtroParentesco?.value && filtroParentesco.value !== 'todos') filtros.parentesco_id = filtroParentesco.value;
+    if (filtroGenero?.value && filtroGenero.value !== 'todos') filtros.genero = filtroGenero.value;
+    if (filtroEdad?.value && filtroEdad.value !== 'todos') filtros.rango_edad = filtroEdad.value;
+    if (filtroDiscapacidad?.value && filtroDiscapacidad.value !== 'todos') filtros.con_discapacidad = filtroDiscapacidad.value;
+    return filtros;
+  };
 
   tabla = new GestorDataTable('#tabla-familiares', {
     url: '/api/familiares/datatable',
@@ -124,5 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
   });
 
-  filtroParentesco?.addEventListener('change', () => tabla.recargar(false));
+  [filtroEmpleado, filtroParentesco, filtroGenero, filtroEdad, filtroDiscapacidad].forEach((selectorFiltro) => {
+    selectorFiltro?.addEventListener('change', () => tabla.recargar(false));
+  });
 });

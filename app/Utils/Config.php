@@ -160,8 +160,8 @@ final class Config
         $segments = explode('.', $path);
         $ref = &$data;
 
-        foreach ($segments as $i => $segment) {
-            if ($i === count($segments) - 1) {
+        foreach ($segments as $indiceSegmento => $segment) {
+            if ($indiceSegmento === count($segments) - 1) {
                 $ref[$segment] = $value;
                 return;
             }

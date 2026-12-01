@@ -14,16 +14,16 @@
 
 @section('content') {{-- CARGAR CONTENIDO PRINCIPAL  --}}
 {{-- CONTENEDOR PRINCIPAL CENTRADO --}}
-<div class=" flex  justify-center bg-zinc-50/50 p-4 sm:p-6 md:p-8">
+<div class=" flex  justify-center bg-slate-50 p-4 sm:p-6 md:p-8">
 
     {{-- TARJETA DE ACCESO RESTRINGIDO --}}
     <div class="w-full max-w-2xl bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden">
         
         <!-- Cabecera de la Tarjeta -->
         <div class="flex items-center gap-3 px-6 py-5 border-b border-zinc-100 bg-zinc-50/30">
-            <!-- Ícono de bloqueo usando un tono de advertencia suave (Rose/Red) -->
-            <div class="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center border border-rose-100 shrink-0">
-                <svg class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <!-- Ícono de bloqueo usando un tono de advertencia (Red) -->
+            <div class="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center border border-red-200 shrink-0">
+                <svg class="w-4 h-4 text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
             </div>
@@ -39,7 +39,7 @@
             </p>
 
             <!-- Bloque de Contexto -->
-            <div class="w-full bg-zinc-50/50 rounded-2xl border border-zinc-100 p-1 mb-8">
+            <div class="w-full bg-slate-50 rounded-2xl border border-zinc-100 p-1 mb-8">
                 <div class="px-4 sm:px-5 py-4 bg-white rounded-[14px]">
                     
                     <!-- Usuario Autenticado -->
@@ -62,8 +62,8 @@
                     <!-- Permiso Requerido (Técnico) -->
                     <div class="flex items-center justify-between py-3">
                         <span class="text-sm font-medium text-zinc-500">Permiso requerido</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-rose-50 text-rose-600 border border-rose-100">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span> 
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-red-50 text-red-800 border border-red-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0"></span> 
                             <span class="truncate max-w-30 sm:max-w-none">{{ $permissionRequire ?? 'sin asignar' }}</span>
                         </span>
                     </div>
@@ -76,8 +76,8 @@
                 {{-- <a href="/home" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 border border-transparent hover:border-zinc-200 rounded-xl transition-all text-center">
                     Ir al Dashboard
                 </a> --}}
-                <button onclick="window.history.back()" 
-                class="cursor-pointer w-full sm:w-auto sm:ml-auto px-5 py-2.5 text-sm font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl transition-colors shadow-sm text-center">
+                <button type="button" onclick="window.history.back()" 
+                class="cursor-pointer w-full sm:w-auto sm:ml-auto px-5 py-2.5 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 hover:-translate-y-0.5 rounded-xl transition-all duration-200 shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 text-center">
                     Regresar
                 </button>
             </div>

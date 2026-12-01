@@ -14,7 +14,9 @@ use App\Model\Personas\DocumentosModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\FamiliaresModel;
 use App\Model\Personas\PersonasModel;
+use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 use Throwable;
 
@@ -30,17 +32,18 @@ final class ExploradorArchivosService
     }
 
     /**
-     * Lista las carpetas raíz de todos los empleados registrados (con o sin documentos).
+     * Lista las carpetas raíz de los empleados registrados con conteo agrupado O(N) en BD.
      *
-     * @return list<array{empleado_id: int, nombre_completo: string, cedula: string, estatus_actual: int, total_documentos: int}>
+     * @return list<array{empleado_id: int, nombre_completo: string, cedula: string, cedula_numero: int, foto_url: ?string, estatus_actual: int, total_documentos: int}>
      */
-    public function raices(): array
+    public function raices(?string $busqueda = null, ?int $limite = null, int $offset = 0): array
     {
-        $filas = EmpleadosModel::query()
+        $consulta = EmpleadosModel::query()
             ->toBase()
             ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
             ->select([
                 'empleados.empleado_id',
+                'empleados.persona_id',
                 'empleados.estatus_actual',
                 'personas.primer_nombre',
                 'personas.segundo_nombre',
@@ -48,16 +51,71 @@ final class ExploradorArchivosService
                 'personas.segundo_apellido',
                 'personas.nacionalidad',
                 'personas.cedula',
-            ])
-            ->selectRaw(
-                '(SELECT COUNT(*) FROM documentos d WHERE d.persona_id = empleados.persona_id OR d.persona_id IN (SELECT f.persona_id FROM familiares f WHERE f.empleado_id = empleados.empleado_id)) AS total_documentos'
-            )
-            ->orderBy('personas.primer_apellido')
-            ->orderBy('personas.primer_nombre')
-            ->get();
+            ]);
+
+        $terminoLimpio = trim((string) ($busqueda ?? ''));
+        if ($terminoLimpio !== '') {
+            $operadorLike = $consulta->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+            $patron = '%' . $terminoLimpio . '%';
+            $consulta->where(static function (QueryBuilder $subconsulta) use ($terminoLimpio, $patron, $operadorLike): void {
+                if (ctype_digit($terminoLimpio)) {
+                    $subconsulta->where('personas.cedula', (int) $terminoLimpio);
+                } else {
+                    $subconsulta->where('personas.primer_nombre', $operadorLike, $patron)
+                        ->orWhere('personas.primer_apellido', $operadorLike, $patron)
+                        ->orWhere('empleados.codigo_empleado', $operadorLike, $patron);
+                }
+            });
+        }
+
+        $consulta->orderBy('personas.primer_apellido')
+            ->orderBy('personas.primer_nombre');
+
+        if ($limite !== null && $limite > 0) {
+            $consulta->limit($limite)->offset(max(0, $offset));
+        }
+
+        $filas = $consulta->get();
+        if ($filas->isEmpty()) {
+            return [];
+        }
+
+        $personaIds = [];
+        $empleadoIds = [];
+        foreach ($filas as $fila) {
+            $personaId = (int) ($fila->persona_id ?? 0);
+            $empleadoId = (int) ($fila->empleado_id ?? 0);
+            if ($personaId > 0) {
+                $personaIds[$personaId] = $personaId;
+            }
+            if ($empleadoId > 0) {
+                $empleadoIds[$empleadoId] = $empleadoId;
+            }
+        }
+
+        $conteosPropios = $personaIds !== []
+            ? DB::table('documentos')
+                ->whereIn('persona_id', array_values($personaIds))
+                ->selectRaw('persona_id, COUNT(*) AS total')
+                ->groupBy('persona_id')
+                ->pluck('total', 'persona_id')
+                ->all()
+            : [];
+
+        $conteosFamiliares = $empleadoIds !== []
+            ? DB::table('familiares')
+                ->join('documentos', 'documentos.persona_id', '=', 'familiares.persona_id')
+                ->whereIn('familiares.empleado_id', array_values($empleadoIds))
+                ->selectRaw('familiares.empleado_id, COUNT(*) AS total')
+                ->groupBy('familiares.empleado_id')
+                ->pluck('total', 'familiares.empleado_id')
+                ->all()
+            : [];
 
         $salida = [];
         foreach ($filas as $fila) {
+            $empleadoId = (int) ($fila->empleado_id ?? 0);
+            $personaId = (int) ($fila->persona_id ?? 0);
             $nombre = CatalogosService::formatearNombre(
                 (string) ($fila->primer_nombre ?? ''),
                 (string) ($fila->segundo_nombre ?? ''),
@@ -66,15 +124,16 @@ final class ExploradorArchivosService
             );
             $cedulaNum = (int) ($fila->cedula ?? 0);
             $cedula = strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) $cedulaNum;
+            $totalDocs = (int) ($conteosPropios[$personaId] ?? 0) + (int) ($conteosFamiliares[$empleadoId] ?? 0);
 
             $salida[] = [
-                'empleado_id' => (int) ($fila->empleado_id ?? 0),
-                'nombre_completo' => $nombre !== '' ? $nombre : 'Empleado #' . (int) ($fila->empleado_id ?? 0),
+                'empleado_id' => $empleadoId,
+                'nombre_completo' => $nombre !== '' ? $nombre : 'Empleado #' . $empleadoId,
                 'cedula' => $cedula,
                 'cedula_numero' => $cedulaNum,
                 'foto_url' => $this->resolverFotoUrl($cedulaNum),
                 'estatus_actual' => (int) ($fila->estatus_actual ?? 0),
-                'total_documentos' => (int) ($fila->total_documentos ?? 0),
+                'total_documentos' => $totalDocs,
             ];
         }
 
@@ -101,7 +160,22 @@ final class ExploradorArchivosService
     public function perfilEmpleado(int $empleadoId): array
     {
         $empleado = EmpleadosModel::query()
-            ->with(['persona', 'cargo', 'departamento', 'dependencia', 'estatus'])
+            ->select([
+                'empleado_id',
+                'persona_id',
+                'cargo_id',
+                'departamento_id',
+                'dependencia_id',
+                'estatus_id',
+                'estatus_actual',
+            ])
+            ->with([
+                'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula',
+                'cargo:cargo_id,cargo',
+                'departamento:departamento_id,departamento',
+                'dependencia:dependencia_id,dependencia',
+                'estatus:estatus_id,estatus',
+            ])
             ->find($empleadoId);
 
         $persona = $empleado instanceof EmpleadosModel ? $empleado->getRelationValue('persona') : null;
@@ -217,7 +291,7 @@ final class ExploradorArchivosService
         ?string $etiquetaFamiliar = null
     ): void {
         $rutaLimpia = trim(str_replace('\\', '/', (string) $doc->ruta), '/');
-        $segmentos = array_values(array_filter(explode('/', $rutaLimpia), static fn (string $s): bool => $s !== ''));
+        $segmentos = array_values(array_filter(explode('/', $rutaLimpia), static fn (string $segmentoRuta): bool => $segmentoRuta !== ''));
 
         if (count($segmentos) >= 2) {
             array_shift($segmentos); // Carpeta raíz del empleado
@@ -331,29 +405,57 @@ final class ExploradorArchivosService
     }
 
     /**
+     * Caché en memoria por petición de archivos `.webp` indexados por cédula.
+     * @var array<string, array<int, string>>
+     */
+    private static array $cacheFotosPorDirectorio = [];
+
+    /**
+     * Resuelve de forma estática la URL pública `/photo/{cedula}.webp` en memoria O(1) tras un único escaneo de carpeta.
+     */
+    public static function resolverFotoPorCedula(int|string $cedula, ?string $raizFotos = null): ?string
+    {
+        $digitos = preg_replace('/\D+/', '', (string) $cedula);
+        if ($digitos === null || $digitos === '') {
+            return null;
+        }
+        $cedulaEntera = (int) $digitos;
+        if ($cedulaEntera <= 0) {
+            return null;
+        }
+
+        $directorio = $raizFotos !== null && $raizFotos !== ''
+            ? $raizFotos
+            : dirname(__DIR__, 2) . '/app/storage/photos';
+        $base = rtrim($directorio, '/\\');
+        if ($base === '' || !is_dir($base)) {
+            return null;
+        }
+
+        if (!isset(self::$cacheFotosPorDirectorio[$base])) {
+            $mapa = [];
+            $entradas = @scandir($base);
+            if (is_array($entradas)) {
+                foreach ($entradas as $archivo) {
+                    if ($archivo === '.' || $archivo === '..') {
+                        continue;
+                    }
+                    if (preg_match('/^(\d+)\.webp$/i', $archivo, $coincidencias) === 1) {
+                        $mapa[(int) $coincidencias[1]] = "/photo/{$archivo}";
+                    }
+                }
+            }
+            self::$cacheFotosPorDirectorio[$base] = $mapa;
+        }
+
+        return self::$cacheFotosPorDirectorio[$base][$cedulaEntera] ?? null;
+    }
+
+    /**
      * Resuelve la URL pública `/photo/{cedula}.webp` si la foto física existe en disco.
      */
     public function resolverFotoUrl(int $cedula): ?string
     {
-        if ($this->raizFotos === '' || $cedula <= 0) {
-            return null;
-        }
-
-        $base = rtrim($this->raizFotos, '/\\');
-        $extensiones = [
-            'webp',
-            // 'jpg',
-            // 'jpeg',
-            // 'png',
-        ];
-
-        foreach ($extensiones as $ext) {
-            $archivo = "{$cedula}.{$ext}";
-            if (is_file($base . DIRECTORY_SEPARATOR . $archivo)) {
-                return "/photo/{$archivo}";
-            }
-        }
-
-        return null;
+        return self::resolverFotoPorCedula($cedula, $this->raizFotos);
     }
 }

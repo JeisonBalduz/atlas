@@ -86,7 +86,7 @@
                     <span>Ver</span>
                 </a>
             </div>
-            <label for="disc-archivo" class="block text-sm font-medium text-zinc-900 mb-1.5">Certificado CONAPDIS / Informe Médico IVSS (PDF o imagen, opcional)</label>
+            <label for="disc-archivo" class="block text-sm font-medium text-zinc-900 mb-1.5">Certificado CONAPDIS o Informe Médico IVSS en PDF o imagen opcional</label>
             <input
                 id="disc-archivo"
                 name="archivo"

@@ -59,7 +59,7 @@ const construirDeshabilitados = (opciones = {}) => {
   }
 
   if (Array.isArray(opciones.disableDates) && opciones.disableDates.length > 0) {
-    opciones.disableDates.forEach((f) => reglas.push(f));
+    opciones.disableDates.forEach((fechaBloqueada) => reglas.push(fechaBloqueada));
   }
 
   return reglas;
@@ -288,13 +288,13 @@ export const inicializarCalendario = (selectorOElemento, opciones = {}) => {
       vincularListenersPosicion(instancia);
       programarReposicion();
     },
-    onMonthChange(_f, _s, instancia) {
+    onMonthChange(_fechasSeleccionadas, _fechaStr, instancia) {
       if (instancia?.isOpen) {
         instanciaActual = instancia;
         programarReposicion();
       }
     },
-    onYearChange(_f, _s, instancia) {
+    onYearChange(_fechasSeleccionadas, _fechaStr, instancia) {
       if (instancia?.isOpen) {
         instanciaActual = instancia;
         programarReposicion();

@@ -379,7 +379,7 @@
         {{-- Navegación entre pasos --}}
         <footer class="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
             <button type="button" data-step-prev
-                class="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] sm:w-auto">
+                class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
                 <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Anterior</span>
             </button>
@@ -387,7 +387,7 @@
             <span data-step-counter class="text-sm text-zinc-500" aria-live="polite"></span>
 
             <button type="button" data-step-next
-                class="flex w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] sm:w-auto">
+                class="flex w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
                 <span data-step-next-label>Siguiente</span>
                 <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
             </button>

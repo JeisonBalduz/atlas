@@ -14,15 +14,7 @@ import {
 } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaUsuarios } from '/js/templates/tabla_usuarios.js';
-
-const leerJsonDataset = (nodo, clave, fallback) => {
-  if (!nodo?.dataset?.[clave]) return fallback;
-  try {
-    return JSON.parse(nodo.dataset[clave]) || fallback;
-  } catch {
-    return fallback;
-  }
-};
+import { leerJsonDataset } from '/js/utils/domHelpers.js';
 
 const leerMapaSelect = (selectEl) => {
   const mapa = {};
@@ -59,58 +51,58 @@ const construirNodoEditarUsuario = (usuario, rolesMapa) => {
 
 const renderGruposPermisos = (catalogo, idsActivos, soloPermitidos = false) => {
   const setActivos = new Set((idsActivos || []).map(Number));
+  const plantillaGrupo = document.getElementById('tpl-grupo-permisos');
+  const plantillaItem = document.getElementById('tpl-item-permiso');
 
-  const bloques = (catalogo || [])
-    .map((grupo) => {
+  if (plantillaGrupo instanceof HTMLTemplateElement && plantillaItem instanceof HTMLTemplateElement) {
+    const contenedor = document.createElement('div');
+    contenedor.className = 'space-y-3';
+
+    (catalogo || []).forEach((grupo) => {
       const items = soloPermitidos
-        ? (grupo.permisos || []).filter((p) => setActivos.has(Number(p.id)))
+        ? (grupo.permisos || []).filter((permisoItem) => setActivos.has(Number(permisoItem.id)))
         : grupo.permisos || [];
+      if (items.length === 0) return;
 
-      if (items.length === 0) return '';
+      const fragGrupo = plantillaGrupo.content.cloneNode(true);
+      const nodoTitulo = fragGrupo.querySelector('[data-grupo-titulo]');
+      const nodoChecks = fragGrupo.querySelector('[data-grupo-checks]');
+      if (nodoTitulo) nodoTitulo.textContent = `Módulo: ${grupo.modulo || ''}`;
 
-      const checks = items
-        .map((p) => {
-          const marcado = setActivos.has(Number(p.id)) ? 'checked' : '';
-          return `
-            <label class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 text-xs hover:bg-slate-50 cursor-pointer">
-              <input type="checkbox" name="permiso_ids[]" value="${p.id}" ${marcado} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-              <span class="min-w-0">
-                <strong class="block text-zinc-900">${p.codigo}</strong>
-                <span class="block text-zinc-500">${p.descripcion}</span>
-              </span>
-            </label>
-          `;
-        })
-        .join('');
+      items.forEach((permisoItem) => {
+        const fragItem = plantillaItem.content.cloneNode(true);
+        const checkbox = fragItem.querySelector('input[type="checkbox"]');
+        const nodoCodigo = fragItem.querySelector('[data-permiso-codigo]');
+        const nodoDescripcion = fragItem.querySelector('[data-permiso-descripcion]');
 
-      return `
-        <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-600">Módulo: ${grupo.modulo}</h4>
-          <div class="grid grid-cols-1 gap-2">${checks}</div>
-        </section>
-      `;
-    })
-    .filter(Boolean)
-    .join('');
+        if (checkbox) {
+          checkbox.value = String(permisoItem.id);
+          if (setActivos.has(Number(permisoItem.id))) checkbox.setAttribute('checked', '');
+        }
+        if (nodoCodigo) nodoCodigo.textContent = permisoItem.codigo || '';
+        if (nodoDescripcion) nodoDescripcion.textContent = permisoItem.descripcion || '';
+        nodoChecks?.appendChild(fragItem);
+      });
 
-  return bloques;
+      contenedor.appendChild(fragGrupo);
+    });
+
+    return contenedor.innerHTML;
+  }
+
+  return '';
 };
 
 const renderMatrizPermisosModal = (catalogo, idsActivos) => {
+  const plantillaForm = document.getElementById('tpl-form-permisos-usuario');
   const bloques = renderGruposPermisos(catalogo, idsActivos, false);
-
-  return `
-    <form id="form-permisos-usuario" class="space-y-3 max-h-[60vh] overflow-y-auto pr-1" novalidate>
-      <div class="flex items-center justify-between gap-2 pb-1">
-        <span class="text-xs font-medium text-zinc-500">Marca o desmarca los permisos específicos de esta cuenta.</span>
-        <div class="flex items-center gap-2">
-          <button type="button" data-marcar-todos="1" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">Marcar todos</button>
-          <button type="button" data-marcar-todos="0" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-slate-100 cursor-pointer">Ninguno</button>
-        </div>
-      </div>
-      ${bloques}
-    </form>
-  `;
+  if (plantillaForm instanceof HTMLTemplateElement) {
+    const fragmento = plantillaForm.content.cloneNode(true);
+    const slotGrupos = fragmento.querySelector('[data-slot-grupos-permisos]');
+    if (slotGrupos) slotGrupos.innerHTML = bloques;
+    return fragmento;
+  }
+  return '';
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -150,36 +142,55 @@ document.addEventListener('DOMContentLoaded', () => {
     instancia.column(4).search(patron, true, false).draw();
   };
 
+  let promesaPermisosPorRol = null;
   const asegurarPermisosPorRol = async () => {
     if (permisosPorRol.size > 0) return;
-    const res = await Solicitud.get('/api/roles');
-    if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) return;
+    if (promesaPermisosPorRol) return promesaPermisosPorRol;
 
-    const nuevoMapa = new Map();
-    res.data.data.forEach((rol) => {
-      nuevoMapa.set(Number(rol.rol_id), new Set((rol.permiso_ids || []).map(Number)));
+    promesaPermisosPorRol = (async () => {
+      const res = await Solicitud.get('/api/roles');
+      if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) return;
+
+      const nuevoMapa = new Map();
+      res.data.data.forEach((rol) => {
+        nuevoMapa.set(Number(rol.rol_id), new Set((rol.permiso_ids || []).map(Number)));
+      });
+      permisosPorRol = nuevoMapa;
+    })().finally(() => {
+      promesaPermisosPorRol = null;
     });
-    permisosPorRol = nuevoMapa;
+
+    return promesaPermisosPorRol;
   };
 
   const pintarPermisosDelRolEnCrear = async (rolId) => {
     if (!contenedorPermisosCrear) return;
     const id = Number(rolId || 0);
     if (!id) {
-      contenedorPermisosCrear.innerHTML =
-        '<p class="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">Selecciona un rol para desplegar sus permisos.</p>';
+      contenedorPermisosCrear.replaceChildren(
+        clonarEstadoVacio({
+          icono: 'key-round',
+          titulo: 'Selecciona un rol para desplegar sus permisos.',
+        })
+      );
+      contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
       return;
     }
 
-    contenedorPermisosCrear.innerHTML =
-      '<p class="col-span-full py-6 text-center text-sm text-zinc-500">Cargando permisos del rol...</p>';
+    contenedorPermisosCrear.replaceChildren(clonarEstadoCargando('Cargando permisos del rol...'));
+    contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
 
     await asegurarPermisosPorRol();
     const idsRol = Array.from(permisosPorRol.get(id) || []);
 
     if (idsRol.length === 0) {
-      contenedorPermisosCrear.innerHTML =
-        '<p class="col-span-full rounded-xl border border-dashed border-yellow-200 bg-yellow-50 px-4 py-6 text-center text-sm text-yellow-900">Este rol no tiene permisos asignados todavía.</p>';
+      contenedorPermisosCrear.replaceChildren(
+        clonarEstadoVacio({
+          icono: 'shield-alert',
+          titulo: 'Este rol no tiene permisos asignados todavía.',
+        })
+      );
+      contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
       return;
     }
 
@@ -190,13 +201,15 @@ document.addEventListener('DOMContentLoaded', () => {
     modalGestion.abrir({
       titulo: `Permisos asignados · @${usuario.nombre_usuario}`,
       subtitulo: `${usuario.nombre_completo} · Rol ${usuario.rol}`,
-      contenidoHtml: '<p class="py-8 text-center text-sm text-zinc-500">Consultando permisos asignados...</p>',
+      contenidoNodo: clonarEstadoCargando('Consultando permisos asignados...'),
       mostrarConfirmar: false,
     });
 
     const res = await Solicitud.get(`/api/usuarios/permisos/${usuario.usuario_id}`);
     if (!res.ok || !res.data?.ok) {
-      modalGestion.establecerContenido('<p class="py-6 text-center text-sm text-red-600">No se pudieron cargar los permisos del usuario.</p>');
+      modalGestion.establecerContenido(
+        clonarEstadoError({ mensaje: 'No se pudieron cargar los permisos del usuario.' })
+      );
       return;
     }
 
@@ -204,15 +217,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modalGestion.abrir({
       titulo: `Permisos asignados · @${usuario.nombre_usuario}`,
-      subtitulo: `${usuario.nombre_completo} · Rol ${usuario.rol} (${idsActivos.length} permisos actuales)`,
-      contenidoHtml: renderMatrizPermisosModal(catalogoPermisos, idsActivos),
+      subtitulo: `${usuario.nombre_completo} · Rol ${usuario.rol} · ${idsActivos.length} permisos actuales`,
+      contenidoNodo: renderMatrizPermisosModal(catalogoPermisos, idsActivos),
       mostrarConfirmar: true,
       textoConfirmar: 'Guardar permisos',
       varianteConfirmar: 'marca',
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-permisos-usuario');
-        const seleccionados = Array.from(form?.querySelectorAll('input[name="permiso_ids[]"]:checked') || []).map((c) =>
-          Number(c.value)
+        const seleccionados = Array.from(form?.querySelectorAll('input[name="permiso_ids[]"]:checked') || []).map((casillaPermiso) =>
+          Number(casillaPermiso.value)
         );
 
         const resSave = await Solicitud.put(`/api/usuarios/permisos/${usuario.usuario_id}`, {
@@ -230,8 +243,8 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     });
 
-    modalGestion.dialogo?.querySelector('#form-permisos-usuario')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-marcar-todos]');
+    modalGestion.dialogo?.querySelector('#form-permisos-usuario')?.addEventListener('click', (evento) => {
+      const btn = evento.target.closest('[data-marcar-todos]');
       if (!btn) return;
       const marcar = btn.dataset.marcarTodos === '1';
       modalGestion.dialogo
@@ -336,8 +349,8 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarFiltroEstado();
   };
 
-  inputBuscar?.addEventListener('input', (e) => {
-    tabla.obtenerInstancia()?.search(e.target.value || '').draw();
+  inputBuscar?.addEventListener('input', (evento) => {
+    tabla.obtenerInstancia()?.search(evento.target.value || '').draw();
   });
 
   botonesFiltro.forEach((boton) => {
@@ -418,12 +431,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  selectCrearRol?.addEventListener('change', (e) => {
-    pintarPermisosDelRolEnCrear(e.target.value);
+  selectCrearRol?.addEventListener('change', (evento) => {
+    pintarPermisosDelRolEnCrear(evento.target.value);
   });
 
-  formCrear?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-marcar-permisos]');
+  formCrear?.addEventListener('click', (evento) => {
+    const btn = evento.target.closest('[data-marcar-permisos]');
     if (!btn) return;
     const marcar = btn.dataset.marcarPermisos === '1';
     contenedorPermisosCrear

@@ -36,8 +36,8 @@ const ocultarSelectNativo = (selectLongitud) => {
   selectLongitud.setAttribute('aria-hidden', 'true');
 };
 
-const transformarSelectLongitud = (tablaEl) => {
-  const contenedorDt = tablaEl.closest('.dt-container');
+const transformarSelectLongitud = (tablaElemento) => {
+  const contenedorDt = tablaElemento.closest('.dt-container');
   if (!contenedorDt) return;
 
   const selectsLongitud = contenedorDt.querySelectorAll('.dt-length select');
@@ -51,9 +51,9 @@ const transformarSelectLongitud = (tablaEl) => {
     }
 
     const valorActual = String(selectLongitud.value || '10');
-    const opciones = [...selectLongitud.options].map((opt) => ({
-      valor: String(opt.value),
-      texto: String(opt.textContent || opt.value).trim(),
+    const opciones = [...selectLongitud.options].map((opcionElemento) => ({
+      valor: String(opcionElemento.value),
+      texto: String(opcionElemento.textContent || opcionElemento.value).trim(),
     }));
 
     const envoltura = document.createElement('div');
@@ -91,7 +91,7 @@ const transformarSelectLongitud = (tablaEl) => {
     inicializarSelectsPersonalizados(envoltura.parentElement || contenedorDt);
   });
 
-  window.lucide?.createIcons();
+  window.lucide?.createIcons({ root: contenedorDt.querySelector('.dt-length') || contenedorDt });
 };
 
 export class GestorDataTable {
@@ -107,11 +107,13 @@ export class GestorDataTable {
       alCargar = null,
       alAccionar = null,
       selectorDelegacion = null,
+      retrasoBusquedaMs = 400,
     } = {}
   ) {
     this.instancia = null;
-    const tablaEl = document.querySelector(selector);
-    if (!tablaEl) return;
+    this.controladorClick = null;
+    const tablaElemento = document.querySelector(selector);
+    if (!tablaElemento) return;
 
     if (typeof window.DataTable !== 'function') {
       mostrarToast('error', 'No se pudo cargar la librería DataTables 3.1.5.');
@@ -135,9 +137,12 @@ export class GestorDataTable {
     };
 
     if (url) {
+      let solicitudActiva = 0;
       configuracion.serverSide = true;
       configuracion.processing = true;
+      configuracion.searchDelay = retrasoBusquedaMs;
       configuracion.ajax = async (datosSolicitud, callback) => {
+        const numeroSolicitud = ++solicitudActiva;
         const filtros = typeof obtenerFiltros === 'function' ? obtenerFiltros() : {};
         const res = await Solicitud.post(
           url,
@@ -145,7 +150,12 @@ export class GestorDataTable {
           { claveCancelacion: `dt:${selector}` }
         );
 
-        if (res.aborted) return;
+        if (res.aborted) {
+          if (numeroSolicitud === solicitudActiva) {
+            this.instancia?.processing?.(false);
+          }
+          return;
+        }
 
         if (!res.ok || !res.data || res.data.error) {
           mostrarToast('error', res.data?.error || res.message || 'Error al cargar los registros.');
@@ -157,28 +167,46 @@ export class GestorDataTable {
         callback(res.data);
       };
     } else {
+      configuracion.deferRender = true;
       configuracion.data = datos;
     }
 
-    this.instancia = new window.DataTable(tablaEl, configuracion);
-    transformarSelectLongitud(tablaEl);
-    this.instancia.on('init', () => transformarSelectLongitud(tablaEl));
+    this.instancia = new window.DataTable(tablaElemento, configuracion);
+    let longitudTransformada = false;
+    const asegurarSelectLongitud = () => {
+      if (longitudTransformada) return;
+      if (tablaElemento.closest('.dt-container')?.querySelector('.dt-length select')) {
+        longitudTransformada = true;
+        transformarSelectLongitud(tablaElemento);
+      }
+    };
+
+    this.instancia.on('init', asegurarSelectLongitud);
     this.instancia.on('draw', () => {
-      transformarSelectLongitud(tablaEl);
+      asegurarSelectLongitud();
+      window.lucide?.createIcons({ root: tablaElemento });
     });
+    asegurarSelectLongitud();
 
     if (typeof alAccionar === 'function') {
-      const contenedor = selectorDelegacion ? document.querySelector(selectorDelegacion) : tablaEl;
-      contenedor?.addEventListener('click', (evento) => {
-        const boton = evento.target.closest('button[data-accion]');
-        if (!boton || boton.disabled) return;
+      const contenedor = selectorDelegacion ? document.querySelector(selectorDelegacion) : tablaElemento;
+      if (contenedor) {
+        this.controladorClick = new AbortController();
+        contenedor.addEventListener(
+          'click',
+          (evento) => {
+            const boton = evento.target.closest('button[data-accion]');
+            if (!boton || boton.disabled) return;
 
-        const filaDom = boton.closest('tr');
-        const registro = filaDom ? this.instancia.row(filaDom).data() : null;
-        if (!registro) return;
+            const filaDom = boton.closest('tr');
+            const registro = filaDom ? this.instancia?.row(filaDom).data() : null;
+            if (!registro) return;
 
-        alAccionar(boton.dataset.accion, registro, boton);
-      });
+            alAccionar(boton.dataset.accion, registro, boton);
+          },
+          { signal: this.controladorClick.signal }
+        );
+      }
     }
   }
 
@@ -195,6 +223,8 @@ export class GestorDataTable {
   }
 
   destruir() {
+    this.controladorClick?.abort();
+    this.controladorClick = null;
     const contenedorDt = this.instancia?.table()?.node()?.closest('.dt-container');
     contenedorDt?.querySelectorAll('.dt-length [data-custom-select]').forEach((wrapper) => {
       const selectNativo = wrapper.querySelector('select.custom-select-native');

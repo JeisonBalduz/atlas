@@ -16,6 +16,7 @@ import {
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAusencias } from '/js/templates/tabla_ausencias.js';
 import { calcularDiasEntreFechas } from '/js/utils/calcularDiasEntreFechas.js';
+import { leerMapaOpcionesSelect } from '/js/utils/domHelpers.js';
 import {
   fechaIsoAVisual,
   formatearFecha,
@@ -24,16 +25,6 @@ import {
   obtenerFechaHoyLocalIso,
   parsearFechaFlexible,
 } from '/js/utils/formatearFecha.js';
-
-const leerMapaOpcionesSelect = (idSelect) => {
-  const nodo = document.getElementById(idSelect);
-  const mapa = {};
-  if (!nodo) return mapa;
-  Array.from(nodo.options).forEach((opt) => {
-    if (opt.value) mapa[opt.value] = opt.textContent.trim();
-  });
-  return mapa;
-};
 
 const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
   if (detalle.tipo_texto === 'Permiso') {
@@ -62,7 +53,7 @@ const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
     baseItems.push({
       etiqueta: 'Validación IVSS / Aseguradora',
       valorHtml: `${crearBadge('Validado', 'green')} · Código ${validado.codigo || '—'}`,
-      subvalorHtml: `${validado.institucion_emisora || ''} · Expedido ${formatearFecha(validado.fecha_expide)} · Dr(a). ${validado.medico || '—'}`,
+      subvalorHtml: `${validado.institucion_emisora || ''} · Expedido ${formatearFecha(validado.fecha_expide)} · Médico ${validado.medico || '—'}`,
       anchoCompleto: true,
     });
     return crearListaDetalle(baseItems);
@@ -85,8 +76,8 @@ const renderDetalleAusencia = (detalle, institucionesMapa = {}) => {
   return `
     <div class="space-y-4">
       ${crearListaDetalle(baseItems)}
-      <form id="form-validar-reposo" class="rounded-2xl border border-yellow-200 bg-yellow-50/50 p-4 space-y-3" novalidate>
-        <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Convalidar reposo médico (IVSS)</p>
+      <form id="form-validar-reposo" class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3" novalidate>
+        <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Convalidar reposo médico IVSS</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>${selectInstHtml}</div>
           <div>
@@ -211,7 +202,7 @@ const construirNodoReanudarAusencia = (registro) => {
   if (inpRean) inpRean.value = fechaIsoAVisual(inicioIso);
   if (inpReanIso) inpReanIso.value = inicioIso;
   if (txtAyuda) {
-    txtAyuda.textContent = `Si seleccionas la misma fecha de inicio (${formatearFecha(registro.fecha_inicio)}), se devolverán todos los días (${registro.dias_ausencia}).`;
+    txtAyuda.textContent = `Si seleccionas la misma fecha de inicio, ${formatearFecha(registro.fecha_inicio)}, se devolverán los ${registro.dias_ausencia} días.`;
   }
 
   return frag;
@@ -253,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bloquePermiso?.classList.toggle('hidden', !esPermiso);
     bloqueReposo?.classList.toggle('hidden', esPermiso);
   };
-  document.querySelectorAll('input[name="tipo_ausencia"]').forEach((r) => r.addEventListener('change', alternarBloques));
+  document.querySelectorAll('input[name="tipo_ausencia"]').forEach((radioTipo) => radioTipo.addEventListener('change', alternarBloques));
 
   const actualizarDias = () => {
     const inicioIso = rangoFechas?.inicio?.obtenerIso() || '';
@@ -271,12 +262,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const verDetalleAusencia = async (registro) => {
     modalDetalle.abrir({
       titulo: `${registro.tipo_texto || 'Ausencia'} · ${registro.nombre_completo || 'Trabajador'}`,
-      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)} (${registro.dias_ausencia} días)`,
+      subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)} · ${registro.dias_ausencia} días`,
       contenidoHtml: '<p class="py-8 text-center text-sm text-zinc-500">Consultando detalle...</p>',
       mostrarConfirmar: false,
     });
 
-    const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`);
+    const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`, {
+      claveCancelacion: 'ausencia-detalle',
+    });
+    if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
       modalDetalle.establecerContenido('<p class="py-6 text-center text-sm text-red-600">No se pudo cargar el detalle de la ausencia.</p>');
       return;
@@ -287,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modalDetalle.abrir({
       titulo: `${detalle.tipo_texto} · ${detalle.nombre_completo}`,
-      subtitulo: `${formatearFecha(detalle.fecha_inicio)} al ${formatearFecha(detalle.fecha_fin)} (${detalle.dias_ausencia} días)`,
+      subtitulo: `${formatearFecha(detalle.fecha_inicio)} al ${formatearFecha(detalle.fecha_fin)} · ${detalle.dias_ausencia} días`,
       contenidoHtml: renderDetalleAusencia(detalle, institucionesMapa),
       mostrarConfirmar: Boolean(puedeConvalidar),
       textoConfirmar: 'Guardar convalidación',
@@ -316,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             notificarExitoFormulario(formVal, resVal.data.message || 'Reposo médico convalidado.');
+            await cargarAusencias();
             return true;
           }
         : null,
@@ -328,7 +323,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const abrirModalEditarAusencia = async (registro) => {
-    const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`);
+    const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`, {
+      claveCancelacion: 'ausencia-editar',
+    });
+    if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
       mostrarToast('error', res.message || 'No se pudo cargar la ausencia para editar.');
       return;
@@ -391,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const abrirModalReanudarAusencia = (registro) => {
     modalAccion.abrir({
       titulo: `Reanudar labores · ${registro.nombre_completo}`,
-      subtitulo: `${registro.tipo_texto} (${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)})`,
+      subtitulo: `${registro.tipo_texto} · ${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)}`,
       contenidoNodo: construirNodoReanudarAusencia(registro),
       mostrarConfirmar: true,
       textoConfirmar: 'Reanudar y devolver días',
@@ -440,7 +438,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const cargarAusencias = async () => {
-    const res = await Solicitud.get('/api/ausencias');
+    const res = await Solicitud.get('/api/ausencias', {
+      claveCancelacion: 'lista-ausencias',
+    });
+    if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
       mostrarToast('error', res.message || 'No se pudieron cargar las ausencias justificadas.');
       return;

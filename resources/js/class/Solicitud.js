@@ -1,5 +1,8 @@
 export class Solicitud {
   static controladores = new Map();
+  static peticionesEnVuelo = new Map();
+  static cacheRespuestas = new Map();
+  static DEFAULT_TIMEOUT_MS = 25000;
 
   static construirUrl(url, params) {
     if (!params || typeof params !== 'object') return url;
@@ -31,15 +34,64 @@ export class Solicitud {
     return '';
   }
 
-  static prepararCancelacion(claveCancelacion, signalExterna) {
-    if (!claveCancelacion) return { signal: signalExterna, controlador: null };
+  static combinarSenales(claveCancelacion, signalExterna, timeoutMs) {
+    let controladorCancelacion = null;
+    if (claveCancelacion) {
+      const anterior = this.controladores.get(claveCancelacion);
+      if (anterior) anterior.abort();
+      controladorCancelacion = new AbortController();
+      this.controladores.set(claveCancelacion, controladorCancelacion);
+    }
 
-    const anterior = this.controladores.get(claveCancelacion);
-    if (anterior) anterior.abort();
+    const controladorTimeout = timeoutMs > 0 ? new AbortController() : null;
+    const timerTimeout = controladorTimeout
+      ? setTimeout(() => controladorTimeout.abort(new DOMException('TimeoutError', 'TimeoutError')), timeoutMs)
+      : null;
 
-    const controlador = new AbortController();
-    this.controladores.set(claveCancelacion, controlador);
-    return { signal: controlador.signal, controlador };
+    const senales = [signalExterna, controladorCancelacion?.signal, controladorTimeout?.signal].filter(Boolean);
+    let signalFinal;
+    const limpiezas = [];
+
+    if (senales.length === 1) {
+      signalFinal = senales[0];
+    } else if (senales.length > 1) {
+      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function') {
+        signalFinal = AbortSignal.any(senales);
+      } else {
+        const controladorCompuesto = new AbortController();
+        senales.forEach((senalActual) => {
+          if (senalActual.aborted) {
+            controladorCompuesto.abort(senalActual.reason);
+            return;
+          }
+          const alAbortar = () => controladorCompuesto.abort(senalActual.reason);
+          senalActual.addEventListener('abort', alAbortar, { once: true });
+          limpiezas.push(() => senalActual.removeEventListener('abort', alAbortar));
+        });
+        signalFinal = controladorCompuesto.signal;
+      }
+    }
+
+    return {
+      signal: signalFinal,
+      controladorCancelacion,
+      limpiar: () => {
+        if (timerTimeout) clearTimeout(timerTimeout);
+        limpiezas.forEach((liberar) => liberar());
+      },
+    };
+  }
+
+  static invalidarCache(prefijoUrl = '') {
+    if (!prefijoUrl) {
+      this.cacheRespuestas.clear();
+      return;
+    }
+    for (const claveUrl of this.cacheRespuestas.keys()) {
+      if (claveUrl.startsWith(prefijoUrl)) {
+        this.cacheRespuestas.delete(claveUrl);
+      }
+    }
   }
 
   static async request(url, options = {}) {
@@ -49,6 +101,8 @@ export class Solicitud {
       redirigirSi401 = true,
       signal: signalExterna,
       headers: headersOpcionales,
+      timeoutMs = this.DEFAULT_TIMEOUT_MS,
+      cacheTtlMs: _cacheTtlMs,
       ...restOptions
     } = options;
 
@@ -66,7 +120,11 @@ export class Solicitud {
     const headersCombinados = { ...defaultHeaders, ...(headersOpcionales || {}) };
     if (esFormData) delete headersCombinados['Content-Type'];
 
-    const { signal, controlador } = this.prepararCancelacion(claveCancelacion, signalExterna);
+    const { signal, controladorCancelacion, limpiar } = this.combinarSenales(
+      claveCancelacion,
+      signalExterna,
+      timeoutMs
+    );
     const urlFinal = this.construirUrl(url, params);
 
     try {
@@ -106,17 +164,60 @@ export class Solicitud {
         return { ok: false, status: 0, aborted: true, data: null, message: 'Solicitud cancelada' };
       }
 
-      console.error('Error de red en Solicitud:', error);
+      if (error?.name === 'TimeoutError') {
+        return { ok: false, status: 408, aborted: false, data: null, message: 'La solicitud excedió el tiempo de espera.' };
+      }
+
       return { ok: false, status: 500, aborted: false, data: null, message: 'Error de red' };
     } finally {
-      if (claveCancelacion && this.controladores.get(claveCancelacion) === controlador) {
+      limpiar();
+      if (claveCancelacion && this.controladores.get(claveCancelacion) === controladorCancelacion) {
         this.controladores.delete(claveCancelacion);
       }
     }
   }
 
-  static get(url, options = {}) {
-    return this.request(url, { ...options, method: 'GET' });
+  static async get(url, options = {}) {
+    const cacheTtlMs = Number(options?.cacheTtlMs || 0);
+    const urlFinal = this.construirUrl(url, options?.params);
+
+    if (cacheTtlMs > 0) {
+      const entradaCache = this.cacheRespuestas.get(urlFinal);
+      if (entradaCache && Date.now() < entradaCache.expiraEn) {
+        return { ...entradaCache.respuesta };
+      }
+    }
+
+    const puedeDeduplicar = !options?.claveCancelacion && !options?.signal;
+    if (puedeDeduplicar && this.peticionesEnVuelo.has(urlFinal)) {
+      return this.peticionesEnVuelo.get(urlFinal);
+    }
+
+    const promesa = this.request(url, { ...options, method: 'GET' })
+      .then((respuesta) => {
+        if (cacheTtlMs > 0 && respuesta.ok) {
+          if (this.cacheRespuestas.size >= 60) {
+            const primeraClave = this.cacheRespuestas.keys().next().value;
+            this.cacheRespuestas.delete(primeraClave);
+          }
+          this.cacheRespuestas.set(urlFinal, {
+            expiraEn: Date.now() + cacheTtlMs,
+            respuesta,
+          });
+        }
+        return respuesta;
+      })
+      .finally(() => {
+        if (puedeDeduplicar && this.peticionesEnVuelo.get(urlFinal) === promesa) {
+          this.peticionesEnVuelo.delete(urlFinal);
+        }
+      });
+
+    if (puedeDeduplicar) {
+      this.peticionesEnVuelo.set(urlFinal, promesa);
+    }
+
+    return promesa;
   }
 
   static post(url, data, options = {}) {
@@ -131,8 +232,8 @@ export class Solicitud {
     return this.request(url, { ...options, method: 'DELETE' });
   }
 
-  static async all(urls = []) {
-    const resultados = await Promise.allSettled(urls.map((url) => this.get(url)));
+  static async all(urls = [], opciones = {}) {
+    const resultados = await Promise.allSettled(urls.map((url) => this.get(url, opciones)));
     return resultados.map((resultado) =>
       resultado.status === 'fulfilled'
         ? resultado.value

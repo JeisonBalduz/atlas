@@ -13,6 +13,8 @@ use App\Model\Personas\FamiliaresModel;
 use App\Model\Personas\PersonasModel;
 use App\Services\CatalogosService;
 use App\Services\DataTableEloquent;
+use App\Services\DiscapacidadService;
+use App\Services\FamiliaresService;
 use App\Services\GestorDocumentos;
 use App\Services\UtilidadesService;
 use App\Utils\Config;
@@ -24,12 +26,14 @@ use Throwable;
 /**
  * Controlador general para la vista, DataTables, consulta y eliminación de vínculos familiares.
  */
-class RegistrosFamiliaresController extends BaseController
+final class RegistrosFamiliaresController extends BaseController
 {
     private UtilidadesService $utilidades;
+    private DiscapacidadService $discapacidadService;
+    private FamiliaresService $familiaresService;
 
     /**
-     * Recibe Engine, Config, CatalogosService y GestorDocumentos opcional para la gestión de familiares.
+     * Recibe Engine, Config, CatalogosService y servicios opcionales para la gestión de familiares.
      */
     public function __construct(
         Engine $app,
@@ -37,9 +41,13 @@ class RegistrosFamiliaresController extends BaseController
         private CatalogosService $catalogos,
         private ?GestorDocumentos $gestorDocumentos = null,
         ?UtilidadesService $utilidades = null,
+        ?DiscapacidadService $discapacidadService = null,
+        ?FamiliaresService $familiaresService = null,
     ) {
         parent::__construct($app, $config);
         $this->utilidades = $utilidades ?? new UtilidadesService();
+        $this->discapacidadService = $discapacidadService ?? new DiscapacidadService(null, $this->gestorDocumentos);
+        $this->familiaresService = $familiaresService ?? new FamiliaresService($this->catalogos, $this->gestorDocumentos, $this->discapacidadService);
     }
 
     public function render(): void
@@ -56,7 +64,14 @@ class RegistrosFamiliaresController extends BaseController
 
         try {
             $query = FamiliaresModel::query()
-                ->select('familiares.*')
+                ->select([
+                    'familiares.familia_id',
+                    'familiares.empleado_id',
+                    'familiares.persona_id',
+                    'familiares.parentesco_id',
+                    'familiares.tomo',
+                    'familiares.folio',
+                ])
                 ->addSelect([
                     'edad_texto' => PersonasModel::selectRaw(
                         $this->utilidades->expresionSql('personas.fecha_nacimiento')
@@ -65,47 +80,54 @@ class RegistrosFamiliaresController extends BaseController
                         ->limit(1),
                 ])
                 ->with([
-                    'persona.detallesDiscapacidad.gradoDiscapacidad',
-                    'persona.documentos',
-                    'tipoParentesco',
-                    'empleado.persona',
-                    'empleado.cargo',
+                    'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula,fecha_nacimiento,genero',
+                    'persona.detallesDiscapacidad:dt_discapacidad_id,persona_id,grado_discapacidad_id,dirigido,numero_carnet,entidad_emisora,descripcion,fecha_emision_carnet,fecha_vencimiento_carnet',
+                    'persona.detallesDiscapacidad.gradoDiscapacidad:gradodisca_id,nombre_gradodis',
+                    'persona.documentos' => static function ($consultaDocumentos): void {
+                        $consultaDocumentos->select(['documentos_id', 'persona_id', 'tipo_documento_id', 'nombre_original', 'estatus_documento'])
+                            ->where('tipo_documento_id', 10)
+                            ->where('estatus_documento', 'Vigente')
+                            ->orderByDesc('documentos_id');
+                    },
+                    'tipoParentesco:parentesco_id,parentesco',
+                    'empleado:empleado_id,persona_id',
+                    'empleado.persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula',
                 ]);
 
-            $ordenarPorEdad = static fn (Builder $q, string $dir): Builder => $q->orderBy(
+            $ordenarPorEdad = static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                 PersonasModel::select('fecha_nacimiento')->whereColumn('personas.persona_id', 'familiares.persona_id')->limit(1),
                 $dir === 'asc' ? 'desc' : 'asc'
             );
 
             $columnasOrdenables = [
-                'cedula_titular' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
+                'cedula_titular' => static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                     PersonasModel::select('cedula')
                         ->join('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
                         ->whereColumn('empleados.empleado_id', 'familiares.empleado_id')
                         ->limit(1),
                     $dir
                 ),
-                'empleado_titular' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
+                'empleado_titular' => static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                     PersonasModel::select('primer_apellido')
                         ->join('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
                         ->whereColumn('empleados.empleado_id', 'familiares.empleado_id')
                         ->limit(1),
                     $dir
                 ),
-                'cedula_familiar' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
+                'cedula_familiar' => static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                     PersonasModel::select('cedula')->whereColumn('personas.persona_id', 'familiares.persona_id')->limit(1),
                     $dir
                 ),
-                'nombre_familiar' => static fn (Builder $q, string $dir): Builder => $q
+                'nombre_familiar' => static fn (Builder $consulta, string $dir): Builder => $consulta
                     ->orderBy(PersonasModel::select('primer_apellido')->whereColumn('personas.persona_id', 'familiares.persona_id')->limit(1), $dir)
                     ->orderBy(PersonasModel::select('primer_nombre')->whereColumn('personas.persona_id', 'familiares.persona_id')->limit(1), $dir),
-                'parentesco' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
+                'parentesco' => static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                     TipoParentescoModel::select('parentesco')->whereColumn('tipo_parentesco.parentesco_id', 'familiares.parentesco_id')->limit(1),
                     $dir
                 ),
                 'edad' => $ordenarPorEdad,
                 'edad_texto' => $ordenarPorEdad,
-                'genero' => static fn (Builder $q, string $dir): Builder => $q->orderBy(
+                'genero' => static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
                     PersonasModel::select('genero')->whereColumn('personas.persona_id', 'familiares.persona_id')->limit(1),
                     $dir
                 ),
@@ -151,7 +173,7 @@ class RegistrosFamiliaresController extends BaseController
                         : null;
                     $docDiscVigente = $personaFam instanceof PersonasModel
                         ? $personaFam->documentos
-                            ->filter(static fn (DocumentosModel $d): bool => (int) $d->tipo_documento_id === 10 && strcasecmp((string) $d->estatus_documento, 'Vigente') === 0)
+                            ->filter(static fn (DocumentosModel $documento): bool => (int) $documento->tipo_documento_id === 10 && strcasecmp((string) $documento->estatus_documento, 'Vigente') === 0)
                             ->sortByDesc('documentos_id')
                             ->first()
                         : null;
@@ -212,12 +234,42 @@ class RegistrosFamiliaresController extends BaseController
                         'discapacidad' => $discapacidad,
                     ];
                 },
-                aplicarFiltros: static function (Builder $q, array $filtros): void {
+                aplicarFiltros: static function (Builder $consulta, array $filtros) use ($hoy): void {
                     if (isset($filtros['empleado_id']) && is_numeric($filtros['empleado_id'])) {
-                        $q->where('empleado_id', (int) $filtros['empleado_id']);
+                        $consulta->where('empleado_id', (int) $filtros['empleado_id']);
                     }
                     if (isset($filtros['parentesco_id']) && is_numeric($filtros['parentesco_id'])) {
-                        $q->where('parentesco_id', (int) $filtros['parentesco_id']);
+                        $consulta->where('parentesco_id', (int) $filtros['parentesco_id']);
+                    }
+                    if (isset($filtros['genero']) && in_array(strtoupper((string) $filtros['genero']), ['M', 'F'], true)) {
+                        $generoFiltro = strtoupper((string) $filtros['genero']);
+                        $consulta->whereHas('persona', static function (Builder $consultaPersona) use ($generoFiltro): void {
+                            $consultaPersona->whereRaw('UPPER(genero) = ?', [$generoFiltro]);
+                        });
+                    }
+                    if (isset($filtros['rango_edad']) && is_string($filtros['rango_edad'])) {
+                        $hace12 = $hoy->modify('-12 years')->format('Y-m-d');
+                        $hace18 = $hoy->modify('-18 years')->format('Y-m-d');
+                        if ($filtros['rango_edad'] === 'menores_12') {
+                            $consulta->whereHas('persona', static function (Builder $consultaPersona) use ($hace12): void {
+                                $consultaPersona->where('fecha_nacimiento', '>', $hace12);
+                            });
+                        } elseif ($filtros['rango_edad'] === '12_18') {
+                            $consulta->whereHas('persona', static function (Builder $consultaPersona) use ($hace18, $hace12): void {
+                                $consultaPersona->whereBetween('fecha_nacimiento', [$hace18, $hace12]);
+                            });
+                        } elseif ($filtros['rango_edad'] === 'mayores_18') {
+                            $consulta->whereHas('persona', static function (Builder $consultaPersona) use ($hace18): void {
+                                $consultaPersona->where('fecha_nacimiento', '<', $hace18);
+                            });
+                        }
+                    }
+                    if (isset($filtros['con_discapacidad']) && in_array((string) $filtros['con_discapacidad'], ['0', '1'], true)) {
+                        if ((string) $filtros['con_discapacidad'] === '1') {
+                            $consulta->whereHas('persona.detallesDiscapacidad');
+                        } else {
+                            $consulta->whereDoesntHave('persona.detallesDiscapacidad');
+                        }
                     }
                 },
                 ordenPorDefecto: ['familia_id', 'desc'],
@@ -295,7 +347,7 @@ class RegistrosFamiliaresController extends BaseController
         }
 
         $personaId = (int) $familiar->persona_id;
-        $relacionesExternas = $this->verificarRelacionesPersonaExternas($familiar, $personaId);
+        $relacionesExternas = $this->familiaresService->verificarRelacionesPersonaExternas($familiar, $personaId);
         if ($relacionesExternas !== []) {
             $this->jsonError(
                 'No se puede eliminar el familiar porque posee registros asociados en: ' . implode(', ', $relacionesExternas) . '.',
@@ -305,19 +357,7 @@ class RegistrosFamiliaresController extends BaseController
         }
 
         try {
-            $conn = $familiar->getConnection();
-            $conn->transaction(static function () use ($familiar, $personaId): void {
-                $familiar->delete();
-
-                $otrosVinculos = FamiliaresModel::query()
-                    ->where('persona_id', $personaId)
-                    ->exists();
-
-                if (!$otrosVinculos) {
-                    PersonasModel::query()->where('persona_id', $personaId)->delete();
-                }
-            });
-
+            $this->familiaresService->eliminarSiSinVinculos($familiar);
             $this->jsonOk(['familia_id' => $familiaId], 'Carga familiar eliminada correctamente.');
         } catch (Throwable) {
             $this->jsonError('No se puede eliminar el familiar porque tiene registros vinculados en el sistema.', 409);
@@ -334,130 +374,35 @@ class RegistrosFamiliaresController extends BaseController
             return;
         }
 
-        $familiar = FamiliaresModel::query()->with('persona')->find($familiaId);
+        $familiar = FamiliaresModel::query()->with('persona:persona_id')->find($familiaId);
         $personaRel = $familiar instanceof FamiliaresModel ? $familiar->getRelationValue('persona') : null;
         if (!$familiar instanceof FamiliaresModel || !$personaRel instanceof PersonasModel) {
             $this->jsonError('Familiar no encontrado.', 404);
             return;
         }
 
-        $input = new LimpiarInputs();
-        $gradoRaw = $input->get('grado_discapacidad_id');
-        $gradoId = is_numeric($gradoRaw) && (int) $gradoRaw > 0 ? (int) $gradoRaw : null;
-        $tipoNombre = trim((string) $input->get('tipo_discapacidad', ''));
-        $numeroCarnet = trim((string) $input->get('numero_carnet', ''));
-        $entidadEmisora = trim((string) $input->get('entidad_emisora', 'CONAPDIS')) ?: 'CONAPDIS';
-        $descripcion = trim((string) $input->get('descripcion', ''));
-        $emisionRaw = trim((string) $input->get('fecha_emision_carnet', ''));
-        $vencimientoRaw = trim((string) $input->get('fecha_vencimiento_carnet', ''));
-        $fechaEmision = preg_match('/^\d{4}-\d{2}-\d{2}$/', $emisionRaw) === 1 ? $emisionRaw : date('Y-m-d');
-        $fechaVencimiento = preg_match('/^\d{4}-\d{2}-\d{2}$/', $vencimientoRaw) === 1
-            ? $vencimientoRaw
-            : date('Y-m-d', strtotime('+5 years'));
-
-        if ($gradoId === null || !GradoDiscapacidadModel::query()->whereKey($gradoId)->exists()) {
-            $this->jsonError('Debe seleccionar un grado de discapacidad válido.', 422);
-            return;
-        }
-        if ($numeroCarnet === '') {
-            $this->jsonError('El número de carnet CONAPDIS es obligatorio.', 422);
-            return;
-        }
-        if ($fechaVencimiento < $fechaEmision) {
-            $this->jsonError('La fecha de vencimiento del carnet no puede ser menor que la fecha de emisión.', 422);
-            return;
-        }
-
         try {
-            $datosDisc = [
-                'persona_id' => (int) $familiar->persona_id,
-                'grado_discapacidad_id' => $gradoId,
-                'numero_carnet' => substr($numeroCarnet, 0, 30),
-                'entidad_emisora' => substr($entidadEmisora, 0, 100),
-                'descripcion' => $descripcion !== '' ? $descripcion : null,
-                'dirigido' => $tipoNombre !== '' ? substr($tipoNombre, 0, 30) : 'Familiar',
-                'fecha_emision_carnet' => $fechaEmision,
-                'fecha_vencimiento_carnet' => $fechaVencimiento,
-            ];
+            $resultado = $this->discapacidadService->asignarConDocumento(
+                personaId: (int) $familiar->persona_id,
+                empleadoId: (int) $familiar->empleado_id,
+                familiaId: $familiaId,
+                input: new LimpiarInputs(),
+                archivoSubido: $this->archivoSubido('archivo'),
+                rolPorDefecto: 'Familiar',
+            );
 
-            $existente = DetalleDiscapacidadModel::query()
-                ->where('persona_id', (int) $familiar->persona_id)
-                ->orderByDesc('dt_discapacidad_id')
-                ->first();
-
-            if ($existente instanceof DetalleDiscapacidadModel) {
-                $existente->fill($datosDisc);
-                $existente->save();
-                $detalle = $existente;
-                $codigoHttp = 200;
-                $mensaje = 'Discapacidad actualizada correctamente para el familiar.';
-            } else {
-                $detalle = DetalleDiscapacidadModel::query()->create($datosDisc);
-                $codigoHttp = 201;
-                $mensaje = 'Discapacidad asignada correctamente al familiar.';
-            }
-
-            $archivo = $this->app->request()->files->getData()['archivo'] ?? null;
-            $documentoId = null;
-            if (
-                $this->gestorDocumentos !== null
-                && is_array($archivo)
-                && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
-            ) {
-                $doc = $this->gestorDocumentos->subir($archivo, 10, (int) $familiar->empleado_id, $familiaId);
-                $documentoId = (int) $doc->documentos_id;
-            }
+            $mensaje = $resultado['creado']
+                ? 'Discapacidad asignada correctamente al familiar.'
+                : 'Discapacidad actualizada correctamente para el familiar.';
 
             $this->jsonOk([
-                'dt_discapacidad_id' => (int) $detalle->dt_discapacidad_id,
-                'persona_id' => (int) $familiar->persona_id,
+                'dt_discapacidad_id' => $resultado['dt_discapacidad_id'],
+                'persona_id' => $resultado['persona_id'],
                 'familia_id' => $familiaId,
-                'documento_id' => $documentoId,
-            ], $mensaje, $codigoHttp);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar la discapacidad del familiar.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+                'documento_id' => $resultado['documento_id'],
+            ], $mensaje, $resultado['creado'] ? 201 : 200);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la discapacidad del familiar.', 500);
         }
-    }
-
-    /**
-     * Verifica si `persona_id` está referenciado en otras tablas del esquema distintas de `familiares`.
-     *
-     * @return list<string>
-     */
-    private function verificarRelacionesPersonaExternas(FamiliaresModel $familiar, int $personaId): array
-    {
-        if ($personaId <= 0) {
-            return [];
-        }
-
-        $conn = $familiar->getConnection();
-        $tablasAVerificar = [
-            'documentos' => 'Expediente documental',
-            'detalle_beneficio' => 'Beneficios asignados',
-            'detalle_hcm' => 'Póliza HCM',
-            'detalle_discapacidad' => 'Registro de discapacidad',
-            'empleados' => 'Ficha de empleado titular',
-            'talla_personas' => 'Dotación de tallas',
-            'telefono_personas' => 'Teléfonos registrados',
-            'postulacion' => 'Postulaciones',
-            'tramite' => 'Trámites administrativos',
-        ];
-
-        $vinculosDetectados = [];
-        foreach ($tablasAVerificar as $tabla => $etiqueta) {
-            try {
-                if ($conn->table($tabla)->where('persona_id', $personaId)->exists()) {
-                    $vinculosDetectados[] = $etiqueta;
-                }
-            } catch (Throwable) {
-                // En caso de tabla opcional no presente en entorno de pruebas SQLite, se ignora sin romper
-            }
-        }
-
-        return $vinculosDetectados;
     }
 }

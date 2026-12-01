@@ -8,12 +8,14 @@ import {
 import { crearBadge } from "/js/components/badge/crearBadge.js";
 import { abrirModalFamiliaresEmpleado } from "/js/components/modal/abrirModalFamiliaresEmpleado.js";
 import { Modal } from "/js/components/modal/Modal.js";
+import { renderTarjetaRecaudo } from "/js/components/recaudos/renderTarjetaRecaudo.js";
 import {
   actualizarOpcionesSelect,
   crearMarkupSelectPersonalizado,
   inicializarSelectsPersonalizados,
 } from "/js/components/select/selectPersonalizado.js";
 import { mostrarToast } from "/js/components/toast/toast.js";
+import { calcularEdadTexto } from "/js/utils/edadHelpers.js";
 import {
   fechaVisualAIso,
   inicializarCampoFechaDobleFormato,
@@ -21,40 +23,10 @@ import {
   obtenerFechaHoyLocalIso,
   parsearFechaFlexible,
 } from "/js/utils/formatearFecha.js";
-
-// Recibe fecha (dd-mm-yyyy o YYYY-MM-DD); retorna años cumplidos o meses si tiene menos de 1 año.
-const calcularEdadTexto = (fechaValor) => {
-  const parsed = parsearFechaFlexible(fechaValor);
-  if (!parsed) return "";
-
-  const { anio, mes, dia } = parsed;
-  const hoy = new Date();
-  const anioHoy = hoy.getFullYear();
-  const mesHoy = hoy.getMonth() + 1;
-  const diaHoy = hoy.getDate();
-
-  const esFutura =
-    anio > anioHoy ||
-    (anio === anioHoy && (mes > mesHoy || (mes === mesHoy && dia > diaHoy)));
-  if (esFutura) return "";
-
-  let anios = anioHoy - anio;
-  if (mesHoy < mes || (mesHoy === mes && diaHoy < dia)) {
-    anios -= 1;
-  }
-
-  if (anios < 0 || anios > 130) return "";
-  if (anios >= 1) {
-    return `${anios} ${anios === 1 ? "año" : "años"}`;
-  }
-
-  let meses = (anioHoy - anio) * 12 + (mesHoy - mes);
-  if (diaHoy < dia) {
-    meses -= 1;
-  }
-  meses = Math.max(0, meses);
-  return `${meses} ${meses === 1 ? "mes" : "meses"}`;
-};
+import {
+  cargarMunicipiosSelect,
+  cargarParroquiasSelect,
+} from "/js/utils/ubicacionSelects.js";
 
 const OPERADORAS_TELEFONO = {
   "0412": "0412",
@@ -83,7 +55,7 @@ const actualizarSubtituloEdicion = () => {
   }
   if (subtitulo && (primerNombre || codigo)) {
     subtitulo.textContent =
-      `Editando ficha de ${primerNombre} ${primerApellido} (${codigo}).`.trim();
+      `Editando ficha de ${primerNombre} ${primerApellido} · Código ${codigo}.`.trim();
   }
 };
 
@@ -103,108 +75,41 @@ const crearFilaTelefonoHtml = (
     placeholder: "Cód.",
   });
   const completo = operadora && digitos ? `${operadora}-${digitos}` : "";
+  const plantillaTelefono = document.getElementById("tpl-fila-telefono-empleado");
 
-  return `
-  <div data-fila-telefono class="rounded-2xl border ${esEmergencia ? "border-marca-200 bg-marca-50/40" : "border-slate-200 bg-slate-50/70"} p-3.5 space-y-2.5 transition-colors">
-    <div class="flex items-start gap-2">
-      <div class="grid grid-cols-[6.75rem_1fr] gap-2 flex-1">
-        <div>${selectOperadoraHtml}</div>
-        <div class="relative">
-          <i data-lucide="phone" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
-          <input type="text"
-            name="telefonos_digitos[]"
-            value="${digitos}"
-            maxlength="7"
-            inputmode="numeric"
-            placeholder="1234567"
-            class="input-telefono-digitos w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-zinc-900 outline-none transition focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-1" />
-          <input type="hidden" name="telefonos_numero[]" value="${completo}" data-hidden-telefono-completo />
-        </div>
-      </div>
-      <button type="button"
-        data-eliminar-telefono
-        title="Eliminar teléfono"
-        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100 cursor-pointer">
-        <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-      </button>
-    </div>
+  if (plantillaTelefono instanceof HTMLTemplateElement) {
+    const contenedorTemporal = document.createElement("div");
+    contenedorTemporal.appendChild(plantillaTelefono.content.cloneNode(true));
+    const fila = contenedorTemporal.querySelector("[data-fila-telefono]");
+    const slotOperadora = contenedorTemporal.querySelector("[data-slot-select-operadora]");
+    const inputDigitos = contenedorTemporal.querySelector(".input-telefono-digitos");
+    const hiddenCompleto = contenedorTemporal.querySelector("[data-hidden-telefono-completo]");
+    const hiddenEmergencia = contenedorTemporal.querySelector("[data-hidden-emergencia]");
+    const checkEmergencia = contenedorTemporal.querySelector("[data-check-emergencia]");
 
-    <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer select-none">
-      <span class="text-xs font-medium text-zinc-700">Designar como único contacto de emergencia</span>
-      <input type="hidden" name="telefonos_emergencia[]" value="${esEmergencia ? "1" : "0"}" data-hidden-emergencia />
-      <input type="checkbox"
-        data-check-emergencia
-        ${esEmergencia ? "checked" : ""}
-        class="h-4 w-4 rounded border-slate-300 text-marca accent-marca focus:ring-2 focus:ring-marca-500 cursor-pointer" />
-    </label>
-  </div>
-`;
+    if (fila && esEmergencia) {
+      fila.classList.remove("border-slate-200", "bg-slate-50");
+      fila.classList.add("border-marca-200", "bg-marca-50");
+    }
+    if (slotOperadora) slotOperadora.innerHTML = selectOperadoraHtml;
+    if (inputDigitos) inputDigitos.setAttribute("value", digitos);
+    if (hiddenCompleto) hiddenCompleto.setAttribute("value", completo);
+    if (hiddenEmergencia) hiddenEmergencia.setAttribute("value", esEmergencia ? "1" : "0");
+    if (checkEmergencia && esEmergencia) checkEmergencia.setAttribute("checked", "");
+
+    return contenedorTemporal.innerHTML;
+  }
+
+  return "";
 };
 
-const renderTarjetaRecaudoEmpleado = (rec) => {
-  const cargado = Boolean(rec.cargado);
-  const obligatorio = Boolean(rec.obligatorio);
-  const bordeClase = cargado
-    ? "border-green-200 bg-green-50/40"
-    : obligatorio
-      ? "border-yellow-300 bg-yellow-50/40"
-      : "border-slate-200 bg-slate-50/40";
-
-  const badgeHtml = cargado
-    ? crearBadge("Vigente", "green")
-    : crearBadge(
-        obligatorio ? "Obligatorio" : "Opcional",
-        obligatorio ? "yellow" : "neutro",
-      );
-
-  const enlaceActual =
-    cargado && rec.url_descarga
-      ? `
-        <div class="flex items-center justify-between gap-2 pt-1 text-xs">
-          <span class="truncate text-zinc-700 font-medium" title="${rec.nombre_original || ""}">${rec.nombre_original || "Archivo vigente"}</span>
-          <a href="${rec.url_descarga}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-marca hover:underline whitespace-nowrap">
-            <i data-lucide="external-link" class="h-3.5 w-3.5" aria-hidden="true"></i>
-            <span>Ver</span>
-          </a>
-        </div>`
-      : "";
-
-  const tipoId = rec.tipo_documento_id;
-
-  return `
-    <article data-recaudo-card data-tipo-documento-id="${tipoId}" class="rounded-2xl border ${bordeClase} p-4 flex flex-col justify-between gap-3 transition-colors">
-      <div class="space-y-1.5">
-        <div class="flex items-start justify-between gap-2">
-          <h3 class="text-sm font-semibold text-zinc-900">${rec.etiqueta}</h3>
-          <div class="flex items-center gap-1.5 shrink-0">${badgeHtml}</div>
-        </div>
-        ${rec.motivo ? `<p class="text-xs text-zinc-500">${rec.motivo}</p>` : ""}
-        ${enlaceActual}
-      </div>
-
-      <div class="space-y-2">
-        <div>
-          <label for="doc-emp-${tipoId}" class="block text-[11px] font-medium text-zinc-600 mb-1">
-            ${cargado ? "Actualizar archivo (pasa anterior a No vigente)" : "Adjuntar archivo (PDF/JPG/PNG)"}
-          </label>
-          <input id="doc-emp-${tipoId}"
-            name="documentos[${tipoId}]"
-            data-tipo-documento="${tipoId}"
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
-            class="atlas-doc-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer" />
-        </div>
-
-        <button type="button"
-          data-subir-documento-directo="${tipoId}"
-          class="hidden w-full items-center justify-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-marca-700 cursor-pointer">
-          <i data-lucide="upload-cloud" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          <span>${cargado ? "Actualizar vigencia ahora" : "Cargar documento ahora"}</span>
-        </button>
-      </div>
-    </article>
-  `;
-};
+const renderTarjetaRecaudoEmpleado = (recaudo) =>
+  renderTarjetaRecaudo(recaudo, {
+    prefijoId: "doc-emp",
+    claseInput: "atlas-doc-input",
+    esEdicion: true,
+    mostrarBotonDirecto: true,
+  });
 
 const actualizarBadgesContadores = (resumen) => {
   if (!resumen) return;
@@ -221,9 +126,11 @@ const actualizarBadgesContadores = (resumen) => {
     textoTotal.textContent = `Cargados totales: ${resumen.cargados_total} / ${resumen.total}`;
   }
   if (badgeOblig) {
-    badgeOblig.classList.toggle("bg-green-400/20", completos);
+    badgeOblig.classList.toggle("border-green-200", completos);
+    badgeOblig.classList.toggle("bg-green-50", completos);
     badgeOblig.classList.toggle("text-green-800", completos);
-    badgeOblig.classList.toggle("bg-yellow-400/20", !completos);
+    badgeOblig.classList.toggle("border-yellow-200", !completos);
+    badgeOblig.classList.toggle("bg-yellow-50", !completos);
     badgeOblig.classList.toggle("text-yellow-900", !completos);
   }
 };
@@ -241,9 +148,9 @@ const sincronizarTelefonoFila = (fila) => {
   const hiddenCompleto = fila.querySelector("[data-hidden-telefono-completo]");
   if (!hiddenCompleto) return;
 
-  const op = String(selectOp?.value || "").trim();
+  const operadora = String(selectOp?.value || "").trim();
   const dig = String(inputDig?.value || "").trim();
-  hiddenCompleto.value = op && dig ? `${op}-${dig}` : "";
+  hiddenCompleto.value = operadora && dig ? `${operadora}-${dig}` : "";
 };
 
 // Recibe ninguno; configura las validaciones en vivo de datos personales, dirección y archivos.
@@ -310,7 +217,7 @@ const validarFormularioAntesDeEnviar = (formulario, listaTelefonos) => {
   const tipoVivienda = String(selectVivienda?.value || "").trim();
   if (tipoVivienda !== "Casa" && tipoVivienda !== "Departamento") {
     InputUI.establecerInvalido(selectVivienda, "Seleccione Casa o Departamento");
-    notificarErrorFormulario(formulario, "Selecciona un tipo de vivienda válido (Casa o Departamento).");
+    notificarErrorFormulario(formulario, "Selecciona un tipo de vivienda válido: Casa o Departamento.");
     return false;
   }
 
@@ -361,11 +268,11 @@ const validarFormularioAntesDeEnviar = (formulario, listaTelefonos) => {
     sincronizarTelefonoFila(fila);
     const selectOp = fila.querySelector('select[name="telefonos_operadora[]"]');
     const inputDig = fila.querySelector(".input-telefono-digitos");
-    const op = String(selectOp?.value || "").trim();
+    const operadora = String(selectOp?.value || "").trim();
     const dig = String(inputDig?.value || "").trim();
-    if (!op && !dig) return;
-    if (!OPERADORAS_TELEFONO[op]) {
-      errorTelefono = "Selecciona una operadora válida (0412, 0416, 0424, 0422, 0414 o 0243).";
+    if (!operadora && !dig) return;
+    if (!OPERADORAS_TELEFONO[operadora]) {
+      errorTelefono = "Selecciona una operadora válida: 0412, 0416, 0424, 0422, 0414 o 0243.";
       if (selectOp) InputUI.establecerInvalido(selectOp, "Operadora requerida");
       return;
     }
@@ -537,25 +444,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // --- Ubicación geográfica activa ---
   selectEstado?.addEventListener("change", async () => {
     const estadoId = selectEstado.value;
-    actualizarOpcionesSelect("#municipio", {});
     actualizarOpcionesSelect("#parroquia_id", {});
-    if (!estadoId) return;
-
-    const res = await Solicitud.get(`/api/ubicacion/municipios/${estadoId}`);
-    if (res.ok && res.data?.ok) {
-      actualizarOpcionesSelect("#municipio", res.data.data || {});
-    }
+    await cargarMunicipiosSelect({
+      selector: "#municipio",
+      estadoId,
+      valorSeleccionado: "",
+    });
   });
 
   selectMunicipio?.addEventListener("change", async () => {
-    const municipioId = selectMunicipio.value;
-    actualizarOpcionesSelect("#parroquia_id", {});
-    if (!municipioId) return;
-
-    const res = await Solicitud.get(`/api/ubicacion/parroquias/${municipioId}`);
-    if (res.ok && res.data?.ok) {
-      actualizarOpcionesSelect("#parroquia_id", res.data.data || {});
-    }
+    await cargarParroquiasSelect({
+      selector: "#parroquia_id",
+      municipioId: selectMunicipio.value,
+      valorSeleccionado: "",
+    });
   });
 
   // --- Gestión de múltiples teléfonos con máximo 1 de emergencia ---
@@ -572,9 +474,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const marcado = Boolean(check.checked);
       hidden.value = marcado ? "1" : "0";
       fila.classList.toggle("border-marca-200", marcado);
-      fila.classList.toggle("bg-marca-50/40", marcado);
+      fila.classList.toggle("bg-marca-50", marcado);
       fila.classList.toggle("border-slate-200", !marcado);
-      fila.classList.toggle("bg-slate-50/70", !marcado);
+      fila.classList.toggle("bg-slate-50", !marcado);
     });
   };
 
@@ -695,7 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       mostrarToast(
         "success",
-        "Documento actualizado como Vigente (el anterior pasó a No vigente).",
+        "Documento actualizado como Vigente; el anterior pasó a No vigente.",
       );
       await refrescarRecaudosEmpleado();
     } finally {
@@ -728,7 +630,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (marcadosEmergencia > 1) {
       notificarErrorFormulario(
         formulario,
-        "Solo puedes marcar un (1) teléfono de emergencia.",
+        "Solo puedes marcar 1 teléfono de emergencia.",
       );
       return;
     }

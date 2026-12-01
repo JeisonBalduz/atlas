@@ -12,7 +12,7 @@
 
     $varianteCancelar = $varianteCancelar ?? 'red';
     $clasesCancelar = $varianteCancelar === 'neutro'
-        ? 'border border-slate-300 bg-white text-zinc-900 hover:bg-slate-100 focus:ring-marca-500'
+        ? 'bg-slate-200 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] hover:bg-slate-300 focus:ring-marca-500'
         : 'bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:ring-red-500';
 
     $varianteAceptar = $varianteAceptar ?? 'green';
@@ -52,7 +52,7 @@
                 type="button"
                 @if (!empty($idCancelar)) id="{{ $idCancelar }}" @endif
                 data-confirmar-cancelar
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesCancelar }}"
+                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesCancelar }}"
             >
                 {{ $textoCancelar ?? 'Cancelar' }}
             </button>
@@ -60,7 +60,7 @@
                 type="button"
                 @if (!empty($idAceptar)) id="{{ $idAceptar }}" @endif
                 data-confirmar-aceptar
-                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesAceptar }}"
+                class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesAceptar }}"
             >
                 {{ $textoAceptar ?? 'Aceptar' }}
             </button>

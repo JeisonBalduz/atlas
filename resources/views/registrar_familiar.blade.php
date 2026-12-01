@@ -28,7 +28,7 @@
 
         <a
             href="/empleado/registros/familiar"
-            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
+            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
         >
             <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
             <span>Volver al listado</span>
@@ -248,7 +248,7 @@
 
             <div data-bloque-tomo-folio>
                 @component('components.input', [
-                    'label' => 'Tomo (Acta)',
+                    'label' => 'Tomo del Acta',
                     'id' => 'tomo',
                     'name' => 'tomo',
                     'placeholder' => 'Ej: 4',
@@ -261,7 +261,7 @@
 
             <div data-bloque-tomo-folio>
                 @component('components.input', [
-                    'label' => 'Folio (Acta)',
+                    'label' => 'Folio del Acta',
                     'id' => 'folio',
                     'name' => 'folio',
                     'placeholder' => 'Ej: 128',
@@ -277,12 +277,12 @@
         <div class="border-t border-slate-200 pt-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-sm font-semibold text-zinc-900">Discapacidad (Opcional)</h3>
+                    <h3 class="text-sm font-semibold text-zinc-900">Discapacidad opcional</h3>
                     <p class="text-xs text-zinc-500">Activa este apartado solo si el familiar posee una discapacidad certificada.</p>
                 </div>
                 <button type="button"
                     id="btn-toggle-discapacidad-familiar"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <i data-lucide="accessibility" class="h-4 w-4" aria-hidden="true"></i>
                     <span data-texto-toggle-disc>Asignar discapacidad</span>
                 </button>
@@ -290,7 +290,7 @@
 
             <input type="hidden" id="tiene_discapacidad" name="tiene_discapacidad" value="0" />
 
-            <div id="panel-discapacidad-familiar" class="hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-4 grid-cols-1 gap-4 sm:grid-cols-2">
+            <div id="panel-discapacidad-familiar" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 grid-cols-1 gap-4 sm:grid-cols-2">
                 @component('components.select', [
                     'label' => 'Tipo de discapacidad',
                     'id' => 'tipo_discapacidad',
@@ -388,22 +388,21 @@
             </div>
         </div>
 
-        <footer class="flex justify-end border-t border-slate-200 pt-5">
+        <footer class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-slate-200 pt-5">
             <button
-                    type="reset"
-                    id="btn-limpiar-familiar"
-                    class="mr-4 w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-                >
-                    Limpiar
-                </button>
+                type="reset"
+                id="btn-limpiar-familiar"
+                class="w-full sm:w-auto rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                Limpiar
+            </button>
             <button
                 type="submit"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Guardar Familiar</span>
             </button>
-            
         </footer>
     </section>
 </form>

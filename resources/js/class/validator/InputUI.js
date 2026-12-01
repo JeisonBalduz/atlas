@@ -5,7 +5,7 @@
 export class InputUI {
   static clases = {
     neutral: ['border-slate-300', 'focus:border-black', 'focus:ring-black'],
-    valido: ['border-emerald-500', 'focus:border-emerald-500', 'focus:ring-emerald-500'],
+    valido: ['border-green-500', 'focus:border-green-500', 'focus:ring-green-500'],
     invalido: ['border-red-500', 'focus:border-red-500', 'focus:ring-red-500'],
   };
 

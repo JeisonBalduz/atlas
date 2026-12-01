@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * Servicio directo de asignación, validación contractual (Convención Colectiva INCES 2015–2017)
  * y aprobación de beneficios socioeconómicos.
  */
-final class BeneficiosService
+final class BeneficiosService extends AbstractPrecargaService
 {
     private UtilidadesService $utilidades;
 
@@ -151,15 +151,150 @@ final class BeneficiosService
      *
      * @return list<array<string, mixed>>
      */
-    public function listar(): array
+    public function listar(?int $limite = null): array
     {
-        $filas = DB::table('detalle_beneficio')
+        $consulta = $this->construirConsultaBeneficios();
+        if ($limite !== null && $limite > 0) {
+            $consulta->limit($limite);
+        }
+
+        return $this->mapearFilasBeneficios($consulta->get());
+    }
+
+    /**
+     * Procesa la tabla de beneficios asignados en modo Server-Side DataTables 3.1.5
+     * con búsqueda global, ordenamiento seguro y paginación real en PostgreSQL.
+     *
+     * @param array<string, mixed> $entrada
+     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>}
+     */
+    public function listarDatatable(array $entrada): array
+    {
+        $draw = is_numeric($entrada['draw'] ?? null) ? (int) $entrada['draw'] : 1;
+        $start = is_numeric($entrada['start'] ?? null) ? max(0, (int) $entrada['start']) : 0;
+        $lengthRaw = is_numeric($entrada['length'] ?? null) ? (int) $entrada['length'] : 10;
+        $length = $lengthRaw <= 0 ? 100 : min($lengthRaw, 100);
+
+        $recordsTotal = (int) DB::table('detalle_beneficio')->count();
+
+        $consulta = $this->construirConsultaBeneficios();
+
+        $estatusFiltroRaw = strtolower(trim((string) ($entrada['estatus'] ?? '')));
+        $estatusNumeroFiltro = match ($estatusFiltroRaw) {
+            '1', 'aprobado' => DetalleBeneficioModel::ESTATUS_APROBADO,
+            '2', 'pendiente' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
+            '3', 'negado' => DetalleBeneficioModel::ESTATUS_NEGADO,
+            default => null,
+        };
+        if ($estatusNumeroFiltro !== null) {
+            $consulta->where('detalle_beneficio.estatus', $estatusNumeroFiltro);
+        }
+
+        $beneficioFiltro = trim((string) ($entrada['beneficio_id'] ?? ''));
+        if ($beneficioFiltro !== '' && is_numeric($beneficioFiltro) && (int) $beneficioFiltro > 0) {
+            $consulta->where('detalle_beneficio.beneficio_id', (int) $beneficioFiltro);
+        }
+
+        $busquedaRaw = $entrada['search'] ?? '';
+        $busqueda = is_array($busquedaRaw)
+            ? trim((string) ($busquedaRaw['value'] ?? ''))
+            : trim((string) $busquedaRaw);
+
+        if ($busqueda !== '') {
+            $terminos = preg_split('/\s+/u', $busqueda, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $operadorLike = DB::connection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+
+            foreach (array_slice($terminos, 0, 6) as $termino) {
+                $escapado = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $termino);
+                $patron = "%{$escapado}%";
+
+                $consulta->where(static function ($subconsulta) use ($termino, $patron, $operadorLike): void {
+                    if (ctype_digit($termino)) {
+                        $subconsulta->where('personas.cedula', (int) $termino)
+                            ->orWhereRaw("CAST(personas.cedula AS TEXT) {$operadorLike} ?", [$patron]);
+                    } else {
+                        $subconsulta->where('personas.primer_nombre', $operadorLike, $patron)
+                            ->orWhere('personas.segundo_nombre', $operadorLike, $patron)
+                            ->orWhere('personas.primer_apellido', $operadorLike, $patron)
+                            ->orWhere('personas.segundo_apellido', $operadorLike, $patron)
+                            ->orWhere('tipo_beneficios.tipo_beneficio', $operadorLike, $patron)
+                            ->orWhere('fam_info.parentesco', $operadorLike, $patron)
+                            ->orWhereRaw("CAST(personas.cedula AS TEXT) {$operadorLike} ?", [$patron]);
+                    }
+                });
+            }
+        }
+
+        $huboFiltro = $estatusNumeroFiltro !== null || ($beneficioFiltro !== '' && (int) $beneficioFiltro > 0) || $busqueda !== '';
+        $recordsFiltered = $huboFiltro
+            ? (int) (clone $consulta)->count('detalle_beneficio.dtbeneficio_id')
+            : $recordsTotal;
+
+        $consulta->orders = null;
+        $columnasOrdenables = [
+            'cedula' => ['personas.cedula'],
+            'beneficiario' => ['personas.primer_apellido', 'personas.primer_nombre'],
+            'rol_parentesco' => ['fam_info.parentesco'],
+            'tipo_beneficio' => ['tipo_beneficios.tipo_beneficio'],
+            'fecha_solicitud' => ['detalle_beneficio.fecha_solicitud'],
+            'fecha_aprobada' => ['detalle_beneficio.fecha_aprobada'],
+            'estatus' => ['detalle_beneficio.estatus'],
+        ];
+
+        $ordenAplicado = false;
+        $ordenes = $entrada['order'] ?? null;
+        $columnasEntrada = $entrada['columns'] ?? null;
+        if (is_array($ordenes) && is_array($columnasEntrada)) {
+            foreach ($ordenes as $ordenItem) {
+                $indiceCol = is_array($ordenItem) && is_numeric($ordenItem['column'] ?? null) ? (int) $ordenItem['column'] : -1;
+                $claveCol = is_array($columnasEntrada[$indiceCol] ?? null) ? (string) ($columnasEntrada[$indiceCol]['data'] ?? '') : '';
+                if ($claveCol === '' || !isset($columnasOrdenables[$claveCol])) {
+                    continue;
+                }
+                $direccion = strtolower((string) ($ordenItem['dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+                foreach ($columnasOrdenables[$claveCol] as $columnaSql) {
+                    $consulta->orderBy($columnaSql, $direccion);
+                }
+                $ordenAplicado = true;
+            }
+        }
+
+        if (!$ordenAplicado) {
+            $consulta->orderByDesc('detalle_beneficio.fecha_solicitud')
+                ->orderByDesc('detalle_beneficio.dtbeneficio_id');
+        }
+
+        $filas = $consulta->skip($start)->take($length)->get();
+
+        return [
+            'draw' => $draw,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'total_pendientes' => $this->contarPendientes(),
+            'data' => $this->mapearFilasBeneficios($filas),
+        ];
+    }
+
+    /**
+     * Consulta base optimizada sin multiplicación cartesiana gracias a `LEFT JOIN LATERAL`.
+     */
+    private function construirConsultaBeneficios(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('detalle_beneficio')
             ->join('personas', 'personas.persona_id', '=', 'detalle_beneficio.persona_id')
             ->join('tipo_beneficios', 'tipo_beneficios.tpbeneficio_id', '=', 'detalle_beneficio.beneficio_id')
-            ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('empleados as emp_titular', 'emp_titular.empleado_id', '=', 'familiares.empleado_id')
-            ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+            ->leftJoin(
+                DB::raw('LATERAL (SELECT emp.empleado_id FROM empleados emp WHERE emp.persona_id = detalle_beneficio.persona_id ORDER BY emp.empleado_id ASC LIMIT 1) AS emp_info'),
+                DB::raw('1'),
+                '=',
+                DB::raw('1')
+            )
+            ->leftJoin(
+                DB::raw('LATERAL (SELECT fam.familia_id, tp.parentesco, emp_titular.persona_id AS titular_persona_id FROM familiares fam LEFT JOIN tipo_parentesco tp ON tp.parentesco_id = fam.parentesco_id LEFT JOIN empleados emp_titular ON emp_titular.empleado_id = fam.empleado_id WHERE fam.persona_id = detalle_beneficio.persona_id ORDER BY fam.familia_id ASC LIMIT 1) AS fam_info'),
+                DB::raw('1'),
+                '=',
+                DB::raw('1')
+            )
             ->select([
                 'detalle_beneficio.dtbeneficio_id',
                 'detalle_beneficio.persona_id',
@@ -174,37 +309,35 @@ final class BeneficiosService
                 'personas.primer_apellido',
                 'personas.segundo_apellido',
                 'tipo_beneficios.tipo_beneficio',
-                'empleados.empleado_id',
-                'familiares.familia_id',
-                'emp_titular.persona_id as titular_persona_id',
-                'tipo_parentesco.parentesco',
-            ])
-            ->orderByDesc('detalle_beneficio.fecha_solicitud')
-            ->orderByDesc('detalle_beneficio.dtbeneficio_id')
-            ->get();
+                'emp_info.empleado_id',
+                'fam_info.familia_id',
+                'fam_info.titular_persona_id',
+                'fam_info.parentesco',
+            ]);
+    }
 
+    /**
+     * @param iterable<int, object> $filas
+     * @return list<array<string, mixed>>
+     */
+    private function mapearFilasBeneficios(iterable $filas): array
+    {
         $resultado = [];
-        $vistos = [];
 
         foreach ($filas as $filaObj) {
             /** @var array<string, mixed> $fila */
             $fila = (array) $filaObj;
             $dtId = (int) ($fila['dtbeneficio_id'] ?? 0);
-            if ($dtId <= 0 || isset($vistos[$dtId])) {
+            if ($dtId <= 0) {
                 continue;
             }
-            $vistos[$dtId] = true;
 
-            $partes = array_filter([
-                trim((string) ($fila['primer_nombre'] ?? '')),
-                trim((string) ($fila['segundo_nombre'] ?? '')),
-                trim((string) ($fila['primer_apellido'] ?? '')),
-                trim((string) ($fila['segundo_apellido'] ?? '')),
-            ]);
-            $nombre = implode(' ', $partes);
-            $beneficiario = function_exists('mb_convert_case')
-                ? mb_convert_case($nombre, MB_CASE_TITLE, 'UTF-8')
-                : ucwords(strtolower($nombre));
+            $beneficiario = CatalogosService::formatearNombre(
+                (string) ($fila['primer_nombre'] ?? ''),
+                (string) ($fila['segundo_nombre'] ?? ''),
+                (string) ($fila['primer_apellido'] ?? ''),
+                (string) ($fila['segundo_apellido'] ?? '')
+            );
 
             $cedula = strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? '');
             $esTitular = !empty($fila['empleado_id']);
@@ -229,6 +362,9 @@ final class BeneficiosService
                     ? (int) ($fila['persona_id'] ?? 0)
                     : (int) ($fila['titular_persona_id'] ?? 0),
                 'es_familiar' => !$esTitular && !empty($fila['familia_id']),
+                'foto_url' => $esTitular
+                    ? ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? ''))
+                    : null,
                 'beneficio_id' => $beneficioId,
                 'cedula' => $cedula,
                 'beneficiario' => $beneficiario,
@@ -266,9 +402,18 @@ final class BeneficiosService
         $query = DB::table('detalle_beneficio')
             ->join('personas', 'personas.persona_id', '=', 'detalle_beneficio.persona_id')
             ->join('tipo_beneficios', 'tipo_beneficios.tpbeneficio_id', '=', 'detalle_beneficio.beneficio_id')
-            ->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
-            ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+            ->leftJoin(
+                DB::raw('LATERAL (SELECT emp.empleado_id FROM empleados emp WHERE emp.persona_id = detalle_beneficio.persona_id ORDER BY emp.empleado_id ASC LIMIT 1) AS emp_info'),
+                DB::raw('1'),
+                '=',
+                DB::raw('1')
+            )
+            ->leftJoin(
+                DB::raw('LATERAL (SELECT fam.familia_id, tp.parentesco FROM familiares fam LEFT JOIN tipo_parentesco tp ON tp.parentesco_id = fam.parentesco_id WHERE fam.persona_id = detalle_beneficio.persona_id ORDER BY fam.familia_id ASC LIMIT 1) AS fam_info'),
+                DB::raw('1'),
+                '=',
+                DB::raw('1')
+            )
             ->where('detalle_beneficio.estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
             ->select([
                 'detalle_beneficio.dtbeneficio_id',
@@ -282,16 +427,16 @@ final class BeneficiosService
                 'personas.primer_apellido',
                 'personas.segundo_apellido',
                 'tipo_beneficios.tipo_beneficio',
-                'empleados.empleado_id',
-                'familiares.familia_id',
-                'tipo_parentesco.parentesco',
+                'emp_info.empleado_id',
+                'fam_info.familia_id',
+                'fam_info.parentesco',
             ])
-            ->selectRaw($this->utilidades->expresionSql('personas.fecha_nacimiento', 'edad'));
+            ->selectRaw("CASE WHEN personas.fecha_nacimiento IS NOT NULL THEN EXTRACT(YEAR FROM age(current_date, personas.fecha_nacimiento))::int || ' años' ELSE '—' END AS edad");
 
         if ($tipoPersona === 'empleado') {
-            $query->whereNotNull('empleados.empleado_id');
+            $query->whereNotNull('emp_info.empleado_id');
         } elseif ($tipoPersona === 'familiar') {
-            $query->whereNull('empleados.empleado_id')->whereNotNull('familiares.familia_id');
+            $query->whereNull('emp_info.empleado_id')->whereNotNull('fam_info.familia_id');
         }
 
         if ($beneficioId !== null && $beneficioId > 0) {
@@ -305,16 +450,14 @@ final class BeneficiosService
             ->get();
 
         $salida = [];
-        $vistos = [];
 
         foreach ($filas as $filaObj) {
             /** @var array<string, mixed> $fila */
             $fila = (array) $filaObj;
             $dtId = (int) ($fila['dtbeneficio_id'] ?? 0);
-            if ($dtId <= 0 || isset($vistos[$dtId])) {
+            if ($dtId <= 0) {
                 continue;
             }
-            $vistos[$dtId] = true;
 
             $nombre = CatalogosService::formatearNombre(
                 (string) ($fila['primer_nombre'] ?? ''),
@@ -333,6 +476,9 @@ final class BeneficiosService
                 'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
                 'edad' => (string) ($fila['edad'] ?? '—'),
                 'es_empleado' => $esEmpleado,
+                'foto_url' => $esEmpleado
+                    ? ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? ''))
+                    : null,
                 'rol_parentesco' => $esEmpleado ? 'Titular' : ((string) ($fila['parentesco'] ?? 'Familiar')),
                 'fecha_solicitud' => substr((string) ($fila['fecha_solicitud'] ?? ''), 0, 10),
             ];
@@ -383,22 +529,15 @@ final class BeneficiosService
      */
     public function actualizarPrecarga(array $idsExcluidos): int
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
-        if ($ids === []) {
-            return 0;
-        }
+        $ids = $this->normalizarIdsExcluidos($idsExcluidos);
 
-        return (int) DB::connection()->transaction(static function () use ($ids): int {
-            $eliminados = 0;
-            foreach (array_chunk($ids, 500) as $lote) {
-                $eliminados += DetalleBeneficioModel::query()
-                    ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
-                    ->whereIn('dtbeneficio_id', $lote)
-                    ->delete();
-            }
-
-            return $eliminados;
-        });
+        return $this->ejecutarEnLotesDe500(
+            $ids,
+            static fn (array $lote): int => DetalleBeneficioModel::query()
+                ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+                ->whereIn('dtbeneficio_id', $lote)
+                ->delete()
+        );
     }
 
     /**
@@ -408,17 +547,15 @@ final class BeneficiosService
      */
     public function aprobarPrecarga(array $idsExcluidos = []): int
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $idsExcluidos), static fn (int $id): bool => $id > 0)));
+        $ids = $this->normalizarIdsExcluidos($idsExcluidos);
         $hoy = date('Y-m-d');
 
-        return (int) DB::connection()->transaction(static function () use ($ids, $hoy): int {
-            if ($ids !== []) {
-                foreach (array_chunk($ids, 500) as $lote) {
-                    DetalleBeneficioModel::query()
-                        ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
-                        ->whereIn('dtbeneficio_id', $lote)
-                        ->delete();
-                }
+        return (int) DB::connection()->transaction(function () use ($ids, $hoy): int {
+            foreach (array_chunk($ids, 500) as $lote) {
+                DetalleBeneficioModel::query()
+                    ->where('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE)
+                    ->whereIn('dtbeneficio_id', $lote)
+                    ->delete();
             }
 
             return DetalleBeneficioModel::query()
@@ -428,6 +565,69 @@ final class BeneficiosService
                     'fecha_aprobada' => $hoy,
                 ]);
         });
+    }
+
+    /**
+     * Genera en lote la precarga masiva pendiente (`estatus = 2`) para empleados activos o familiares elegibles.
+     *
+     * @return array{insertados: int, total_pendientes: int, url_precarga: string}
+     */
+    public function generarCargaMasiva(int $beneficioId, string $tipoAsignacion): array
+    {
+        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->whereKey($beneficioId)->exists()) {
+            throw new InvalidArgumentException('Selecciona un tipo de beneficio válido.', 422);
+        }
+
+        if (!in_array($tipoAsignacion, ['empleado', 'familiar'], true)) {
+            throw new InvalidArgumentException('Selecciona una sola opción: empleados o familiar.', 422);
+        }
+
+        $personaIds = $tipoAsignacion === 'empleado'
+            ? EmpleadosModel::query()
+                ->where('estatus_actual', 1)
+                ->pluck('persona_id')
+            : FamiliaresModel::query()
+                ->whereIn(
+                    'empleado_id',
+                    EmpleadosModel::query()->where('estatus_actual', 1)->select('empleado_id')
+                )
+                ->pluck('persona_id');
+
+        $hoy = date('Y-m-d');
+        $existentes = DetalleBeneficioModel::query()
+            ->where('beneficio_id', $beneficioId)
+            ->where(static function ($consulta) use ($hoy): void {
+                $consulta->where('fecha_solicitud', $hoy)
+                    ->orWhere('estatus', DetalleBeneficioModel::ESTATUS_PENDIENTE);
+            })
+            ->pluck('persona_id')
+            ->map(static fn (mixed $idPersona): int => (int) $idPersona)
+            ->all();
+
+        $filas = $personaIds
+            ->map(static fn (mixed $idPersona): int => (int) $idPersona)
+            ->unique()
+            ->diff($existentes)
+            ->map(static fn (int $idPersona): array => [
+                'persona_id' => $idPersona,
+                'beneficio_id' => $beneficioId,
+                'fecha_solicitud' => $hoy,
+                'fecha_aprobada' => null,
+                'estatus' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
+            ])
+            ->values();
+
+        DB::connection()->transaction(static function () use ($filas): void {
+            foreach ($filas->chunk(500) as $lote) {
+                DetalleBeneficioModel::query()->insert($lote->values()->all());
+            }
+        });
+
+        return [
+            'insertados' => $filas->count(),
+            'total_pendientes' => $this->contarPendientes(),
+            'url_precarga' => '/beneficios/precarga',
+        ];
     }
 
     /**

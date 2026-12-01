@@ -75,9 +75,8 @@ final class AsistenciaController extends BaseController
 
         try {
             $this->jsonOk($this->asistenciaService->consultarEstadoEmpleado($id, $fecha));
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError($e->getMessage(), $codigo >= 400 && $codigo < 600 ? $codigo : 500);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo consultar el estado del trabajador.');
         }
     }
 
@@ -105,12 +104,8 @@ final class AsistenciaController extends BaseController
                 'dtasistencia_id' => (int) $registro->dtasistencia_id,
                 'hora_entrada' => substr((string) $registro->hora_entrada, 0, 5),
             ], 'Entrada de asistencia registrada correctamente.', 201);
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar la entrada de asistencia.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la entrada de asistencia.');
         }
     }
 
@@ -137,12 +132,8 @@ final class AsistenciaController extends BaseController
                 'dtasistencia_id' => (int) $registro->dtasistencia_id,
                 'hora_salida' => substr((string) $registro->hora_salida, 0, 5),
             ], 'Salida de asistencia registrada correctamente.');
-        } catch (Throwable $e) {
-            $codigo = (int) $e->getCode();
-            $this->jsonError(
-                $codigo >= 400 && $codigo < 500 ? $e->getMessage() : 'No se pudo registrar la salida de asistencia.',
-                $codigo >= 400 && $codigo < 600 ? $codigo : 500
-            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la salida de asistencia.');
         }
     }
 }

@@ -25,12 +25,11 @@
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de ausencias justificadas --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
         <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <i data-lucide="clipboard-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Control de Ausencias · Cláusulas 14 y 61</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Control de Ausencias <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Ausencias Justificadas</h1>
-            <p class="text-sm text-zinc-400">Gestiona permisos administrativos y reposos médicos con reintegro automático vacacional y reanudación anticipada.</p>
+            <p class="text-sm text-zinc-400">Gestiona permisos administrativos y reposos médicos con reintegro automático vacacional y reanudación anticipada</p>
         </div>
     </header>
 
@@ -38,7 +37,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Tipos de Permiso</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-marca-100">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
                 <i data-lucide="clock" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -54,7 +53,7 @@
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Reposos Médicos</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-yellow-50 border border-yellow-200 text-yellow-900">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-900">
                 <i data-lucide="stethoscope" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
@@ -67,7 +66,7 @@
     </article>
 
     {{-- Bloque 1: Formulario dinámico Permiso / Reposo --}}
-    <section class="col-span-full lg:col-span-5 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Nueva Ausencia Justificada</h2>
             <p class="text-sm text-zinc-500">Los campos se adaptan según selecciones Permiso o Reposo.</p>
@@ -162,7 +161,7 @@
             </div>
 
             @component('components.input', [
-                'label' => 'Días de ausencia (cálculo automático)',
+                'label' => 'Días de ausencia con cálculo automático',
                 'id' => 'dias_ausencia',
                 'name' => 'dias_ausencia',
                 'type' => 'number',
@@ -173,7 +172,7 @@
             @endcomponent
 
             {{-- Campos específicos de DetallePermiso --}}
-            <div id="bloque-campos-permiso" class="space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+            <div id="bloque-campos-permiso" class="space-y-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
                 <h3 class="text-sm font-semibold text-zinc-900">Detalle del Permiso</h3>
 
                 @component('components.select', [
@@ -201,7 +200,7 @@
             </div>
 
             {{-- Campos específicos de DetalleReposo --}}
-            <div id="bloque-campos-reposo" class="hidden space-y-4 rounded-xl border border-yellow-200 bg-yellow-50/50 p-4">
+            <div id="bloque-campos-reposo" class="hidden space-y-4 rounded-xl border border-yellow-200 bg-yellow-50 p-4">
                 <h3 class="text-sm font-semibold text-zinc-900">Detalle del Reposo Médico</h3>
 
                 @component('components.select', [
@@ -243,7 +242,7 @@
 
             <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 active:scale-[0.98] cursor-pointer"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 <i data-lucide="clipboard-check" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Registrar Ausencia</span>
@@ -256,19 +255,19 @@
         'colSpan' => 'col-span-full lg:col-span-7 xl:col-span-8',
         'idTitulo' => 'titulo-tabla-ausencias',
         'icono' => 'calendar-clock',
-        'titulo' => 'Ausencias Justificadas',
+        'titulo' => 'Ausencias Justificadas <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Filtra rápidamente entre permisos y reposos médicos.',
     ])
         @slot('filtros')
             <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Filtrar por tipo">
-                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all cursor-pointer">Todos</button>
-                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all hover:text-zinc-900 cursor-pointer">Permiso</button>
-                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all hover:text-zinc-900 cursor-pointer">Reposo</button>
+                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
+                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Permiso</button>
+                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Reposo</button>
             </div>
         @endslot
 
         <table id="tabla-ausencias" data-total-tipos-reposo="{{ count($tipos_reposo ?? []) }}" class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-500 bg-slate-50">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
                     <th>Cédula</th>
                     <th>Empleado</th>
@@ -415,6 +414,7 @@
         </div>
     </form>
 </template>
+@include('components.templates.form_validar_reposo')
 @endsection
 
 @push('scripts')

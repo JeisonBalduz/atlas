@@ -44,8 +44,8 @@ const validarPaso = (paso) => {
   if (!problemas.length) return true;
 
   problemas.forEach(({ campo, mensaje }) => InputUI.establecerInvalido(campo, mensaje));
-  const lista = problemas.map(({ campo, mensaje }) => `• ${etiquetaDe(campo)}: ${mensaje}`).join('\n');
-  window.alert(`No puedes continuar, revisa los siguientes campos:\n\n${lista}`);
+  const resumenCampos = problemas.map(({ campo, mensaje }) => `${etiquetaDe(campo)}: ${mensaje}`).join(' · ');
+  mostrarToast('warning', `Revisa los campos obligatorios: ${resumenCampos}`);
   problemas[0].campo.focus();
   return false;
 };

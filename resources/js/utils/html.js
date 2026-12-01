@@ -14,6 +14,16 @@ export const escaparHtml = (texto) =>
     .replaceAll("'", '&#39;');
 
 /**
+ * Construye la ruta pública `/photo/{cedula}.webp` limpiando prefijos de nacionalidad o guiones.
+ * @param {string|number|null} cedula
+ * @returns {string}
+ */
+export const construirUrlFotoCedula = (cedula) => {
+  const digitos = String(cedula ?? '').replace(/\D+/g, '');
+  return digitos ? `/photo/${digitos}.webp` : FOTO_TRABAJADOR_FALLBACK;
+};
+
+/**
  * Obtiene iniciales de 1 o 2 caracteres a partir de nombre y apellido opcional.
  * @param {string} nombres
  * @param {string} [apellidos='']
@@ -21,28 +31,33 @@ export const escaparHtml = (texto) =>
  * @returns {string}
  */
 export const obtenerIniciales = (nombres, apellidos = '', fallback = 'TR') => {
-  const ape = String(apellidos || '').trim();
-  if (ape) {
-    const p1 = String(nombres || '').trim().charAt(0);
-    const p2 = ape.charAt(0);
-    return `${p1}${p2}`.toUpperCase() || fallback;
+  const apellidoLimpio = String(apellidos || '').trim();
+  if (apellidoLimpio) {
+    const inicialNombre = String(nombres || '').trim().charAt(0);
+    const inicialApellido = apellidoLimpio.charAt(0);
+    return `${inicialNombre}${inicialApellido}`.toUpperCase() || fallback;
   }
 
   const partes = String(nombres || '').trim().split(/\s+/).filter(Boolean);
-  return partes.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || fallback;
+  if (partes.length >= 3) {
+    return `${partes[0]?.[0] || ''}${partes[2]?.[0] || ''}`.toUpperCase() || fallback;
+  }
+  return partes.slice(0, 2).map((particula) => particula[0]?.toUpperCase() || '').join('') || fallback;
 };
 
 /**
  * Renderiza una foto circular de trabajador con fallback automático si falla la carga.
- * @param {{ src?: string|null, nombre?: string, claseTamano?: string }} [opciones]
+ * @param {{ src?: string|null, cedula?: string|number|null, nombre?: string, claseTamano?: string }} [opciones]
  * @returns {string}
  */
 export const renderAvatarCircular = ({
   src = null,
+  cedula = null,
   nombre = 'Trabajador',
   claseTamano = 'h-10 w-10',
 } = {}) => {
-  const urlSegura = escaparHtml(src || FOTO_TRABAJADOR_FALLBACK);
+  const rutaResuelta = src || (cedula ? construirUrlFotoCedula(cedula) : FOTO_TRABAJADOR_FALLBACK);
+  const urlSegura = escaparHtml(rutaResuelta);
   const nombreSeguro = escaparHtml(nombre || 'Trabajador');
 
   return `
@@ -54,4 +69,45 @@ export const renderAvatarCircular = ({
       class="${claseTamano} rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
     />
   `;
+};
+
+/**
+ * Renderiza un círculo sólido color `marca` con iniciales blancas para familiares o registros sin foto.
+ * @param {{ nombre?: string, apellido?: string, claseTamano?: string, fallback?: string }} [opciones]
+ * @returns {string}
+ */
+export const renderAvatarInicialesFamiliar = ({
+  nombre = '',
+  apellido = '',
+  claseTamano = 'h-9 w-9',
+  fallback = 'FM',
+} = {}) => {
+  const iniciales = escaparHtml(obtenerIniciales(nombre, apellido, fallback));
+  return `<span class="inline-flex ${claseTamano} shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)]" aria-hidden="true">${iniciales}</span>`;
+};
+
+/**
+ * Renderiza avatar circular de trabajador (`/photo/{cedula}.webp` con fallback) o círculo de iniciales si es familiar.
+ * @param {{ esFamiliar?: boolean, src?: string|null, tieneFotoUrlExplicita?: boolean, cedula?: string|number|null, nombre?: string, apellido?: string, claseTamano?: string }} [opciones]
+ * @returns {string}
+ */
+export const renderAvatarPersona = ({
+  esFamiliar = false,
+  src = null,
+  tieneFotoUrlExplicita = false,
+  cedula = null,
+  nombre = 'Trabajador',
+  apellido = '',
+  claseTamano = 'h-9 w-9',
+} = {}) => {
+  if (esFamiliar) {
+    return renderAvatarInicialesFamiliar({ nombre, apellido, claseTamano });
+  }
+  const srcEfectivo = tieneFotoUrlExplicita ? (src || FOTO_TRABAJADOR_FALLBACK) : src;
+  return renderAvatarCircular({
+    src: srcEfectivo,
+    cedula: tieneFotoUrlExplicita ? null : cedula,
+    nombre,
+    claseTamano,
+  });
 };
