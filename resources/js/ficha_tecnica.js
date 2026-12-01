@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const tabla = new GestorDataTable('#tabla-ficha-tecnica', {
     url: '/api/ficha-tecnica/datatable',
-    ordenInicial: [[1, 'asc']],
+    ordenInicial: [[0, 'asc']],
     columnas: columnasTablaFichaTecnica(),
     alCargar: (respuesta) => {
       if (nodoTotal && respuesta?.recordsTotal !== undefined) {

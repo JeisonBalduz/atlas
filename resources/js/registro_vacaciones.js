@@ -23,6 +23,7 @@ import {
   esFechaIsoValida,
   establecerFeriadosRemotos,
 } from '/js/utils/calcularDiasHabiles.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
   fechaIsoAVisual,
   fechaVisualAIso,
@@ -689,8 +690,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  filtroEstatus?.addEventListener('change', (evento) => {
-    tabla.filtrarColumna(5, evento.target.value);
+  filtroEstatus?.addEventListener('change', () => {
+    const filtros = leerFiltros({ estatusTexto: filtroEstatus });
+    tabla.filtrarColumna(5, filtros.estatus || 'todos');
   });
 
   const formulario = document.getElementById('formulario-vacaciones');

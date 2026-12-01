@@ -165,48 +165,46 @@
         'subtitulo' => 'Los encabezados y el formulario se adaptan automáticamente a la Tabla Maestra seleccionada.',
         'atributosSeccion' => 'data-estados="' . htmlspecialchars(json_encode($estados ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"',
     ])
-        @slot('filtros')
-            <div id="filtros-tabla-catalogo" class="flex flex-wrap items-center gap-2.5 hidden">
-                <div id="envoltura-filtro-estado" class="w-full sm:w-52 hidden">
-                    @component('components.select', [
-                        'id' => 'filtro-catalogo-estado',
-                        'name' => 'filtro_catalogo_estado',
-                        'placeholder' => 'Todos los estados',
-                        'selected' => 'todos',
-                        'search' => true,
-                        'options' => ['todos' => 'Todos los estados'] + ($estados ?? []),
-                    ])
-                    @endcomponent
-                </div>
-
-                <div id="envoltura-filtro-municipio" class="w-full sm:w-52 hidden">
-                    @component('components.select', [
-                        'id' => 'filtro-catalogo-municipio',
-                        'name' => 'filtro_catalogo_municipio',
-                        'placeholder' => 'Todos los municipios',
-                        'selected' => 'todos',
-                        'search' => true,
-                        'options' => ['todos' => 'Todos los municipios'],
-                    ])
-                    @endcomponent
-                </div>
-
-                <div id="envoltura-filtro-activo" class="w-full sm:w-48 hidden">
-                    @component('components.select', [
-                        'id' => 'filtro-catalogo-activo',
-                        'name' => 'filtro_catalogo_activo',
-                        'placeholder' => 'Todos',
-                        'selected' => 'todos',
-                        'options' => [
-                            'todos' => 'Todos',
-                            '1' => 'Solo activos',
-                            '0' => 'Solo inactivos',
-                        ],
-                    ])
-                    @endcomponent
-                </div>
+        <div id="filtros-tabla-catalogo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4 hidden">
+            <div id="envoltura-filtro-estado" class="w-full hidden">
+                @component('components.select', [
+                    'id' => 'filtro-catalogo-estado',
+                    'name' => 'filtro_catalogo_estado',
+                    'placeholder' => 'Todos los estados',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los estados'] + ($estados ?? []),
+                ])
+                @endcomponent
             </div>
-        @endslot
+
+            <div id="envoltura-filtro-municipio" class="w-full hidden">
+                @component('components.select', [
+                    'id' => 'filtro-catalogo-municipio',
+                    'name' => 'filtro_catalogo_municipio',
+                    'placeholder' => 'Todos los municipios',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los municipios'],
+                ])
+                @endcomponent
+            </div>
+
+            <div id="envoltura-filtro-activo" class="w-full hidden">
+                @component('components.select', [
+                    'id' => 'filtro-catalogo-activo',
+                    'name' => 'filtro_catalogo_activo',
+                    'placeholder' => 'Todos',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todos',
+                        '1' => 'Solo activos',
+                        '0' => 'Solo inactivos',
+                    ],
+                ])
+                @endcomponent
+            </div>
+        </div>
 
         <table id="tabla-catalogo" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700"></thead>

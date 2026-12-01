@@ -124,4 +124,38 @@ final class EmpleadosService extends BaseVistaService
         /** @var array<string, mixed> */
         return $this->ejecutarFuncionJson('public.fn_obtener_tallas_persona', $personaId);
     }
+
+    /**
+     * Consulta en un solo lote el nivel académico de múltiples empleados para evitar consultas N+1.
+     *
+     * @param list<int> $empleadoIds
+     * @return array<int, string>
+     */
+    public static function mapaNivelAcademicoPorEmpleados(array $empleadoIds): array
+    {
+        $idsLimpios = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $valorId): int => (int) $valorId, $empleadoIds),
+            static fn (int $valorId): bool => $valorId > 0
+        )));
+
+        if ($idsLimpios === []) {
+            return [];
+        }
+
+        $filas = DB::table('empleados')
+            ->leftJoin('nivel_academicos', 'nivel_academicos.nivel_academico_id', '=', 'empleados.nivel_academico_id')
+            ->whereIn('empleados.empleado_id', $idsLimpios)
+            ->select(['empleados.empleado_id', 'nivel_academicos.nivel_academico'])
+            ->get();
+
+        $mapa = [];
+        foreach ($filas as $filaEmpleado) {
+            $empId = (int) ($filaEmpleado->empleado_id ?? 0);
+            if ($empId > 0) {
+                $mapa[$empId] = (string) ($filaEmpleado->nivel_academico ?? '');
+            }
+        }
+
+        return $mapa;
+    }
 }

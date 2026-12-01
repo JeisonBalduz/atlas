@@ -1,8 +1,45 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
-import { renderAvatarCircular } from '/js/utils/html.js';
+
+/**
+ * Construye el dropdown negro sólido de acciones para cada fila de asistencia.
+ * Incluye "Ver" siempre y "Finalizar" únicamente si la jornada aún no tiene hora de salida.
+ */
+const renderAccionesAsistencia = (filaRegistro) => {
+  const yaFinalizo = Boolean(String(filaRegistro.hora_salida || '').trim());
+  const opciones = [
+    {
+      accion: 'mostrar',
+      id: filaRegistro.dtasistencia_id,
+      etiqueta: 'Ver',
+      icono: 'eye',
+      variante: 'marca',
+      titulo: `Ver detalle de jornada de ${filaRegistro.nombre_completo || 'trabajador'}`,
+    },
+  ];
+
+  if (!yaFinalizo) {
+    opciones.push({
+      accion: 'finalizar',
+      id: filaRegistro.dtasistencia_id,
+      etiqueta: 'Finalizar',
+      icono: 'log-out',
+      variante: 'green',
+      separadorSuperior: true,
+      titulo: `Finalizar jornada actual de ${filaRegistro.nombre_completo || 'trabajador'}`,
+    });
+  }
+
+  return crearDropdownAcciones({
+    etiqueta: 'Acciones',
+    icono: 'ellipsis-vertical',
+    variante: 'zinc',
+    items: opciones,
+  });
+};
 
 export const columnasTablaAsistencia = () => [
   {
@@ -13,17 +50,14 @@ export const columnasTablaAsistencia = () => [
   {
     data: 'nombre_completo',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="flex items-center gap-3 min-w-44">
-        ${renderAvatarCircular({
-          src: filaRegistro.foto_url || null,
-          cedula: 'foto_url' in filaRegistro ? null : filaRegistro.cedula,
-          nombre: valorCelda || 'Trabajador',
-          claseTamano: 'h-9 w-9',
-        })}
-        <span class="font-medium text-zinc-900">${valorCelda || '—'}</span>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Trabajador',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+      }),
   },
   {
     data: 'departamento',
@@ -67,13 +101,6 @@ export const columnasTablaAsistencia = () => [
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_valorCelda, _tipoRender, filaRegistro) =>
-      crearBotonAccion({
-        accion: 'mostrar',
-        id: filaRegistro.dtasistencia_id,
-        etiqueta: 'Ver',
-        icono: 'eye',
-        variante: 'marca',
-      }),
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderAccionesAsistencia(filaRegistro),
   },
 ];

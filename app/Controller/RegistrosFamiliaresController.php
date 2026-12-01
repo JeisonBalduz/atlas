@@ -14,6 +14,7 @@ use App\Model\Personas\PersonasModel;
 use App\Services\CatalogosService;
 use App\Services\DataTableEloquent;
 use App\Services\DiscapacidadService;
+use App\Services\ExploradorArchivosService;
 use App\Services\FamiliaresService;
 use App\Services\GestorDocumentos;
 use App\Services\UtilidadesService;
@@ -90,8 +91,9 @@ final class RegistrosFamiliaresController extends BaseController
                             ->orderByDesc('documentos_id');
                     },
                     'tipoParentesco:parentesco_id,parentesco',
-                    'empleado:empleado_id,persona_id',
+                    'empleado:empleado_id,persona_id,nivel_academico_id',
                     'empleado.persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula',
+                    'empleado.nivelAcademico:nivel_academico_id,nivel_academico',
                 ]);
 
             $ordenarPorEdad = static fn (Builder $consulta, string $dir): Builder => $consulta->orderBy(
@@ -215,6 +217,10 @@ final class RegistrosFamiliaresController extends BaseController
                         'cedula_titular' => $personaTit instanceof PersonasModel
                             ? strtoupper((string) $personaTit->nacionalidad) . '-' . (string) $personaTit->cedula
                             : '',
+                        'foto_url_titular' => $personaTit instanceof PersonasModel
+                            ? ExploradorArchivosService::resolverFotoPorCedula((string) $personaTit->cedula)
+                            : null,
+                        'nivel_academico_titular' => (string) ($familiar->empleado?->nivelAcademico?->nivel_academico ?? ''),
                         'empleado_titular' => CatalogosService::nombreCompletoPersona($personaTit),
                         'nacionalidad_familiar' => $personaFam instanceof PersonasModel ? strtoupper((string) $personaFam->nacionalidad) : '',
                         'cedula_familiar_numero' => $personaFam instanceof PersonasModel ? (int) $personaFam->cedula : null,

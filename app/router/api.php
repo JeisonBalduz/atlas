@@ -99,10 +99,12 @@ $router->group('/api', function (Router $router): void {
     $router->get('/asistencia/empleado/@empleadoId:[0-9]+', [AsistenciaController::class, 'estadoEmpleado']);
     $router->post('/asistencia/entrada', [AsistenciaController::class, 'entrada']);
     $router->post('/asistencia/salida', [AsistenciaController::class, 'salida']);
+    $router->post('/asistencia/finalizar/@id:[0-9]+', [AsistenciaController::class, 'finalizar']);
 
     // --- Beneficios Socioeconómicos y Precarga Masiva ---
     $router->get('/beneficios', [RegistroBeneficiosController::class, 'listar']);
     $router->post('/beneficios/datatable', [RegistroBeneficiosController::class, 'datatable']);
+    $router->get('/beneficios/elegibilidad/@empleadoId:[0-9]+', [RegistroBeneficiosController::class, 'elegibilidadEmpleado']);
     $router->get('/beneficios/estado-documental', [RegistroBeneficiosController::class, 'estadoDocumental']);
     $router->get('/beneficios/precarga', [RegistroBeneficiosController::class, 'listarPrecarga']);
     $router->post('/beneficios/precarga/agregar', [RegistroBeneficiosController::class, 'agregarPrecarga']);

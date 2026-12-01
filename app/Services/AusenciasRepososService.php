@@ -102,7 +102,16 @@ final class AusenciasRepososService extends BaseVistaService
         );
         $this->aplicarOrdenYLimites($query, $filtros, 'ausencia_id', 'desc');
 
-        return $query->get()->all();
+        $filas = $query->get()->all();
+        $mapaNivel = EmpleadosService::mapaNivelAcademicoPorEmpleados(
+            array_map(static fn (object $filaItem): int => (int) ($filaItem->empleado_id ?? 0), $filas)
+        );
+        foreach ($filas as $filaItem) {
+            $empId = (int) ($filaItem->empleado_id ?? 0);
+            $filaItem->nivel_academico = $mapaNivel[$empId] ?? '';
+        }
+
+        return $filas;
     }
 
     /**

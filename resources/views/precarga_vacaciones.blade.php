@@ -71,7 +71,7 @@
         'titulo' => 'Listado de Vacaciones Colectivas <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Desmarca cualquier trabajador para excluirlo en tiempo real antes de aprobar el período.',
     ])
-        @slot('filtros')
+        @slot('acciones')
             <button
                 type="button"
                 id="btn-agregar-empleado-precarga-vac"

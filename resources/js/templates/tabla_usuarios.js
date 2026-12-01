@@ -2,7 +2,7 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
-import { renderAvatarCircular } from '/js/utils/html.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 
 export const columnasTablaUsuarios = () => [
   {
@@ -13,17 +13,14 @@ export const columnasTablaUsuarios = () => [
   {
     data: 'nombre_completo',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="flex items-center gap-3 min-w-44">
-        ${renderAvatarCircular({
-          src: filaRegistro.foto_url || null,
-          cedula: 'foto_url' in filaRegistro ? null : filaRegistro.cedula_numero || filaRegistro.cedula,
-          nombre: valorCelda || 'Usuario',
-          claseTamano: 'h-9 w-9',
-        })}
-        <span class="font-medium text-zinc-900">${valorCelda || '—'}</span>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Usuario',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+      }),
   },
   {
     data: 'nombre_usuario',

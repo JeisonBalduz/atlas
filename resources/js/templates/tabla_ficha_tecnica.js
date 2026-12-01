@@ -1,30 +1,22 @@
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { renderAvatarCircular } from '/js/utils/html.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 
 /**
  * Define las columnas DataTables Server-Side para la vista Ficha Técnica.
  */
 export const columnasTablaFichaTecnica = () => [
   {
-    data: 'foto_url',
-    orderable: false,
-    searchable: false,
-    render: (fotoUrl, _tipoRender, filaRegistro) =>
-      renderAvatarCircular({
-        src: fotoUrl,
-        nombre: filaRegistro.nombre_completo || 'Trabajador',
-      }),
-  },
-  {
     data: 'nombre_completo',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="space-y-0.5">
-        <span class="block font-medium text-zinc-900">${valorCelda || '—'}</span>
-        <span class="block text-xs text-zinc-500">${filaRegistro.cedula || '—'}</span>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Trabajador',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+      }),
   },
   {
     data: 'dependencia',

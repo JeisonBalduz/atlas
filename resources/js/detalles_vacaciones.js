@@ -7,6 +7,7 @@ import { pintarPerfilTrabajador } from '/js/components/perfil/pintarPerfilTrabaj
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaDetallesVacaciones } from '/js/templates/tabla_detalles_vacaciones.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { escaparHtml } from '/js/utils/html.js';
 
 const actualizarTarjetasResumen = (resumen) => {
@@ -91,14 +92,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const instancia = tabla.obtenerInstancia?.();
     if (!instancia) return;
 
-    const valorAnio = String(filtroAnio?.value || 'todos').trim();
-    const valorCedula = String(filtroCedula?.value || '').trim();
-    const valorNombre = String(filtroNombre?.value || '').trim();
+    const filtros = leerFiltros({
+      anio: filtroAnio,
+      cedula: filtroCedula,
+      nombre: filtroNombre,
+    });
 
-    instancia.column(0).search(valorNombre, false, true);
-    instancia.column(1).search(valorCedula, false, true);
-    if (valorAnio && valorAnio !== 'todos') {
-      instancia.column(3).search(`^${valorAnio}$`, true, false);
+    instancia.column(0).search(filtros.nombre || '', false, true);
+    instancia.column(1).search(filtros.cedula || '', false, true);
+    if (filtros.anio) {
+      instancia.column(3).search(`^${filtros.anio}$`, true, false);
     } else {
       instancia.column(3).search('', false, false);
     }

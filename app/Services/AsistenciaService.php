@@ -100,6 +100,7 @@ final class AsistenciaService extends BaseVistaService
             ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
             ->leftJoin('departamentos', 'departamentos.departamento_id', '=', 'empleados.departamento_id')
             ->leftJoin('cargo', 'cargo.cargo_id', '=', 'empleados.cargo_id')
+            ->leftJoin('nivel_academicos', 'nivel_academicos.nivel_academico_id', '=', 'empleados.nivel_academico_id')
             ->select([
                 'detalle_asistencia.dtasistencia_id',
                 'detalle_asistencia.empleado_id',
@@ -116,6 +117,7 @@ final class AsistenciaService extends BaseVistaService
                 'personas.segundo_apellido',
                 'departamentos.departamento',
                 'cargo.cargo',
+                'nivel_academicos.nivel_academico',
             ])
             ->orderByDesc('detalle_asistencia.fecha')
             ->orderByDesc('detalle_asistencia.dtasistencia_id')
@@ -146,6 +148,7 @@ final class AsistenciaService extends BaseVistaService
                 'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
                 'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                 'nombre_completo' => $nombreMostrar,
+                'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                 'departamento' => (string) ($fila['departamento'] ?? 'Sin asignar'),
                 'cargo' => (string) ($fila['cargo'] ?? 'Sin cargo'),
                 'turno' => (string) ($fila['turno'] ?? 'Diurno'),
@@ -312,6 +315,47 @@ final class AsistenciaService extends BaseVistaService
         $abierta->save();
 
         return $abierta;
+    }
+
+    /**
+     * Finaliza una jornada abierta por su identificador `dtasistencia_id` capturando la hora de salida.
+     */
+    public function finalizarPorId(int $dtAsistenciaId, ?string $hora = null): DetalleAsistenciaModel
+    {
+        $registro = DetalleAsistenciaModel::query()->find($dtAsistenciaId);
+        if (!$registro instanceof DetalleAsistenciaModel) {
+            throw new InvalidArgumentException('El registro de asistencia seleccionado no existe.', 404);
+        }
+
+        if ($registro->hora_salida !== null && trim((string) $registro->hora_salida) !== '') {
+            throw new InvalidArgumentException('Esta jornada laboral ya fue finalizada anteriormente.', 409);
+        }
+
+        $horaMarca = $hora !== null && trim($hora) !== '' ? trim($hora) : date('H:i:s');
+        if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $horaMarca)) {
+            throw new InvalidArgumentException('La hora de salida debe tener formato válido HH:MM o HH:MM:SS.', 422);
+        }
+
+        if (strlen($horaMarca) === 5) {
+            $horaMarca .= ':00';
+        }
+
+        $fechaRegistro = substr((string) $registro->fecha, 0, 10);
+        if ($fechaRegistro === date('Y-m-d')) {
+            $entradaCorto = substr((string) $registro->hora_entrada, 0, 5);
+            $salidaCorto = substr($horaMarca, 0, 5);
+            if ($salidaCorto < $entradaCorto) {
+                throw new InvalidArgumentException(
+                    "La hora de salida ({$salidaCorto}) no puede ser anterior a la hora de entrada ({$entradaCorto}).",
+                    422
+                );
+            }
+        }
+
+        $registro->fill(['hora_salida' => $horaMarca]);
+        $registro->save();
+
+        return $registro;
     }
 
     /**

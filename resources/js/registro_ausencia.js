@@ -17,6 +17,7 @@ import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAusencias } from '/js/templates/tabla_ausencias.js';
 import { calcularDiasEntreFechas } from '/js/utils/calcularDiasEntreFechas.js';
 import { leerMapaOpcionesSelect } from '/js/utils/domHelpers.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
   fechaIsoAVisual,
   formatearFecha,
@@ -458,7 +459,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const botonesFiltro = document.querySelectorAll('.btn-filtro-ausencia');
   botonesFiltro.forEach((boton) => {
     boton.addEventListener('click', () => {
-      filtroTipoActual = boton.dataset.filtroTipo || 'todos';
+      const filtros = leerFiltros({ tipoAusencia: boton });
+      filtroTipoActual = filtros.tipo_ausencia || 'todos';
       botonesFiltro.forEach((btn) => {
         const activo = btn === boton;
         btn.classList.toggle('bg-marca', activo);

@@ -22,8 +22,10 @@
             </div>
         </div>
 
-        @if (!empty($filtros) && trim((string) $filtros) !== '')
-            {!! $filtros !!}
+        @if (!empty($acciones) && trim((string) $acciones) !== '')
+            <div class="flex flex-wrap items-center gap-2.5">
+                {!! $acciones !!}
+            </div>
         @endif
     </header>
 

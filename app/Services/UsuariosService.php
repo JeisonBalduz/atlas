@@ -161,6 +161,7 @@ final class UsuariosService extends BaseVistaService
             ->join('empleados', 'empleados.empleado_id', '=', 'usuarios.empleado_id')
             ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
             ->leftJoin('rol', 'rol.rol_id', '=', 'usuarios.rol_id')
+            ->leftJoin('nivel_academicos', 'nivel_academicos.nivel_academico_id', '=', 'empleados.nivel_academico_id')
             ->select([
                 'usuarios.usuario_id',
                 'usuarios.empleado_id',
@@ -175,6 +176,7 @@ final class UsuariosService extends BaseVistaService
                 'personas.nacionalidad',
                 'personas.cedula',
                 'rol.rol',
+                'nivel_academicos.nivel_academico',
             ])
             ->orderByDesc('usuarios.usuario_id')
             ->get();
@@ -206,6 +208,7 @@ final class UsuariosService extends BaseVistaService
                     (string) ($filaUsuario->primer_apellido ?? ''),
                     (string) ($filaUsuario->segundo_apellido ?? '')
                 ),
+                'nivel_academico' => (string) ($filaUsuario->nivel_academico ?? ''),
                 'cedula' => $cedula,
                 'cedula_numero' => $cedulaNumero,
                 'foto_url' => $cedulaNumero !== null

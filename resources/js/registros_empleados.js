@@ -10,6 +10,7 @@ import { abrirModalFormularioDiscapacidad } from '/js/components/modal/modalDisc
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaEmpleados } from '/js/templates/tabla_empleados.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 
 const actualizarContadores = (resumen) => {
   if (!resumen) return;
@@ -72,18 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let ultimaFilaFamiliares = null;
   let tabla = null;
 
-  const leerFiltros = () => {
-    const filtros = {};
-    if (filtroCargo?.value && filtroCargo.value !== 'todos') filtros.cargo_id = filtroCargo.value;
-    if (filtroEstatus?.value && filtroEstatus.value !== 'todos') filtros.estatus_id = filtroEstatus.value;
-    if (filtroDependencia?.value && filtroDependencia.value !== 'todos') filtros.dependencia_id = filtroDependencia.value;
-    if (filtroDepartamento?.value && filtroDepartamento.value !== 'todos') filtros.departamento_id = filtroDepartamento.value;
-    if (filtroNivelAcademico?.value && filtroNivelAcademico.value !== 'todos') filtros.nivel_academico_id = filtroNivelAcademico.value;
-    if (filtroCarrera?.value && filtroCarrera.value !== 'todos') filtros.carrera_id = filtroCarrera.value;
-    if (filtroActivo?.value && filtroActivo.value !== 'todos') filtros.estatus_actual = filtroActivo.value;
-    return filtros;
-  };
-
   const verFamiliares = async (empleado) => {
     ultimaFilaFamiliares = empleado;
     await abrirModalFamiliaresEmpleado(modalFamiliares, empleado);
@@ -143,7 +132,16 @@ document.addEventListener('DOMContentLoaded', () => {
   tabla = new GestorDataTable('#tabla-empleados', {
     url: '/api/empleados/datatable',
     ordenInicial: [[1, 'asc']],
-    obtenerFiltros: leerFiltros,
+    obtenerFiltros: () =>
+      leerFiltros({
+        cargo: filtroCargo,
+        estatus: filtroEstatus,
+        dependencia: filtroDependencia,
+        departamento: filtroDepartamento,
+        nivelAcademico: filtroNivelAcademico,
+        carrera: filtroCarrera,
+        estatusActual: filtroActivo,
+      }),
     alCargar: (json) => actualizarContadores(json?.resumen),
     columnas: columnasTablaEmpleados(),
     alAccionar: (accion, empleado) => {

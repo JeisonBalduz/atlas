@@ -19,6 +19,7 @@ import {
   renderTablaVaciaCatalogo,
 } from '/js/templates/tabla_catalogo.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { cargarMunicipiosSelect } from '/js/utils/ubicacionSelects.js';
 
 const renderCampoFormularioCatalogo = (campo, registroEditar) => {
@@ -218,20 +219,12 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const obtenerParametrosFiltro = (config) => {
-    const params = {};
     const filtros = config?.filtros || {};
-
-    if (filtros.estado && filtroEstado?.value && filtroEstado.value !== 'todos') {
-      params.estado_id = filtroEstado.value;
-    }
-    if (filtros.municipio && filtroMunicipio?.value && filtroMunicipio.value !== 'todos') {
-      params.municipio_id = filtroMunicipio.value;
-    }
-    if (filtros.activo && filtroActivo?.value && filtroActivo.value !== 'todos') {
-      params.activo = filtroActivo.value;
-    }
-
-    return params;
+    const mapa = {};
+    if (filtros.estado) mapa.estado = filtroEstado;
+    if (filtros.municipio) mapa.municipio = filtroMunicipio;
+    if (filtros.activo) mapa.activo = filtroActivo;
+    return leerFiltros(mapa);
   };
 
   const cargarCatalogo = async (claveCatalogo) => {

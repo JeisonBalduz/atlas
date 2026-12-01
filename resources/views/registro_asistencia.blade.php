@@ -195,26 +195,18 @@
         'titulo' => 'Registros de Asistencia <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta las entradas y salidas registradas en la base de datos.',
     ])
-        @slot('filtros')
-            <div class="flex flex-wrap items-center gap-2.5">
-                <div class="w-full sm:w-44 relative">
-                    <input
-                        id="filtro-fecha-asistencia"
-                        type="text"
-                        placeholder="dd-mm-yyyy"
-                        autocomplete="off"
-                        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
-                    />
-                </div>
-                <button
-                    type="button"
-                    id="btn-limpiar-filtro-asistencia"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 cursor-pointer"
-                >
-                    <span>Ver todas</span>
-                </button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 mb-4">
+            <div class="relative">
+                <input
+                    id="filtro-fecha-asistencia"
+                    type="text"
+                    placeholder="Filtrar fecha (dd-mm-yyyy)"
+                    aria-label="Filtrar asistencia por fecha"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
             </div>
-        @endslot
+        </div>
 
         <table id="tabla-asistencia" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">

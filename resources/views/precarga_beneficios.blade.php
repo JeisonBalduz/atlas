@@ -55,14 +55,30 @@
         </div>
     </article>
 
-    {{-- Barra de filtros y botón Agregar persona --}}
-    <section class="col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-            <div class="md:col-span-4">
+    {{-- Tabla principal de precarga --}}
+    @component('components.contenedor_tabla', [
+        'idTitulo' => 'titulo-tabla-precarga-beneficios',
+        'icono' => 'list-checks',
+        'titulo' => 'Listado de Precarga de Beneficios <span class="text-red-600">INCES</span>',
+        'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
+    ])
+        @slot('acciones')
+            <button
+                type="button"
+                id="btn-agregar-persona-precarga"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Agregar persona</span>
+            </button>
+        @endslot
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
+            <div>
                 @component('components.select', [
-                    'label' => 'Filtrar por beneficiario',
                     'id' => 'filtro-tipo-persona-precarga',
                     'name' => 'tipo_persona',
+                    'placeholder' => 'Empleados y Familiares',
                     'selected' => 'todos',
                     'options' => [
                         'todos' => 'Empleados y Familiares',
@@ -73,11 +89,11 @@
                 @endcomponent
             </div>
 
-            <div class="md:col-span-5">
+            <div>
                 @component('components.select', [
-                    'label' => 'Filtrar por tipo de beneficio',
                     'id' => 'filtro-beneficio-precarga',
                     'name' => 'beneficio_id',
+                    'placeholder' => 'Todos los beneficios',
                     'selected' => 'todos',
                     'search' => true,
                     'options' => ['todos' => 'Todos los beneficios'] + ($tipos_beneficio ?? []),
@@ -85,26 +101,31 @@
                 @endcomponent
             </div>
 
-            <div class="md:col-span-3 flex md:justify-end">
-                <button
-                    type="button"
-                    id="btn-agregar-persona-precarga"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-                >
-                    <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                    <span>Agregar persona</span>
-                </button>
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-departamento-precarga',
+                    'name' => 'departamento_id',
+                    'placeholder' => 'Todos los departamentos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los departamentos'] + ($departamentos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-dependencia-precarga',
+                    'name' => 'dependencia_id',
+                    'placeholder' => 'Todas las dependencias',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todas las dependencias'] + ($dependencias ?? []),
+                ])
+                @endcomponent
             </div>
         </div>
-    </section>
 
-    {{-- Tabla principal de precarga --}}
-    @component('components.contenedor_tabla', [
-        'idTitulo' => 'titulo-tabla-precarga-beneficios',
-        'icono' => 'list-checks',
-        'titulo' => 'Listado de Precarga de Beneficios <span class="text-red-600">INCES</span>',
-        'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
-    ])
         <table id="tabla-precarga-beneficios" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
@@ -118,7 +139,7 @@
                         />
                     </th>
                     <th>Nombre y Apellido</th>
-                    <th>Cédula</th>
+                    <th>Beneficio</th>
                     <th>Edad</th>
                 </tr>
             </thead>

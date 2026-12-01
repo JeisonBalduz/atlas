@@ -8,6 +8,7 @@ use App\Http\LimpiarInputs;
 use App\Services\BeneficiosService;
 use App\Services\CatalogosService;
 use App\Services\DataTableEloquent;
+use App\Services\ElegibilidadBeneficiosService;
 use App\Services\GestorDocumentos;
 use App\Utils\Config;
 use flight\Engine;
@@ -20,6 +21,7 @@ use Throwable;
 final class RegistroBeneficiosController extends BaseController
 {
     private BeneficiosService $beneficiosService;
+    private ElegibilidadBeneficiosService $elegibilidadService;
     private ?GestorDocumentos $gestorDocumentos;
 
     public function __construct(
@@ -28,10 +30,12 @@ final class RegistroBeneficiosController extends BaseController
         private CatalogosService $catalogos,
         ?BeneficiosService $beneficiosService = null,
         ?GestorDocumentos $gestorDocumentos = null,
+        ?ElegibilidadBeneficiosService $elegibilidadService = null,
     ) {
         parent::__construct($app, $config);
         $this->beneficiosService = $beneficiosService ?? new BeneficiosService();
         $this->gestorDocumentos = $gestorDocumentos;
+        $this->elegibilidadService = $elegibilidadService ?? new ElegibilidadBeneficiosService();
     }
 
     public function render(): void
@@ -55,6 +59,8 @@ final class RegistroBeneficiosController extends BaseController
     {
         $this->renderVista('precarga_beneficios', [
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
+            'departamentos' => $this->catalogos->departamentos(true),
+            'dependencias' => $this->catalogos->dependencias(true),
             'total_pendientes' => $this->beneficiosService->contarPendientes(),
         ]);
     }
@@ -67,6 +73,23 @@ final class RegistroBeneficiosController extends BaseController
         $soloEmpleados = in_array((string) ($query['solo_empleados'] ?? ''), ['1', 'true'], true);
 
         $this->jsonOk($this->catalogos->buscarPersonasParaSelect($busqueda, $limite, $soloEmpleados));
+    }
+
+    /**
+     * [GET] Evalúa integralmente los beneficios asignados y elegibles de un trabajador y su carga familiar.
+     */
+    public function elegibilidadEmpleado(string $empleadoId): void
+    {
+        $id = $this->idPositivo($empleadoId, 'empleado');
+        if ($id === null) {
+            return;
+        }
+
+        try {
+            $this->jsonOk($this->elegibilidadService->consultarElegibilidadIntegral($id));
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo consultar la elegibilidad de beneficios del trabajador.');
+        }
     }
 
     /**
@@ -116,6 +139,9 @@ final class RegistroBeneficiosController extends BaseController
         }
     }
 
+    /**
+     * [POST] Registra la asignación individual de un beneficio validando reglas contractuales y soporte.
+     */
     public function store(): void
     {
         $input = new LimpiarInputs();
@@ -126,31 +152,17 @@ final class RegistroBeneficiosController extends BaseController
         }
 
         try {
-            $aprobadaRaw = $input->get('fecha_aprobada');
-            $fechaAprobada = is_string($aprobadaRaw) && trim($aprobadaRaw) !== '' ? trim($aprobadaRaw) : null;
-            $tipoDocRaw = $input->get('tipo_documento_id');
-            $tipoDocId = is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null;
-
-            $archivoSoporte = $this->archivoSubido('archivo_soporte');
-
-            $gestor = $this->gestorDocumentos ?? new GestorDocumentos(
-                DB::connection(),
-                dirname(__DIR__, 2) . '/app/storage/DocumentosInces'
-            );
-
-            $estatusRaw = $input->get('estatus');
-            $estatus = is_numeric($estatusRaw) && (int) $estatusRaw > 0 ? (int) $estatusRaw : null;
-
+            $datos = $this->extraerDatosFormularioBeneficio($input);
             $registro = $this->beneficiosService->registrar(
-                (int) $input->get('persona_id'),
-                (int) $input->get('beneficio_id'),
-                trim((string) $input->get('fecha_solicitud')),
-                $fechaAprobada,
-                $archivoSoporte,
-                $tipoDocId,
-                $gestor,
+                $datos['persona_id'],
+                $datos['beneficio_id'],
+                $datos['fecha_solicitud'],
+                $datos['fecha_aprobada'],
+                $datos['archivo_soporte'],
+                $datos['tipo_documento_id'],
+                $this->resolverGestorDocumentos(),
                 true,
-                $estatus
+                $datos['estatus']
             );
 
             $this->jsonOk(['dtbeneficio_id' => (int) $registro->dtbeneficio_id], 'Beneficio asignado correctamente conforme al Contrato Colectivo.', 201);
@@ -199,32 +211,18 @@ final class RegistroBeneficiosController extends BaseController
         }
 
         try {
-            $aprobadaRaw = $input->get('fecha_aprobada');
-            $fechaAprobada = is_string($aprobadaRaw) && trim($aprobadaRaw) !== '' ? trim($aprobadaRaw) : null;
-            $tipoDocRaw = $input->get('tipo_documento_id');
-            $tipoDocId = is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null;
-
-            $archivoSoporte = $this->archivoSubido('archivo_soporte');
-
-            $gestor = $this->gestorDocumentos ?? new GestorDocumentos(
-                DB::connection(),
-                dirname(__DIR__, 2) . '/app/storage/DocumentosInces'
-            );
-
-            $estatusRaw = $input->get('estatus');
-            $estatus = is_numeric($estatusRaw) && (int) $estatusRaw > 0 ? (int) $estatusRaw : null;
-
+            $datos = $this->extraerDatosFormularioBeneficio($input);
             $registro = $this->beneficiosService->actualizar(
                 $dtId,
-                (int) $input->get('persona_id'),
-                (int) $input->get('beneficio_id'),
-                trim((string) $input->get('fecha_solicitud')),
-                $fechaAprobada,
-                $archivoSoporte,
-                $tipoDocId,
-                $gestor,
+                $datos['persona_id'],
+                $datos['beneficio_id'],
+                $datos['fecha_solicitud'],
+                $datos['fecha_aprobada'],
+                $datos['archivo_soporte'],
+                $datos['tipo_documento_id'],
+                $this->resolverGestorDocumentos(),
                 true,
-                $estatus
+                $datos['estatus']
             );
 
             $this->jsonOk([
@@ -235,6 +233,39 @@ final class RegistroBeneficiosController extends BaseController
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo actualizar el beneficio.');
         }
+    }
+
+    /**
+     * Extrae y normaliza los campos compartidos del formulario de registro/edición de beneficios.
+     *
+     * @return array{persona_id: int, beneficio_id: int, fecha_solicitud: string, fecha_aprobada: ?string, tipo_documento_id: ?int, archivo_soporte: ?array<string, mixed>, estatus: ?int}
+     */
+    private function extraerDatosFormularioBeneficio(LimpiarInputs $input): array
+    {
+        $aprobadaRaw = $input->get('fecha_aprobada');
+        $tipoDocRaw = $input->get('tipo_documento_id');
+        $estatusRaw = $input->get('estatus');
+
+        return [
+            'persona_id' => (int) $input->get('persona_id'),
+            'beneficio_id' => (int) $input->get('beneficio_id'),
+            'fecha_solicitud' => trim((string) $input->get('fecha_solicitud')),
+            'fecha_aprobada' => is_string($aprobadaRaw) && trim($aprobadaRaw) !== '' ? trim($aprobadaRaw) : null,
+            'tipo_documento_id' => is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null,
+            'archivo_soporte' => $this->archivoSubido('archivo_soporte'),
+            'estatus' => is_numeric($estatusRaw) && (int) $estatusRaw > 0 ? (int) $estatusRaw : null,
+        ];
+    }
+
+    /**
+     * Resuelve el gestor documental inyectado o instancia la configuración por defecto de DocumentosInces.
+     */
+    private function resolverGestorDocumentos(): GestorDocumentos
+    {
+        return $this->gestorDocumentos ?? new GestorDocumentos(
+            DB::connection(),
+            dirname(__DIR__, 2) . '/app/storage/DocumentosInces'
+        );
     }
 
     public function aprobar(string $id): void
@@ -257,7 +288,7 @@ final class RegistroBeneficiosController extends BaseController
     }
 
     /**
-     * [GET] Lista los registros pendientes en precarga filtrados opcionalmente por tipo de persona y beneficio.
+     * [GET] Lista los registros pendientes en precarga filtrados por tipo de persona, beneficio, departamento y dependencia.
      */
     public function listarPrecarga(): void
     {
@@ -266,9 +297,13 @@ final class RegistroBeneficiosController extends BaseController
         $tipoPersona = in_array($tipoRaw, ['empleado', 'familiar'], true) ? $tipoRaw : null;
         $beneficioRaw = $query['beneficio_id'] ?? null;
         $beneficioId = is_numeric($beneficioRaw) && (int) $beneficioRaw > 0 ? (int) $beneficioRaw : null;
+        $departamentoRaw = $query['departamento_id'] ?? null;
+        $departamentoId = is_numeric($departamentoRaw) && (int) $departamentoRaw > 0 ? (int) $departamentoRaw : null;
+        $dependenciaRaw = $query['dependencia_id'] ?? null;
+        $dependenciaId = is_numeric($dependenciaRaw) && (int) $dependenciaRaw > 0 ? (int) $dependenciaRaw : null;
 
         try {
-            $datos = $this->beneficiosService->listarPrecarga($tipoPersona, $beneficioId);
+            $datos = $this->beneficiosService->listarPrecarga($tipoPersona, $beneficioId, $departamentoId, $dependenciaId);
             $this->app->json([
                 'ok' => true,
                 'data' => $datos,

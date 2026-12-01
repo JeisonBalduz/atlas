@@ -2,6 +2,7 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 import { renderAvatarInicialesFamiliar } from '/js/utils/html.js';
 
@@ -115,7 +116,14 @@ export const columnasTablaFamiliares = () => [
     data: 'empleado_titular',
     name: 'empleado_titular',
     defaultContent: '—',
-    render: (valorCelda) => `<span class="font-medium text-zinc-900">${valorCelda || '—'}</span>`,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Titular',
+        cedula: filaRegistro.cedula_titular,
+        nivelAcademico: filaRegistro.nivel_academico_titular,
+        fotoUrl: filaRegistro.foto_url_titular || null,
+        tieneFotoUrlExplicita: 'foto_url_titular' in filaRegistro,
+      }),
   },
   {
     data: 'cedula_familiar',

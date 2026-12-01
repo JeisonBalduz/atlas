@@ -20,13 +20,24 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de beneficios --}}
-    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
+    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
             <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
                 <span>Bienestar Social <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Beneficios</h1>
             <p class="text-sm text-zinc-400">Asignación con validación de periodicidad contractual para entregas múltiples y control de recaudos obligatorios</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+            <button
+                type="button"
+                id="btn-abrir-consulta-elegibilidad"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
+            >
+                <i data-lucide="search-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Consultar Beneficios y Elegibilidad</span>
+            </button>
         </div>
     </header>
 
@@ -254,16 +265,15 @@
         'titulo' => 'Beneficios de los trabajadores <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta beneficiarios, fechas de solicitud y aprobación.',
     ])
-        @slot('filtros')
-            
+        @slot('acciones')
             <a
                 href="/beneficios/precarga"
                 id="btn-revisar-pendientes-beneficio"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-yellow-500 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
             >
                 <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Pendientes</span>
-                <span id="badge-pendientes-beneficio" class="inline-flex items-center justify-center rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-bold text-white">{{ $total_pendientes ?? 0 }}</span>
+                <span id="badge-pendientes-beneficio" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $total_pendientes ?? 0 }}</span>
             </a>
             <button
                 type="button"
@@ -275,7 +285,8 @@
             </button>
         @endslot
 
-        <div class="w-full sm:w-52">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
+            <div>
                 @component('components.select', [
                     'id' => 'filtro-estatus-beneficio',
                     'name' => 'filtro_estatus_beneficio',
@@ -290,6 +301,7 @@
                 ])
                 @endcomponent
             </div>
+        </div>
 
         <table id="tabla-beneficios" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
@@ -370,6 +382,83 @@
     'varianteAceptar' => 'green',
     'textoAceptar' => 'Aceptar',
 ])
+@endcomponent
+
+{{-- Modal Grande de Consulta Integral de Beneficios y Elegibilidad (Empleado + Carga Familiar) --}}
+@component('components.modal_detalle', [
+    'id' => 'modal-elegibilidad-beneficios',
+    'titulo' => 'Consulta Integral de Beneficios y Elegibilidad',
+    'subtitulo' => 'Evalúa los beneficios ya asignados y a los que optan el trabajador titular y cada uno de sus familiares según el Contrato Colectivo INCES.',
+    'tamano' => 'xl',
+    'textoCancelar' => 'Cerrar',
+])
+    <div class="space-y-5">
+        <div>
+            @component('components.select', [
+                'id' => 'select-elegibilidad-empleado',
+                'name' => 'select_elegibilidad_empleado',
+                'label' => 'Buscar trabajador por cédula o nombre',
+                'placeholder' => 'Escribe cédula o nombre completo...',
+                'search' => true,
+                'remoteUrl' => '/api/select/empleados?incluir_pendientes=1',
+                'options' => [],
+            ])
+            @endcomponent
+        </div>
+
+        <div id="elegibilidad-estado-vacio" class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center">
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-marca-100 text-marca-800">
+                <i data-lucide="user-search" class="h-6 w-6" aria-hidden="true"></i>
+            </div>
+            <p class="text-sm font-semibold text-zinc-900">Ningún trabajador seleccionado</p>
+            <p class="mt-1 text-xs text-zinc-500">Selecciona un trabajador en el buscador superior para consultar sus beneficios asignados, los disponibles y los de su carga familiar.</p>
+        </div>
+
+        <div id="elegibilidad-cargando" class="hidden py-10 text-center text-sm text-zinc-500">
+            Evaluando ficha laboral, carga familiar y reglas del Contrato Colectivo INCES...
+        </div>
+
+        <div id="elegibilidad-contenido" class="hidden space-y-5">
+            {{-- Cabecera del Empleado --}}
+            <article id="elegibilidad-cabecera-empleado" class="rounded-2xl border border-slate-200 bg-slate-50 p-4"></article>
+
+            {{-- Bloque del Empleado Titular --}}
+            <section id="elegibilidad-bloque-titular" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                    <h3 class="text-sm font-bold text-zinc-900">Beneficios del Trabajador Titular</h3>
+                    <span class="text-xs text-zinc-500">Incluye beneficios exclusivos de empleado y beneficios mixtos</span>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                            Ya asignados (<span id="elegibilidad-conteo-titular-asignados">0</span>)
+                        </p>
+                        <div id="elegibilidad-titular-asignados"></div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                            A los que opta / cumple requisitos (<span id="elegibilidad-conteo-titular-elegibles">0</span>)
+                        </p>
+                        <div id="elegibilidad-titular-elegibles"></div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Bloque de Carga Familiar --}}
+            <section id="elegibilidad-bloque-familiares" class="space-y-3">
+                <header class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-700">
+                        Evaluación de Carga Familiar (<span id="elegibilidad-conteo-familiares">0</span>)
+                    </h3>
+                    <span class="text-xs text-zinc-500">Evaluación por parentesco, edad exacta, discapacidad certificada y beneficios mixtos</span>
+                </header>
+
+                <div id="elegibilidad-familiares-lista" class="space-y-3"></div>
+            </section>
+        </div>
+    </div>
 @endcomponent
 @endsection
 

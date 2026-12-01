@@ -227,7 +227,7 @@
         'titulo' => 'Guía de Usuarios Activos <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Cuentas consultadas directamente desde la base de datos',
     ])
-        @slot('filtros')
+        @slot('acciones')
             <button type="button" id="btn-ver-usuarios" class="w-full sm:w-auto rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                 Ver todos
             </button>
@@ -241,20 +241,29 @@
                     <th class="px-5 sm:px-6 py-3.5 sm:py-4">Estado</th>
                 </tr>
             </thead>
-            <tbody id="inicio-tabla-usuarios" class="divide-y divide-zinc-100 text-zinc-500">
+            <tbody id="inicio-tabla-usuarios" class="divide-y divide-slate-100 text-zinc-700">
                 @forelse ($usuarios_activos ?? [] as $usuarioItem)
                     <tr class="transition-colors hover:bg-slate-50">
-                        <td class="flex items-center gap-3 px-5 sm:px-6 py-3.5 sm:py-4 font-medium text-zinc-900 whitespace-nowrap">
-                            <img
-                                src="{{ $usuarioItem['foto_url'] ?? '/assets/icons/usuarioPrueba.webp' }}"
-                                alt="Foto de {{ $usuarioItem['nombre_mostrar'] }}"
-                                loading="lazy"
-                                onerror="this.onerror=null;this.src='/assets/icons/usuarioPrueba.webp';"
-                                class="h-8 w-8 rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
-                            />
-                            <div>
-                                <span class="block text-sm font-semibold text-zinc-900">{{ $usuarioItem['nombre_mostrar'] }}</span>
-                                <span class="block text-xs text-zinc-400">{{ '@' . $usuarioItem['nombre_usuario'] }}</span>
+                        <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
+                            <div class="flex items-start gap-3 min-w-56">
+                                <img
+                                    src="{{ $usuarioItem['foto_url'] ?? '/assets/icons/usuarioPrueba.webp' }}"
+                                    alt="Foto de {{ $usuarioItem['nombre_mostrar'] }}"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='/assets/icons/usuarioPrueba.webp';"
+                                    class="h-9 w-9 rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
+                                />
+                                <div class="min-w-0">
+                                    <span class="block font-semibold text-zinc-900">{{ $usuarioItem['nombre_mostrar'] }}</span>
+                                    @if (!empty($usuarioItem['cedula']))
+                                        <span class="block text-sm text-zinc-700 whitespace-nowrap">{{ $usuarioItem['cedula'] }}</span>
+                                    @endif
+                                    @if (!empty($usuarioItem['nivel_academico']))
+                                        <div class="mt-1">
+                                            <span class="inline-flex items-center rounded-full border border-marca-200 bg-marca-50 px-2.5 py-0.5 text-xs font-semibold text-marca-800">{{ $usuarioItem['nivel_academico'] }}</span>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         </td>
                         <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">{{ $usuarioItem['rol'] }}</td>

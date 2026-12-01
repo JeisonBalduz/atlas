@@ -2,8 +2,8 @@ import { Solicitud } from '/js/class/Solicitud.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { Modal } from '/js/components/modal/Modal.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
-import { renderAvatarCircular } from '/js/utils/html.js';
 
 let graficoArchivos = null;
 
@@ -95,17 +95,14 @@ const renderFilaUsuario = (usuario) => {
 
   return `
     <tr class="transition-colors hover:bg-slate-50">
-      <td class="flex items-center gap-3 px-5 sm:px-6 py-3.5 sm:py-4 font-medium text-zinc-900 whitespace-nowrap">
-        ${renderAvatarCircular({
-          src: usuario.foto_url || null,
-          tieneFotoUrlExplicita: 'foto_url' in usuario,
+      <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
+        ${renderColumnaTrabajador({
           nombre: usuario.nombre_mostrar || usuario.nombre_usuario,
-          claseTamano: 'h-8 w-8',
+          cedula: usuario.cedula || null,
+          nivelAcademico: usuario.nivel_academico || null,
+          fotoUrl: usuario.foto_url || null,
+          tieneFotoUrlExplicita: 'foto_url' in usuario,
         })}
-        <div>
-          <span class="block text-sm font-semibold text-zinc-900">${usuario.nombre_mostrar || usuario.nombre_usuario}</span>
-          <span class="block text-xs text-zinc-400">@${usuario.nombre_usuario}</span>
-        </div>
       </td>
       <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">${crearBadge(usuario.rol || 'Usuario', 'marca')}</td>
       <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-zinc-600">${usuario.departamento || 'Sin asignar'}</td>

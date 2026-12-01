@@ -1,8 +1,8 @@
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
-import { renderAvatarPersona } from '/js/utils/html.js';
 
 // Recibe una fila de beneficio asignado; construye los botones de acción (Ver, Editar y Aprobar si está pendiente).
 const renderAccionesBeneficio = (fila) =>
@@ -30,19 +30,15 @@ export const columnasTablaBeneficios = () => [
   {
     data: 'beneficiario',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="flex items-center gap-3 min-w-44">
-        ${renderAvatarPersona({
-          esFamiliar: Boolean(filaRegistro.es_familiar),
-          src: filaRegistro.foto_url || null,
-          tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
-          cedula: filaRegistro.cedula,
-          nombre: valorCelda || 'Beneficiario',
-          claseTamano: 'h-9 w-9',
-        })}
-        <span class="font-medium text-zinc-900">${valorCelda || '—'}</span>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Beneficiario',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        esFamiliar: Boolean(filaRegistro.es_familiar),
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+      }),
   },
   {
     data: 'rol_parentesco',

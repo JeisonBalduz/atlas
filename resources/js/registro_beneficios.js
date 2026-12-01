@@ -8,6 +8,7 @@ import {
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
 import { crearListaDetalle, Modal } from '/js/components/modal/Modal.js';
+import { inicializarModalElegibilidadBeneficios } from '/js/components/modal/modalElegibilidadBeneficios.js';
 import {
   actualizarOpcionesSelect,
   crearMarkupSelectPersonalizado,
@@ -16,6 +17,7 @@ import {
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaBeneficios } from '/js/templates/tabla_beneficios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
   formatearFecha,
   inicializarRangoFechasDobleFormato,
@@ -43,6 +45,14 @@ document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
   const modalDetalle = new Modal('#modal-detalle-beneficio');
+  const modalElegibilidad = new Modal('#modal-elegibilidad-beneficios');
+  const gestorElegibilidad = inicializarModalElegibilidadBeneficios({
+    modal: modalElegibilidad,
+    selectorSelectEmpleado: '#select-elegibilidad-empleado',
+  });
+  document.getElementById('btn-abrir-consulta-elegibilidad')?.addEventListener('click', () => {
+    gestorElegibilidad.abrirConsulta();
+  });
   const filtroEstatus = document.getElementById('filtro-estatus-beneficio');
   const formulario = document.getElementById('formulario-beneficios');
   const reglasPorBeneficio = leerJsonDataset(formulario, 'reglas', {});
@@ -364,9 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabla = new GestorDataTable('#tabla-beneficios', {
     url: '/api/beneficios/datatable',
     ordenInicial: [[4, 'desc']],
-    obtenerFiltros: () => ({
-      estatus: filtroEstatus?.value && filtroEstatus.value !== 'todos' ? filtroEstatus.value : '',
-    }),
+    obtenerFiltros: () => leerFiltros({ estatusTexto: filtroEstatus }),
     columnas: columnasTablaBeneficios(),
     alCargar: actualizarResumenBeneficios,
     alAccionar: (accion, registro) => {

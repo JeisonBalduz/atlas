@@ -1,5 +1,5 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
-import { renderAvatarCircular } from '/js/utils/html.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 
 /**
  * Construye las columnas de DataTables para la tabla de Precarga de Vacaciones Colectivas.
@@ -29,20 +29,15 @@ export const columnasTablaPrecargaVacaciones = (idsExcluidos) => [
   {
     data: 'nombre_completo',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="flex items-center gap-3 min-w-44">
-        ${renderAvatarCircular({
-          src: filaRegistro.foto_url || null,
-          cedula: 'foto_url' in filaRegistro ? null : filaRegistro.cedula,
-          nombre: valorCelda || 'Trabajador',
-          claseTamano: 'h-9 w-9',
-        })}
-        <div class="space-y-0.5">
-          <span class="block font-medium text-zinc-900">${valorCelda || '—'}</span>
-          <span class="text-xs text-zinc-500">Período ${filaRegistro.periodo || ''}</span>
-        </div>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Trabajador',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+        subtituloExtra: `Período ${filaRegistro.periodo || ''}`,
+      }),
   },
   {
     data: 'cedula',

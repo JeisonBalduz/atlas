@@ -89,7 +89,7 @@
         'titulo' => 'Vacaciones y Colectivas <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Filtra por año, cédula o nombre y pulsa Ver para consultar el historial vertical individual',
     ])
-        @slot('filtros')
+        @slot('acciones')
             <button
                 type="button"
                 id="btn-abrir-historial-vacaciones"

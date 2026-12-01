@@ -104,6 +104,7 @@ final class RegistroAusenciaController extends BaseController
                     'cedula' => (string) ($fila['cedula'] ?? '—'),
                     'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                     'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
+                    'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                     'tipo_texto' => $tipoTexto,
                     'detalle' => $detalle !== '' ? $detalle : $tipoTexto,
                     'fecha_inicio' => (string) ($fila['fecha_inicio'] ?? ''),

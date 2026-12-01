@@ -7,6 +7,7 @@ import { abrirModalFormularioDiscapacidad } from '/js/components/modal/modalDisc
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaFamiliares } from '/js/templates/tabla_familiares.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 
 const abrirDetalleFamiliar = (modalDetalle, registro) => {
@@ -103,20 +104,17 @@ document.addEventListener('DOMContentLoaded', () => {
       alGuardar: () => tabla?.recargar(true),
     });
 
-  const obtenerFiltros = () => {
-    const filtros = {};
-    if (filtroEmpleado?.value) filtros.empleado_id = filtroEmpleado.value;
-    if (filtroParentesco?.value && filtroParentesco.value !== 'todos') filtros.parentesco_id = filtroParentesco.value;
-    if (filtroGenero?.value && filtroGenero.value !== 'todos') filtros.genero = filtroGenero.value;
-    if (filtroEdad?.value && filtroEdad.value !== 'todos') filtros.rango_edad = filtroEdad.value;
-    if (filtroDiscapacidad?.value && filtroDiscapacidad.value !== 'todos') filtros.con_discapacidad = filtroDiscapacidad.value;
-    return filtros;
-  };
-
   tabla = new GestorDataTable('#tabla-familiares', {
     url: '/api/familiares/datatable',
     ordenInicial: [[3, 'asc']],
-    obtenerFiltros,
+    obtenerFiltros: () =>
+      leerFiltros({
+        empleado: filtroEmpleado,
+        parentesco: filtroParentesco,
+        genero: filtroGenero,
+        edad: filtroEdad,
+        discapacidad: filtroDiscapacidad,
+      }),
     columnas: columnasTablaFamiliares(),
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return abrirDetalleFamiliar(modalDetalle, registro);

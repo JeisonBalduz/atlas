@@ -1,6 +1,7 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { escaparHtml, renderAvatarCircular } from '/js/utils/html.js';
+import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
+import { escaparHtml } from '/js/utils/html.js';
 
 /**
  * Columnas DataTables para la vista general de Detalles de Vacaciones y Colectivas.
@@ -9,20 +10,14 @@ export const columnasTablaDetallesVacaciones = () => [
   {
     data: 'nombre_completo',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => `
-      <div class="flex items-center gap-3 min-w-52">
-        ${renderAvatarCircular({
-          src: filaRegistro.foto_url || null,
-          cedula: 'foto_url' in filaRegistro ? null : filaRegistro.cedula_numero || filaRegistro.cedula,
-          nombre: valorCelda || 'Trabajador',
-          claseTamano: 'h-9 w-9',
-        })}
-        <div class="min-w-0">
-          <span class="block font-semibold text-zinc-900">${escaparHtml(valorCelda || '—')}</span>
-          <span class="block text-xs text-zinc-500">${escaparHtml(filaRegistro.codigo_empleado || '')}</span>
-        </div>
-      </div>
-    `,
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      renderColumnaTrabajador({
+        nombre: valorCelda || 'Trabajador',
+        cedula: filaRegistro.cedula,
+        nivelAcademico: filaRegistro.nivel_academico,
+        fotoUrl: filaRegistro.foto_url || null,
+        tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
+      }),
   },
   {
     data: 'cedula',

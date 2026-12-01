@@ -1,9 +1,12 @@
 import { columnasTablaPrecargaBeneficios } from '/js/templates/tabla_precarga_beneficios.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { inicializarGestorPrecarga } from '/js/utils/gestorPrecarga.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const filtroTipoPersona = document.getElementById('filtro-tipo-persona-precarga');
   const filtroBeneficio = document.getElementById('filtro-beneficio-precarga');
+  const filtroDepartamento = document.getElementById('filtro-departamento-precarga');
+  const filtroDependencia = document.getElementById('filtro-dependencia-precarga');
 
   inicializarGestorPrecarga({
     idContador: 'contador-precarga-beneficios',
@@ -28,19 +31,18 @@ document.addEventListener('DOMContentLoaded', () => {
     claveCancelacion: 'listar-precarga-beneficios',
     campoIdFila: 'dtbeneficio_id',
     resetearAlAbrirAgregar: true,
-    obtenerParamsFiltro: () => {
-      const params = {};
-      if (filtroTipoPersona?.value && filtroTipoPersona.value !== 'todos') {
-        params.tipo_persona = filtroTipoPersona.value;
-      }
-      if (filtroBeneficio?.value && filtroBeneficio.value !== 'todos') {
-        params.beneficio_id = filtroBeneficio.value;
-      }
-      return params;
-    },
+    obtenerParamsFiltro: () =>
+      leerFiltros({
+        tipoPersona: filtroTipoPersona,
+        beneficio: filtroBeneficio,
+        departamento: filtroDepartamento,
+        dependencia: filtroDependencia,
+      }),
     registrarFiltros: (recargar) => {
       filtroTipoPersona?.addEventListener('change', recargar);
       filtroBeneficio?.addEventListener('change', recargar);
+      filtroDepartamento?.addEventListener('change', recargar);
+      filtroDependencia?.addEventListener('change', recargar);
     },
     validarAgregar: (formAgregar) => {
       const personaId = Number(formAgregar?.elements?.persona_id?.value || 0);

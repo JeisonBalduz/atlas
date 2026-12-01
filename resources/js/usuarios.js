@@ -15,6 +15,7 @@ import {
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaUsuarios } from '/js/templates/tabla_usuarios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 
 const leerMapaSelect = (selectEl) => {
   const mapa = {};
@@ -349,13 +350,15 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarFiltroEstado();
   };
 
-  inputBuscar?.addEventListener('input', (evento) => {
-    tabla.obtenerInstancia()?.search(evento.target.value || '').draw();
+  inputBuscar?.addEventListener('input', () => {
+    const filtros = leerFiltros({ busqueda: inputBuscar });
+    tabla.obtenerInstancia()?.search(filtros.busqueda || '').draw();
   });
 
   botonesFiltro.forEach((boton) => {
     boton.addEventListener('click', () => {
-      filtroEstadoActual = boton.dataset.filtroEstado || 'todos';
+      const filtros = leerFiltros({ estadoUsuario: boton });
+      filtroEstadoActual = filtros.estado_usuario || 'todos';
       botonesFiltro.forEach((btn) => {
         const activo = btn === boton;
         btn.classList.toggle('bg-marca', activo);

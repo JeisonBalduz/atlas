@@ -280,8 +280,13 @@ final class VacacionesService extends AbstractPrecargaService
         $this->aplicarOrdenYLimites($query, $filtros, 'solicitud_vacaciones_id', 'desc');
 
         $filas = $query->get()->all();
+        $mapaNivel = EmpleadosService::mapaNivelAcademicoPorEmpleados(
+            array_map(static fn (object $filaItem): int => (int) ($filaItem->empleado_id ?? 0), $filas)
+        );
         foreach ($filas as $registro) {
+            $empId = (int) ($registro->empleado_id ?? 0);
             $registro->foto_url = ExploradorArchivosService::resolverFotoPorCedula((string) ($registro->cedula ?? ''));
+            $registro->nivel_academico = $mapaNivel[$empId] ?? '';
         }
 
         return $filas;
@@ -771,6 +776,7 @@ final class VacacionesService extends AbstractPrecargaService
         $query = DB::table('periodo_vacaciones as pv')
             ->join('empleados as e', 'e.empleado_id', '=', 'pv.empleado_id')
             ->join('personas as p', 'p.persona_id', '=', 'e.persona_id')
+            ->leftJoin('nivel_academicos as na', 'na.nivel_academico_id', '=', 'e.nivel_academico_id')
             ->where('pv.estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
             ->where('pv.es_colectiva', true)
             ->select([
@@ -786,6 +792,7 @@ final class VacacionesService extends AbstractPrecargaService
                 'p.segundo_nombre',
                 'p.primer_apellido',
                 'p.segundo_apellido',
+                'na.nivel_academico',
             ])
             ->selectRaw($this->utilidades->expresionSql('p.fecha_nacimiento', 'edad'));
 
@@ -815,6 +822,7 @@ final class VacacionesService extends AbstractPrecargaService
                 'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
                 'periodo' => (int) ($fila['periodo'] ?? date('Y')),
                 'nombre_completo' => $nombre,
+                'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                 'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
                 'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                 'edad' => (string) ($fila['edad'] ?? '—'),
@@ -1121,6 +1129,7 @@ final class VacacionesService extends AbstractPrecargaService
             ->leftJoin('cargo', 'cargo.cargo_id', '=', 'emp.cargo_id')
             ->leftJoin('departamentos', 'departamentos.departamento_id', '=', 'emp.departamento_id')
             ->leftJoin('dependencias', 'dependencias.dependencia_id', '=', 'emp.dependencia_id')
+            ->leftJoin('nivel_academicos as na', 'na.nivel_academico_id', '=', 'emp.nivel_academico_id')
             ->select([
                 'pv.periodo_vacaciones_id',
                 'pv.empleado_id',
@@ -1140,6 +1149,7 @@ final class VacacionesService extends AbstractPrecargaService
                 'per.segundo_apellido',
                 'cargo.cargo',
                 'departamentos.departamento',
+                'na.nivel_academico',
             ]);
 
         if ($anio !== null && $anio > 0) {
@@ -1188,6 +1198,7 @@ final class VacacionesService extends AbstractPrecargaService
                     (string) ($fila['primer_apellido'] ?? ''),
                     (string) ($fila['segundo_apellido'] ?? '')
                 ),
+                'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                 'cargo' => (string) ($fila['cargo'] ?? 'Sin asignar'),
                 'departamento' => (string) ($fila['departamento'] ?? 'Sin asignar'),
                 'periodo' => $periodoAnio,

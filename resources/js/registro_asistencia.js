@@ -6,17 +6,32 @@ import {
   notificarExitoFormulario,
 } from '/js/components/alerta/alerta.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { inicializarDropdownsAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { crearListaDetalle, Modal } from '/js/components/modal/Modal.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAsistencia } from '/js/templates/tabla_asistencia.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
   formatearFecha,
   inicializarCampoFechaDobleFormato,
 } from '/js/utils/formatearFecha.js';
 
+/**
+ * Captura la hora actual del reloj del sistema en formato HH:MM:SS.
+ * @returns {string}
+ */
+const obtenerHoraActualTiempoReal = () => {
+  const ahora = new Date();
+  const horas = String(ahora.getHours()).padStart(2, '0');
+  const minutos = String(ahora.getMinutes()).padStart(2, '0');
+  const segundos = String(ahora.getSeconds()).padStart(2, '0');
+  return `${horas}:${minutos}:${segundos}`;
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
+  inicializarDropdownsAcciones();
 
   const modalDetalle = new Modal('#modal-detalle-asistencia');
   const formulario = document.getElementById('formulario-asistencia');
@@ -35,7 +50,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const nodoAviso = document.getElementById('asis-emp-aviso');
 
   const inputFiltroFecha = document.getElementById('filtro-fecha-asistencia');
-  const btnLimpiarFiltro = document.getElementById('btn-limpiar-filtro-asistencia');
 
   let estadoActualTrabajador = null;
   let procesando = false;
@@ -45,6 +59,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const ctrlFiltroFecha = inicializarCampoFechaDobleFormato(inputFiltroFecha, {
     alSeleccionar: () => cargarAsistencias(),
+  });
+  inputFiltroFecha?.addEventListener('input', () => {
+    if (!inputFiltroFecha.value.trim()) {
+      cargarAsistencias();
+    }
   });
 
   const actualizarResumenCards = (resumen) => {
@@ -156,19 +175,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  /**
+   * Captura la hora actual en tiempo real y registra la salida del registro de asistencia indicado.
+   * @param {object} registroAsistencia
+   */
+  const finalizarJornadaDesdeTabla = async (registroAsistencia) => {
+    if (!registroAsistencia?.dtasistencia_id || String(registroAsistencia.hora_salida || '').trim()) {
+      return;
+    }
+
+    const horaActual = obtenerHoraActualTiempoReal();
+    const respuesta = await Solicitud.post(`/api/asistencia/finalizar/${registroAsistencia.dtasistencia_id}`, {
+      hora: horaActual,
+    });
+
+    if (!respuesta.ok || !respuesta.data?.ok) {
+      mostrarToast('error', respuesta.message || 'No se pudo finalizar la jornada laboral.');
+      return;
+    }
+
+    const horaRegistrada = respuesta.data?.data?.hora_salida || horaActual.slice(0, 5);
+    mostrarToast('success', `Jornada finalizada a las ${horaRegistrada}.`);
+    await Promise.all([cargarAsistencias(), consultarEstadoEmpleado()]);
+  };
+
   const tabla = new GestorDataTable('#tabla-asistencia', {
     datos: [],
     ordenInicial: [[4, 'desc']],
     columnas: columnasTablaAsistencia(),
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') verDetalleJornada(registro);
+      if (accion === 'finalizar') finalizarJornadaDesdeTabla(registro);
     },
   });
 
   const cargarAsistencias = async () => {
-    const params = {};
-    const filtroIso = ctrlFiltroFecha?.obtenerIso() || '';
-    if (filtroIso) params.fecha = filtroIso;
+    const params = leerFiltros({ fecha: ctrlFiltroFecha });
 
     const res = await Solicitud.get('/api/asistencia', {
       params,
@@ -185,11 +227,6 @@ document.addEventListener('DOMContentLoaded', () => {
     actualizarResumenCards(res.data.resumen);
     tabla.actualizarDatos(lista);
   };
-
-  btnLimpiarFiltro?.addEventListener('click', () => {
-    ctrlFiltroFecha?.limpiar();
-    cargarAsistencias();
-  });
 
   const ejecutarMarcaje = async (tipoMarcaje) => {
     if (procesando) return;

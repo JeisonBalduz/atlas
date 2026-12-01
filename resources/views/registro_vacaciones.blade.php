@@ -214,36 +214,16 @@
         'titulo' => 'Solicitudes de Vacaciones <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta el estatus de aprobación y el desglose de períodos descontados.',
     ])
-        @slot('filtros')
-            <div class="w-full sm:w-64">
-                @component('components.select', [
-                    'id' => 'filtro-estatus-vacaciones',
-                    'name' => 'filtro_estatus_vacaciones',
-                    'placeholder' => 'Todos los estatus',
-                    'selected' => 'todos',
-                    'search' => true,
-                    'options' => [
-                        'todos' => 'Todos los estatus',
-                        'Pendiente' => 'Pendiente',
-                        'Aprobada por Talento Humano' => 'Aprobada por Talento Humano',
-                        'Negada por Talento Humano' => 'Negada por Talento Humano',
-                        'Aprobada por Gerencia' => 'Aprobada por Gerencia',
-                        'Reposo' => 'Reposo',
-                        'Terminada' => 'Terminada',
-                    ],
-                ])
-                @endcomponent
-            </div>
-
+        @slot('acciones')
             @if (!empty($infoCol['tiene_precarga_pendiente']))
                 <a
                     href="/vacaciones/colectivas/precarga"
                     id="btn-revisar-precarga-colectivas"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-yellow-500 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
                 >
                     <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Revisar Precarga Colectiva</span>
-                    <span class="inline-flex items-center justify-center rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-bold text-white">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
+                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
                 </a>
             @endif
 
@@ -265,6 +245,28 @@
                 <span>Detalles</span>
             </a>
         @endslot
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-estatus-vacaciones',
+                    'name' => 'filtro_estatus_vacaciones',
+                    'placeholder' => 'Todos los estatus',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => [
+                        'todos' => 'Todos los estatus',
+                        'Pendiente' => 'Pendiente',
+                        'Aprobada por Talento Humano' => 'Aprobada por Talento Humano',
+                        'Negada por Talento Humano' => 'Negada por Talento Humano',
+                        'Aprobada por Gerencia' => 'Aprobada por Gerencia',
+                        'Reposo' => 'Reposo',
+                        'Terminada' => 'Terminada',
+                    ],
+                ])
+                @endcomponent
+            </div>
+        </div>
 
         <table id="tabla-vacaciones" data-es-admin="{{ !empty($es_administrador) ? '1' : '0' }}" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">

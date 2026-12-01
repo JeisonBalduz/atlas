@@ -51,7 +51,6 @@
         <table id="tabla-ficha-tecnica" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
-                    <th>Foto</th>
                     <th>Nombre y Apellido</th>
                     <th>Dependencia</th>
                     <th>Departamento</th>

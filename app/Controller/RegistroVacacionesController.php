@@ -235,6 +235,7 @@ final class RegistroVacacionesController extends BaseController
                     'cedula' => (string) ($fila['cedula'] ?? '—'),
                     'foto_url' => (string) ($fila['foto_url'] ?? '') !== '' ? (string) $fila['foto_url'] : null,
                     'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
+                    'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                     'dias_solicitado' => (int) ($fila['dias_solicitado'] ?? 0),
                     'dias_afectados' => (int) ($fila['dias_afectados'] ?? 0),
                     'fecha_inicio' => (string) ($fila['fecha_inicio'] ?? ''),

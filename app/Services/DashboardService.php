@@ -106,18 +106,26 @@ final class DashboardService
             if ($idsEmpleadosUsuarios !== []) {
                 $filasEmpleados = DB::table('empleados')
                     ->leftJoin('departamentos', 'departamentos.departamento_id', '=', 'empleados.departamento_id')
+                    ->leftJoin('nivel_academicos', 'nivel_academicos.nivel_academico_id', '=', 'empleados.nivel_academico_id')
                     ->join('personas', 'personas.persona_id', '=', 'empleados.persona_id')
                     ->whereIn('empleados.empleado_id', array_values($idsEmpleadosUsuarios))
                     ->select([
                         'empleados.empleado_id',
                         'departamentos.departamento',
+                        'nivel_academicos.nivel_academico',
+                        'personas.nacionalidad',
                         'personas.cedula',
                     ])
                     ->get();
 
                 foreach ($filasEmpleados as $filaEmpleado) {
+                    $cedulaNumero = (string) ($filaEmpleado->cedula ?? '');
                     $datosPorEmpleado[(int) $filaEmpleado->empleado_id] = [
                         'departamento' => (string) ($filaEmpleado->departamento ?? 'Talento Humano'),
+                        'nivel_academico' => (string) ($filaEmpleado->nivel_academico ?? ''),
+                        'cedula' => $cedulaNumero !== ''
+                            ? strtoupper((string) ($filaEmpleado->nacionalidad ?? 'V')) . '-' . $cedulaNumero
+                            : '',
                         'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((int) ($filaEmpleado->cedula ?? 0)),
                     ];
                 }
@@ -128,12 +136,19 @@ final class DashboardService
                 $nombreCompleto = trim((string) ($filaUsuario->nombre_completo ?? ''));
                 $nombreUsuario = trim((string) ($filaUsuario->nombre_usuario ?? 'usuario'));
                 $estatusTexto = strtolower(trim((string) ($filaUsuario->estatus_texto ?? 'Activo')));
-                $metaEmpleado = $datosPorEmpleado[$empleadoId] ?? ['departamento' => 'Talento Humano', 'foto_url' => null];
+                $metaEmpleado = $datosPorEmpleado[$empleadoId] ?? [
+                    'departamento' => 'Talento Humano',
+                    'nivel_academico' => '',
+                    'cedula' => '',
+                    'foto_url' => null,
+                ];
 
                 $usuarios[] = [
                     'usuario_id' => (int) ($filaUsuario->usuario_id ?? 0),
                     'nombre_usuario' => $nombreUsuario,
                     'nombre_mostrar' => $nombreCompleto !== '' ? $nombreCompleto : $nombreUsuario,
+                    'cedula' => $metaEmpleado['cedula'],
+                    'nivel_academico' => $metaEmpleado['nivel_academico'],
                     'rol' => (string) ($filaUsuario->rol ?? 'Usuario'),
                     'departamento' => $metaEmpleado['departamento'],
                     'foto_url' => $metaEmpleado['foto_url'],

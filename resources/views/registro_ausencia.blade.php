@@ -258,13 +258,13 @@
         'titulo' => 'Ausencias Justificadas <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Filtra rápidamente entre permisos y reposos médicos.',
     ])
-        @slot('filtros')
-            <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Filtrar por tipo">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por tipo">
                 <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
                 <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Permiso</button>
                 <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Reposo</button>
             </div>
-        @endslot
+        </div>
 
         <table id="tabla-ausencias" data-total-tipos-reposo="{{ count($tipos_reposo ?? []) }}" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">

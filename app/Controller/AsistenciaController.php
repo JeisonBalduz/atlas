@@ -136,4 +136,29 @@ final class AsistenciaController extends BaseController
             $this->responderExcepcion($excepcion, 'No se pudo registrar la salida de asistencia.');
         }
     }
+
+    /**
+     * [POST] Finaliza una jornada abierta por `dtasistencia_id` registrando la hora de salida actual.
+     */
+    public function finalizar(string $id): void
+    {
+        $dtId = $this->idPositivo($id, 'asistencia');
+        if ($dtId === null) {
+            return;
+        }
+
+        $input = new LimpiarInputs();
+        $horaRaw = trim((string) $input->get('hora', ''));
+        $hora = $horaRaw !== '' ? $horaRaw : date('H:i:s');
+
+        try {
+            $registro = $this->asistenciaService->finalizarPorId($dtId, $hora);
+            $this->jsonOk([
+                'dtasistencia_id' => (int) $registro->dtasistencia_id,
+                'hora_salida' => substr((string) $registro->hora_salida, 0, 5),
+            ], 'Jornada laboral finalizada correctamente.');
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo finalizar la jornada laboral.');
+        }
+    }
 }
