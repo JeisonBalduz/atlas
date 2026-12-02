@@ -9,6 +9,7 @@ use App\Model\Asistencia\DetallePermisoModel;
 use App\Model\Asistencia\DetalleReposoModel;
 use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 
 /**
@@ -85,9 +86,432 @@ final class AusenciasRepososService extends BaseVistaService
         return [
             'activo' => true,
             'ausencia_id' => (int) $fila->ausencia_id,
-            'fecha_inicio' => substr((string) $fila->fecha_inicio, 0, 10),
-            'fecha_fin' => substr((string) $fila->fecha_fin, 0, 10),
+            'fecha_inicio' => $this->formatearFechaIso($fila->fecha_inicio),
+            'fecha_fin' => $this->formatearFechaIso($fila->fecha_fin),
             'tipo_reposo' => (string) ($fila->reposo ?? 'Reposo médico'),
+        ];
+    }
+
+    /**
+     * Normaliza una fecha (DateTimeInterface o cadena) al formato ISO `YYYY-MM-DD`.
+     */
+    private function formatearFechaIso(mixed $fecha): string
+    {
+        if ($fecha instanceof \DateTimeInterface) {
+            return $fecha->format('Y-m-d');
+        }
+
+        return substr(trim((string) ($fecha ?? '')), 0, 10);
+    }
+
+    /**
+     * Construye la consulta base directa sobre `ausencia_justificada` (sin vistas en texto ni INNER JOIN restrictivo).
+     */
+    private function consultaBaseAusencias(bool $conDatosLaborales = false): QueryBuilder
+    {
+        $columnas = [
+            'aj.ausencia_id',
+            'aj.empleado_id',
+            'aj.familia_id',
+            'aj.fecha_inicio',
+            'aj.fecha_fin',
+            'aj.dias_ausencia',
+            'aj.tipo_ausencia',
+            'per.nacionalidad',
+            'per.cedula',
+            'per.primer_nombre',
+            'per.segundo_nombre',
+            'per.primer_apellido',
+            'per.segundo_apellido',
+            'na.nivel_academico',
+            'dp.dtpermiso_id',
+            'dp.tppermiso_id',
+            'dp.motivo AS permiso_motivo',
+            'dp.remunerable',
+            'dp.fecha_solicitud AS permiso_fecha_solicitud',
+            'tp.permiso AS permiso_nombre',
+            'dr.dtreposo_id',
+            'dr.tpreposo_id',
+            'dr.descripcion AS reposo_descripcion',
+            'dr.tipo_institucion_emisora_id',
+            'dr.fecha_solicitud AS reposo_fecha_solicitud',
+            'dr.doctor',
+            'tr.reposo AS reposo_nombre',
+            'tie.institucion AS institucion_emisora',
+        ];
+
+        $query = DB::table('ausencia_justificada AS aj')
+            ->join('empleados AS emp', 'emp.empleado_id', '=', 'aj.empleado_id')
+            ->join('personas AS per', 'per.persona_id', '=', 'emp.persona_id')
+            ->leftJoin('nivel_academicos AS na', 'na.nivel_academico_id', '=', 'emp.nivel_academico_id')
+            ->leftJoin('detalle_permiso AS dp', 'dp.ausencia_id', '=', 'aj.ausencia_id')
+            ->leftJoin('tipo_permisos AS tp', 'tp.tppermiso_id', '=', 'dp.tppermiso_id')
+            ->leftJoin('detalle_reposo AS dr', 'dr.ausencia_id', '=', 'aj.ausencia_id')
+            ->leftJoin('tipo_reposos AS tr', 'tr.tpreposo_id', '=', 'dr.tpreposo_id')
+            ->leftJoin('tipo_institucion_emisora AS tie', 'tie.tpinstitucion_emisora_id', '=', 'dr.tipo_institucion_emisora_id');
+
+        if ($conDatosLaborales) {
+            $query->leftJoin('departamentos AS dep', 'dep.departamento_id', '=', 'emp.departamento_id')
+                ->leftJoin('dependencias AS depen', 'depen.dependencia_id', '=', 'emp.dependencia_id')
+                ->leftJoin('cargo AS crg', 'crg.cargo_id', '=', 'emp.cargo_id')
+                ->leftJoin('familiares AS fam', 'fam.familia_id', '=', 'aj.familia_id');
+            $columnas = array_merge($columnas, [
+                'emp.cargo_id',
+                'emp.departamento_id',
+                'emp.dependencia_id',
+                'dep.departamento',
+                'depen.dependencia',
+                'crg.cargo',
+                'fam.parentesco_id AS familiar_parentesco_id',
+            ]);
+        }
+
+        return $query->select($columnas);
+    }
+
+    /**
+     * Formatea una fila cruda proveniente de `consultaBaseAusencias()` a estructura homogénea de API.
+     *
+     * @param array<int, array{familia_id: int, nombre_completo: string, parentesco: string}> $familiaresPorAusencia
+     * @return array<string, mixed>
+     */
+    private function formatearFilaAusencia(object $filaObj, array $familiaresPorAusencia): array
+    {
+        $ausenciaId = (int) ($filaObj->ausencia_id ?? 0);
+        $tipoNumero = (int) ($filaObj->tipo_ausencia ?? 1);
+        $tipoTexto = $tipoNumero === AusenciaJustificadaModel::TIPO_REPOSO ? 'Reposo' : 'Permiso';
+        $cedulaCruda = (string) ($filaObj->cedula ?? '');
+        $cedulaFormateada = CatalogosService::formatearCedula($filaObj->nacionalidad ?? 'V', $cedulaCruda);
+        $familiar = $familiaresPorAusencia[$ausenciaId] ?? null;
+        $fechaInicioIso = $this->formatearFechaIso($filaObj->fecha_inicio ?? '');
+        $fechaFinIso = $this->formatearFechaIso($filaObj->fecha_fin ?? '');
+
+        if ($tipoTexto === 'Permiso') {
+            $tipoCatalogo = (string) ($filaObj->permiso_nombre ?? 'Permiso administrativo');
+            $motivo = (string) ($filaObj->permiso_motivo ?? '');
+            $detalle = implode(' · ', array_filter([$tipoCatalogo, $motivo]));
+        } else {
+            $tipoCatalogo = (string) ($filaObj->reposo_nombre ?? 'Reposo médico');
+            $motivo = (string) ($filaObj->reposo_descripcion ?? '');
+            $detalle = implode(' · ', array_filter([$tipoCatalogo, $motivo]));
+        }
+
+        return [
+            'ausencia_id' => $ausenciaId,
+            'empleado_id' => (int) ($filaObj->empleado_id ?? 0),
+            'familia_id' => $filaObj->familia_id !== null ? (int) $filaObj->familia_id : null,
+            'es_familiar' => $familiar !== null || ((int) ($filaObj->familia_id ?? 0) > 0),
+            'cedula' => $cedulaFormateada,
+            'foto_url' => ExploradorArchivosService::resolverFotoPorCedula($cedulaCruda),
+            'nombre_completo' => CatalogosService::formatearNombre(
+                (string) ($filaObj->primer_nombre ?? ''),
+                (string) ($filaObj->segundo_nombre ?? ''),
+                (string) ($filaObj->primer_apellido ?? ''),
+                (string) ($filaObj->segundo_apellido ?? '')
+            ),
+            'nivel_academico' => (string) ($filaObj->nivel_academico ?? ''),
+            'tipo_ausencia' => $tipoNumero,
+            'tipo_texto' => $tipoTexto,
+            'tipo_catalogo' => $tipoCatalogo,
+            'detalle' => $detalle !== '' ? $detalle : $tipoTexto,
+            'fecha_inicio' => $fechaInicioIso,
+            'fecha_fin' => $fechaFinIso,
+            'fecha_inicio_iso' => $fechaInicioIso,
+            'fecha_fin_iso' => $fechaFinIso,
+            'dias_ausencia' => (int) ($filaObj->dias_ausencia ?? 0),
+            'familiar' => $familiar,
+            'familiar_nombre' => $familiar['nombre_completo'] ?? null,
+            'familiar_parentesco' => $familiar['parentesco'] ?? null,
+            'tppermiso_id' => isset($filaObj->tppermiso_id) ? (int) $filaObj->tppermiso_id : null,
+            'motivo' => (string) ($filaObj->permiso_motivo ?? ''),
+            'remunerable' => (bool) ($filaObj->remunerable ?? false),
+            'dtreposo_id' => isset($filaObj->dtreposo_id) ? (int) $filaObj->dtreposo_id : null,
+            'tpreposo_id' => isset($filaObj->tpreposo_id) ? (int) $filaObj->tpreposo_id : null,
+            'institucion' => (string) ($filaObj->institucion_emisora ?? 'No especificada'),
+            'doctor' => (string) ($filaObj->doctor ?? ''),
+            'descripcion' => (string) ($filaObj->reposo_descripcion ?? ''),
+            'fecha_solicitud' => $tipoTexto === 'Permiso'
+                ? $this->formatearFechaIso($filaObj->permiso_fecha_solicitud ?? '')
+                : $this->formatearFechaIso($filaObj->reposo_fecha_solicitud ?? ''),
+        ];
+    }
+
+    /**
+     * Lista únicamente el registro más actual por trabajador (`DISTINCT ON (aj.empleado_id)`)
+     * ordenando por `fecha_fin DESC, ausencia_id DESC`, con soporte de filtros por tipo y rango de fechas.
+     *
+     * @param array<string, mixed> $filtros
+     * @return list<array<string, mixed>>
+     */
+    public function listarVigentesPorTrabajador(array $filtros = []): array
+    {
+        // PostgreSQL DISTINCT ON devuelve exactamente el último registro vigente de cada trabajador
+        $subSql = DB::table('ausencia_justificada AS aj')
+            ->selectRaw('DISTINCT ON (aj.empleado_id) aj.ausencia_id');
+
+        $tipo = trim((string) ($filtros['tipo_ausencia'] ?? ''));
+        if ($tipo !== '' && strtolower($tipo) !== 'todos') {
+            $tipoInt = strcasecmp($tipo, 'Reposo') === 0 || $tipo === '2'
+                ? AusenciaJustificadaModel::TIPO_REPOSO
+                : AusenciaJustificadaModel::TIPO_PERMISO;
+            $subSql->where('aj.tipo_ausencia', $tipoInt);
+        }
+
+        if (!empty($filtros['fecha_inicio'])) {
+            $subSql->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
+        }
+        if (!empty($filtros['fecha_fin'])) {
+            $subSql->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
+        }
+
+        $subSql
+            ->orderBy('aj.empleado_id')
+            ->orderByDesc('aj.fecha_fin')
+            ->orderByDesc('aj.ausencia_id');
+
+        $filas = $this->consultaBaseAusencias(false)
+            ->whereIn('aj.ausencia_id', static function (QueryBuilder $sub) use ($subSql): void {
+                $sub->fromSub($subSql, 'vigentes')->select('vigentes.ausencia_id');
+            })
+            ->orderByDesc('aj.fecha_fin')
+            ->orderByDesc('aj.ausencia_id')
+            ->limit(250)
+            ->get()
+            ->all();
+
+        $ausenciaIds = array_values(array_filter(array_map(
+            static fn (object $filaItem): int => (int) ($filaItem->ausencia_id ?? 0),
+            $filas
+        )));
+        $empleadoIds = array_values(array_unique(array_filter(array_map(
+            static fn (object $filaItem): int => (int) ($filaItem->empleado_id ?? 0),
+            $filas
+        ))));
+
+        $familiaresPorAusencia = $this->mapaFamiliaresPorAusencias($ausenciaIds);
+        $totalesPorEmpleado = [];
+        if ($empleadoIds !== []) {
+            $conteosRows = DB::table('ausencia_justificada')
+                ->whereIn('empleado_id', $empleadoIds)
+                ->groupBy('empleado_id')
+                ->get(['empleado_id', DB::raw('COUNT(*) AS total')]);
+            foreach ($conteosRows as $rowConteo) {
+                $totalesPorEmpleado[(int) $rowConteo->empleado_id] = (int) $rowConteo->total;
+            }
+        }
+
+        $salida = [];
+        foreach ($filas as $filaObj) {
+            $formateada = $this->formatearFilaAusencia($filaObj, $familiaresPorAusencia);
+            $empId = (int) $formateada['empleado_id'];
+            $formateada['total_historial'] = $totalesPorEmpleado[$empId] ?? 1;
+            $salida[] = $formateada;
+        }
+
+        return $salida;
+    }
+
+    /**
+     * Obtiene el detalle completo de una ausencia justificada incluyendo familiar, departamento e historial.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function obtenerDetalleAusencia(int $ausenciaId): ?array
+    {
+        if ($ausenciaId <= 0) {
+            return null;
+        }
+
+        $fila = $this->consultaBaseAusencias(true)
+            ->where('aj.ausencia_id', $ausenciaId)
+            ->first();
+
+        if ($fila === null) {
+            return null;
+        }
+
+        $familiares = $this->mapaFamiliaresPorAusencias([$ausenciaId]);
+        $detalle = $this->formatearFilaAusencia($fila, $familiares);
+        $detalle['departamento'] = (string) ($fila->departamento ?? '');
+        $detalle['historial'] = $this->listarHistorialAusencia($ausenciaId);
+
+        return $detalle;
+    }
+
+    /**
+     * Devuelve el historial completo de permisos y reposos de un trabajador para consulta y edición individual.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function obtenerHistorialPorEmpleado(int $empleadoId): array
+    {
+        if ($empleadoId <= 0) {
+            return [];
+        }
+
+        $filas = $this->consultaBaseAusencias(true)
+            ->where('aj.empleado_id', $empleadoId)
+            ->orderByDesc('aj.fecha_fin')
+            ->orderByDesc('aj.ausencia_id')
+            ->get()
+            ->all();
+
+        $ausenciaIds = array_values(array_filter(array_map(
+            static fn (object $filaItem): int => (int) ($filaItem->ausencia_id ?? 0),
+            $filas
+        )));
+
+        $familiares = $this->mapaFamiliaresPorAusencias($ausenciaIds);
+        $historiales = $this->mapaHistorialPorAusencias($ausenciaIds);
+
+        $registros = [];
+        foreach ($filas as $filaObj) {
+            $item = $this->formatearFilaAusencia($filaObj, $familiares);
+            $item['departamento'] = (string) ($filaObj->departamento ?? '');
+            $item['historial'] = $historiales[(int) $item['ausencia_id']] ?? [];
+            $registros[] = $item;
+        }
+
+        return $registros;
+    }
+
+    /**
+     * Lista todas las ausencias agrupadas por trabajador (fila padre = Empleado, hijos = historial)
+     * con soporte de filtros por tipo, familiar, parentesco, fechas y estructura organizativa (sin N+1).
+     *
+     * @param array<string, mixed> $filtros
+     * @return array{
+     *     empleados: list<array<string, mixed>>,
+     *     resumen: array{total_empleados: int, total_ausencias: int, total_permisos: int, total_reposos: int, total_por_familiar: int}
+     * }
+     */
+    public function listarDetallesGenerales(array $filtros = []): array
+    {
+        $query = $this->consultaBaseAusencias(true);
+
+        $tipo = trim((string) ($filtros['tipo_ausencia'] ?? ''));
+        if ($tipo !== '' && strtolower($tipo) !== 'todos') {
+            $tipoInt = strcasecmp($tipo, 'Reposo') === 0 || $tipo === '2'
+                ? AusenciaJustificadaModel::TIPO_REPOSO
+                : AusenciaJustificadaModel::TIPO_PERMISO;
+            $query->where('aj.tipo_ausencia', $tipoInt);
+        }
+
+        $porFamiliar = strtolower(trim((string) ($filtros['por_familiar'] ?? '')));
+        if ($porFamiliar === 'familiar') {
+            $query->whereNotNull('aj.familia_id');
+        } elseif ($porFamiliar === 'titular') {
+            $query->whereNull('aj.familia_id');
+        }
+
+        if (!empty($filtros['parentesco_id']) && is_numeric($filtros['parentesco_id'])) {
+            $query->where('fam.parentesco_id', (int) $filtros['parentesco_id']);
+        }
+        if (!empty($filtros['tppermiso_id']) && is_numeric($filtros['tppermiso_id'])) {
+            $query->where('dp.tppermiso_id', (int) $filtros['tppermiso_id']);
+        }
+        if (!empty($filtros['tpreposo_id']) && is_numeric($filtros['tpreposo_id'])) {
+            $query->where('dr.tpreposo_id', (int) $filtros['tpreposo_id']);
+        }
+        if (!empty($filtros['departamento_id']) && is_numeric($filtros['departamento_id'])) {
+            $query->where('emp.departamento_id', (int) $filtros['departamento_id']);
+        }
+        if (!empty($filtros['dependencia_id']) && is_numeric($filtros['dependencia_id'])) {
+            $query->where('emp.dependencia_id', (int) $filtros['dependencia_id']);
+        }
+        if (!empty($filtros['cargo_id']) && is_numeric($filtros['cargo_id'])) {
+            $query->where('emp.cargo_id', (int) $filtros['cargo_id']);
+        }
+        if (!empty($filtros['fecha_inicio'])) {
+            $query->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
+        }
+        if (!empty($filtros['fecha_fin'])) {
+            $query->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
+        }
+
+        $filas = $query
+            ->orderByDesc('aj.fecha_fin')
+            ->orderByDesc('aj.ausencia_id')
+            ->limit(1500)
+            ->get()
+            ->all();
+
+        $ausenciaIds = array_values(array_filter(array_map(
+            static fn (object $filaItem): int => (int) ($filaItem->ausencia_id ?? 0),
+            $filas
+        )));
+
+        $familiares = $this->mapaFamiliaresPorAusencias($ausenciaIds);
+        $historiales = $this->mapaHistorialPorAusencias($ausenciaIds);
+
+        $grupos = [];
+        $totalPermisos = 0;
+        $totalReposos = 0;
+        $totalPorFamiliar = 0;
+
+        foreach ($filas as $filaObj) {
+            $item = $this->formatearFilaAusencia($filaObj, $familiares);
+            $ausId = (int) $item['ausencia_id'];
+            $empId = (int) $item['empleado_id'];
+            $item['departamento'] = (string) ($filaObj->departamento ?? 'Sin asignar');
+            $item['dependencia'] = (string) ($filaObj->dependencia ?? 'Sin asignar');
+            $item['cargo'] = (string) ($filaObj->cargo ?? 'Sin asignar');
+            $item['historial'] = $historiales[$ausId] ?? [];
+
+            if ($item['tipo_texto'] === 'Permiso') {
+                $totalPermisos++;
+            } else {
+                $totalReposos++;
+            }
+            if (!empty($item['es_familiar'])) {
+                $totalPorFamiliar++;
+            }
+
+            if (!isset($grupos[$empId])) {
+                $grupos[$empId] = [
+                    'empleado_id' => $empId,
+                    'cedula' => $item['cedula'],
+                    'foto_url' => $item['foto_url'],
+                    'nombre_completo' => $item['nombre_completo'],
+                    'nivel_academico' => $item['nivel_academico'],
+                    'cargo' => $item['cargo'],
+                    'departamento' => $item['departamento'],
+                    'dependencia' => $item['dependencia'],
+                    'total_ausencias' => 0,
+                    'total_permisos' => 0,
+                    'total_reposos' => 0,
+                    'total_por_familiar' => 0,
+                    'total_dias' => 0,
+                    'ultima_fecha_fin' => $item['fecha_fin'],
+                    'registros' => [],
+                ];
+            }
+
+            $grupos[$empId]['total_ausencias']++;
+            if ($item['tipo_texto'] === 'Permiso') {
+                $grupos[$empId]['total_permisos']++;
+            } else {
+                $grupos[$empId]['total_reposos']++;
+            }
+            if (!empty($item['es_familiar'])) {
+                $grupos[$empId]['total_por_familiar']++;
+            }
+            $grupos[$empId]['total_dias'] += (int) $item['dias_ausencia'];
+            if ($item['fecha_fin'] > $grupos[$empId]['ultima_fecha_fin']) {
+                $grupos[$empId]['ultima_fecha_fin'] = $item['fecha_fin'];
+            }
+            $grupos[$empId]['registros'][] = $item;
+        }
+
+        return [
+            'empleados' => array_values($grupos),
+            'resumen' => [
+                'total_empleados' => count($grupos),
+                'total_ausencias' => count($filas),
+                'total_permisos' => $totalPermisos,
+                'total_reposos' => $totalReposos,
+                'total_por_familiar' => $totalPorFamiliar,
+            ],
         ];
     }
 
@@ -347,13 +771,32 @@ final class AusenciasRepososService extends BaseVistaService
             return [];
         }
 
+        $mapa = $this->mapaHistorialPorAusencias([$ausenciaId]);
+
+        return $mapa[$ausenciaId] ?? [];
+    }
+
+    /**
+     * Precarga en una única consulta el historial cronológico de eventos y documentos para múltiples ausencias.
+     *
+     * @param list<int> $ausenciaIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    public function mapaHistorialPorAusencias(array $ausenciaIds): array
+    {
+        $idsLimpios = array_values(array_unique(array_filter(array_map('intval', $ausenciaIds), static fn (int $idValor): bool => $idValor > 0)));
+        if ($idsLimpios === []) {
+            return [];
+        }
+
         $filasHistorial = DB::table('historial_ausencias AS ha')
             ->leftJoin('documentos AS doc', 'doc.documentos_id', '=', 'ha.documento_id')
             ->leftJoin('tipo_documentos AS tdoc', 'tdoc.tpdocumentos_id', '=', 'doc.tipo_documento_id')
-            ->where('ha.ausencia_id', $ausenciaId)
+            ->whereIn('ha.ausencia_id', $idsLimpios)
             ->orderBy('ha.fecha_registro', 'asc')
             ->orderBy('ha.historial_ausencia_id', 'asc')
             ->get([
+                'ha.ausencia_id',
                 'ha.historial_ausencia_id',
                 'ha.tipo_evento',
                 'ha.fecha_inicio',
@@ -367,15 +810,19 @@ final class AusenciasRepososService extends BaseVistaService
                 'tdoc.tipo_documentos AS tipo_documento',
             ]);
 
-        $resultado = [];
+        $mapa = [];
         foreach ($filasHistorial as $eventoHistorial) {
-            $fechaInicioIso = substr((string) ($eventoHistorial->fecha_inicio ?? ''), 0, 10);
-            $fechaFinIso = substr((string) ($eventoHistorial->fecha_fin ?? ''), 0, 10);
+            $ausId = (int) ($eventoHistorial->ausencia_id ?? 0);
+            if ($ausId <= 0) {
+                continue;
+            }
+            $fechaInicioIso = $this->formatearFechaIso($eventoHistorial->fecha_inicio ?? '');
+            $fechaFinIso = $this->formatearFechaIso($eventoHistorial->fecha_fin ?? '');
             $fechaRegCruda = (string) ($eventoHistorial->fecha_registro ?? '');
             $marcaReg = $fechaRegCruda !== '' ? strtotime($fechaRegCruda) : false;
             $documentoId = isset($eventoHistorial->documento_id) ? (int) $eventoHistorial->documento_id : 0;
 
-            $resultado[] = [
+            $mapa[$ausId][] = [
                 'historial_ausencia_id' => (int) ($eventoHistorial->historial_ausencia_id ?? 0),
                 'tipo_evento' => (string) ($eventoHistorial->tipo_evento ?? self::EVENTO_REGISTRO),
                 'fecha_inicio' => $fechaInicioIso,
@@ -393,7 +840,7 @@ final class AusenciasRepososService extends BaseVistaService
             ];
         }
 
-        return $resultado;
+        return $mapa;
     }
 
     /**
@@ -678,10 +1125,11 @@ final class AusenciasRepososService extends BaseVistaService
     }
 
     /**
-     * Extiende la fecha de culminación de un reposo médico existente, registra la prórroga en `historial_ausencias`
-     * con su documento IVSS obligatorio y reintegra vacaciones si la extensión alcanza un período vacacional aprobado.
+     * Extiende un reposo médico existente usando la nueva fecha inicio y fecha fin indicadas,
+     * actualizando la vigencia en `ausencia_justificada`, guardando la prórroga en `historial_ausencias`
+     * con soporte IVSS y reintegrando vacaciones aprobadas si existe cruce.
      *
-     * @return array{ausencia_id: int, fecha_fin: string, dias_ausencia: int, dias_agregados: int, vacaciones_suspendidas: int}
+     * @return array{ausencia_id: int, fecha_inicio: string, fecha_fin: string, dias_ausencia: int, dias_agregados: int, vacaciones_suspendidas: int}
      */
     public function extenderReposo(
         int $ausenciaId,
@@ -689,7 +1137,8 @@ final class AusenciasRepososService extends BaseVistaService
         string $observacion,
         int $documentoIvssId,
         VacacionesService $vacacionesService,
-        bool $confirmarInterrupcionVacaciones = false
+        bool $confirmarInterrupcionVacaciones = false,
+        ?string $nuevaFechaInicio = null
     ): array {
         $ausencia = AusenciaJustificadaModel::query()->find($ausenciaId);
         if (!$ausencia instanceof AusenciaJustificadaModel) {
@@ -700,20 +1149,27 @@ final class AusenciasRepososService extends BaseVistaService
             throw new InvalidArgumentException('Únicamente los reposos médicos admiten prórroga con soporte IVSS.', 422);
         }
 
-        $fechaInicioStr = $ausencia->fecha_inicio instanceof \DateTimeInterface
-            ? $ausencia->fecha_inicio->format('Y-m-d')
-            : substr((string) $ausencia->fecha_inicio, 0, 10);
-        $fechaFinActualStr = $ausencia->fecha_fin instanceof \DateTimeInterface
-            ? $ausencia->fecha_fin->format('Y-m-d')
-            : substr((string) $ausencia->fecha_fin, 0, 10);
-
-        $fechaInicioObj = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaInicioStr);
-        $fechaFinActualObj = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaFinActualStr);
+        $fechaInicioActualStr = $this->formatearFechaIso($ausencia->fecha_inicio);
+        $fechaFinActualStr = $this->formatearFechaIso($ausencia->fecha_fin);
+        $nuevaFechaInicioTrim = trim((string) ($nuevaFechaInicio ?? '')) !== ''
+            ? trim((string) $nuevaFechaInicio)
+            : $fechaInicioActualStr;
         $nuevaFechaFinTrim = trim($nuevaFechaFin);
+
+        $nuevaFechaInicioObj = DateTimeImmutable::createFromFormat('!Y-m-d', $nuevaFechaInicioTrim);
+        $fechaFinActualObj = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaFinActualStr);
         $nuevaFechaFinObj = DateTimeImmutable::createFromFormat('!Y-m-d', $nuevaFechaFinTrim);
 
-        if (!$fechaInicioObj instanceof DateTimeImmutable || !$fechaFinActualObj instanceof DateTimeImmutable || !$nuevaFechaFinObj instanceof DateTimeImmutable) {
-            throw new InvalidArgumentException('La nueva fecha fin indicada no tiene un formato válido.', 422);
+        if (
+            !$nuevaFechaInicioObj instanceof DateTimeImmutable
+            || !$fechaFinActualObj instanceof DateTimeImmutable
+            || !$nuevaFechaFinObj instanceof DateTimeImmutable
+        ) {
+            throw new InvalidArgumentException('Las fechas de extensión indicadas no tienen un formato válido.', 422);
+        }
+
+        if ($nuevaFechaFinObj < $nuevaFechaInicioObj) {
+            throw new InvalidArgumentException('La nueva fecha fin debe ser mayor o igual a la nueva fecha inicio.', 422);
         }
 
         if ($nuevaFechaFinObj <= $fechaFinActualObj) {
@@ -724,12 +1180,12 @@ final class AusenciasRepososService extends BaseVistaService
             throw new InvalidArgumentException('Es obligatorio adjuntar la Constancia del IVSS para extender el reposo.', 422);
         }
 
-        $diasTotales = (int) $fechaInicioObj->diff($nuevaFechaFinObj)->days + 1;
-        $diasAgregados = max(1, $diasTotales - (int) $ausencia->dias_ausencia);
+        $diasExtension = (int) $nuevaFechaInicioObj->diff($nuevaFechaFinObj)->days + 1;
+        $diasAgregados = max(1, (int) $fechaFinActualObj->diff($nuevaFechaFinObj)->days);
 
         $vacacionesSolapadas = $this->buscarVacacionesSolapadasPorAusencia(
             $ausenciaId,
-            $fechaInicioStr,
+            $nuevaFechaInicioTrim,
             $nuevaFechaFinTrim,
             $vacacionesService
         );
@@ -743,26 +1199,27 @@ final class AusenciasRepososService extends BaseVistaService
         DB::connection()->transaction(function () use (
             $ausencia,
             $ausenciaId,
-            $fechaInicioStr,
+            $nuevaFechaInicioTrim,
             $nuevaFechaFinTrim,
-            $diasTotales,
+            $diasExtension,
             $observacion,
             $documentoIvssId,
             $vacacionesService,
             $vacacionesSolapadas
         ): void {
             $ausencia->fill([
+                'fecha_inicio' => $nuevaFechaInicioTrim,
                 'fecha_fin' => $nuevaFechaFinTrim,
-                'dias_ausencia' => $diasTotales,
+                'dias_ausencia' => $diasExtension,
             ]);
             $ausencia->save();
 
             $this->registrarHistorialAusencia(
                 $ausenciaId,
                 self::EVENTO_EXTENSION,
-                $fechaInicioStr,
+                $nuevaFechaInicioTrim,
                 $nuevaFechaFinTrim,
-                $diasTotales,
+                $diasExtension,
                 trim($observacion) !== '' ? trim($observacion) : 'Prórroga de reposo médico con soporte IVSS',
                 $documentoIvssId
             );
@@ -772,7 +1229,7 @@ final class AusenciasRepososService extends BaseVistaService
                 if ($detalleRep instanceof DetalleReposoModel) {
                     $vacacionesService->reintegrarVacacionesPorReposo(
                         (int) $ausencia->empleado_id,
-                        $fechaInicioStr,
+                        $nuevaFechaInicioTrim,
                         $nuevaFechaFinTrim,
                         (int) $detalleRep->dtreposo_id
                     );
@@ -782,8 +1239,9 @@ final class AusenciasRepososService extends BaseVistaService
 
         return [
             'ausencia_id' => $ausenciaId,
+            'fecha_inicio' => $nuevaFechaInicioTrim,
             'fecha_fin' => $nuevaFechaFinTrim,
-            'dias_ausencia' => $diasTotales,
+            'dias_ausencia' => $diasExtension,
             'dias_agregados' => $diasAgregados,
             'vacaciones_suspendidas' => count($vacacionesSolapadas),
         ];

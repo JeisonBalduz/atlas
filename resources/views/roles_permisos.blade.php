@@ -163,10 +163,9 @@
                 <button
                     type="submit"
                     id="btn-guardar-permisos-rol"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
-                    <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Guardar Permisos del Rol</span>
+                    Guardar Permisos del Rol
                 </button>
             </footer>
         </form>
@@ -181,7 +180,7 @@
     'tamano' => 'sm',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar rol',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 
@@ -194,7 +193,7 @@
                 name="rol"
                 type="text"
                 maxlength="50"
-                placeholder="Ej: Coordinador Regional"
+                placeholder="Nombre del rol"
                 required
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
             />

@@ -495,6 +495,44 @@ final class CatalogosService
         return $this->memo['tipos_beneficio'] = $datos;
     }
 
+    /**
+     * Devuelve el catálogo de tipos de beneficio incluyendo su ámbito de destinatario (`empleado`, `familiar`, `ambos`).
+     *
+     * @return list<array{tpbeneficio_id: int, tipo_beneficio: string, destinatario: string}>
+     */
+    public function tiposBeneficioConDestinatario(): array
+    {
+        if (isset($this->memo['tipos_beneficio_meta'])) {
+            /** @var list<array{tpbeneficio_id: int, tipo_beneficio: string, destinatario: string}> */
+            return $this->memo['tipos_beneficio_meta'];
+        }
+
+        try {
+            $filas = TipoBeneficiosModel::query()
+                ->orderBy('tipo_beneficio')
+                ->get(['tpbeneficio_id', 'tipo_beneficio', 'destinatario']);
+        } catch (\Throwable) {
+            $filas = TipoBeneficiosModel::query()
+                ->orderBy('tipo_beneficio')
+                ->get(['tpbeneficio_id', 'tipo_beneficio']);
+        }
+
+        $salida = [];
+        foreach ($filas as $fila) {
+            $destinatario = strtolower(trim((string) ($fila->getAttribute('destinatario') ?? TipoBeneficiosModel::DESTINATARIO_AMBOS)));
+            if (!in_array($destinatario, TipoBeneficiosModel::DESTINATARIOS_VALIDOS, true)) {
+                $destinatario = TipoBeneficiosModel::DESTINATARIO_AMBOS;
+            }
+            $salida[] = [
+                'tpbeneficio_id' => (int) $fila->tpbeneficio_id,
+                'tipo_beneficio' => (string) $fila->tipo_beneficio,
+                'destinatario' => $destinatario,
+            ];
+        }
+
+        return $this->memo['tipos_beneficio_meta'] = $salida;
+    }
+
     public function contarEmpleadosActivos(): int
     {
         return EmpleadosModel::query()->where('estatus_actual', 1)->count();
@@ -1224,7 +1262,7 @@ final class CatalogosService
             (string) ($fila->segundo_apellido ?? '')
         );
         $cedula = isset($fila->cedula)
-            ? strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) $fila->cedula
+            ? self::formatearCedula($fila->nacionalidad ?? 'V', $fila->cedula)
             : (string) ($fila->codigo_empleado ?? '');
 
         return [
@@ -1235,13 +1273,14 @@ final class CatalogosService
     }
 
     /**
-     * @return array{value: string, label: string, sublabel: string}
+     * @return array{value: string, label: string, sublabel: string, tipo_persona: string}
      */
     private static function formatearPersonaFila(object $fila): array
     {
-        $cedula = strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) ($fila->cedula ?? '');
+        $cedula = self::formatearCedula($fila->nacionalidad ?? 'V', $fila->cedula ?? '');
+        $esEmpleado = !empty($fila->empleado_id);
         $rol = 'Persona';
-        if (!empty($fila->empleado_id)) {
+        if ($esEmpleado) {
             $rol = 'Titular';
         } elseif (!empty($fila->parentesco)) {
             $rol = (string) $fila->parentesco;
@@ -1258,9 +1297,27 @@ final class CatalogosService
             'value' => (string) $fila->persona_id,
             'label' => $nombre,
             'sublabel' => "{$cedula} · {$rol}",
+            'tipo_persona' => $esEmpleado ? 'empleado' : 'familiar',
         ];
     }
 
+    /**
+     * Formatea una cédula venezolana/extranjera en formato estándar `V-12345678`.
+     */
+    public static function formatearCedula(?string $nacionalidad, int|string|null $cedula): string
+    {
+        $nac = strtoupper(trim((string) ($nacionalidad ?? 'V')));
+        if ($nac === '') {
+            $nac = 'V';
+        }
+
+        $numero = trim((string) ($cedula ?? ''));
+        return $numero !== '' ? "{$nac}-{$numero}" : $nac . '-';
+    }
+
+    /**
+     * Formatea nombres y apellidos en Capitalización de Título UTF-8.
+     */
     public static function formatearNombre(string $pNom, string $sNom, string $pApe, string $sApe): string
     {
         $partes = array_filter([

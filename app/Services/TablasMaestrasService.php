@@ -402,6 +402,15 @@ final class TablasMaestrasService
             }
         }
 
+        if ($tipo === 'tipo_beneficios') {
+            $destinatarioRaw = $input->get('destinatario');
+            $destinatario = strtolower(trim((string) ($destinatarioRaw ?? ($esCreacion ? TipoBeneficiosModel::DESTINATARIO_AMBOS : $registro->getAttribute('destinatario')))));
+            if (!in_array($destinatario, TipoBeneficiosModel::DESTINATARIOS_VALIDOS, true)) {
+                throw new InvalidArgumentException('El destinatario del beneficio debe ser empleado, familiar o ambos.', 422);
+            }
+            $payload['destinatario'] = $destinatario;
+        }
+
         return $payload;
     }
 

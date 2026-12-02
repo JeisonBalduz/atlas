@@ -52,9 +52,7 @@ final class FichaTecnicaController extends BaseController
      */
     public function datatable(): void
     {
-        $entrada = $this->entradaDataTable();
-
-        try {
+        $this->responderDataTable(function (array $entrada): array {
             $query = $this->empleadoDataTableService->crearConsultaBase([
                 'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula,fecha_nacimiento',
                 'dependencia:dependencia_id,dependencia',
@@ -67,10 +65,9 @@ final class FichaTecnicaController extends BaseController
 
             $columnasOrdenables = $this->empleadoDataTableService->columnasOrdenablesBase();
             $columnasBuscables = $this->empleadoDataTableService->columnasBuscablesBase();
-
             $explorador = $this->exploradorArchivos;
 
-            $resultado = DataTableEloquent::procesar(
+            return DataTableEloquent::procesar(
                 query: $query,
                 entrada: $entrada,
                 columnasOrdenables: $columnasOrdenables,
@@ -79,7 +76,7 @@ final class FichaTecnicaController extends BaseController
                     $persona = $empleado->persona;
                     $cedulaNum = $persona instanceof PersonasModel ? (int) $persona->cedula : 0;
                     $cedula = $persona instanceof PersonasModel
-                        ? strtoupper((string) $persona->nacionalidad) . '-' . (string) $cedulaNum
+                        ? CatalogosService::formatearCedula($persona->nacionalidad, $cedulaNum)
                         : '';
 
                     $edadTexto = trim((string) ($empleado->getAttribute('edad_texto') ?? ''));
@@ -103,14 +100,7 @@ final class FichaTecnicaController extends BaseController
                 },
                 ordenPorDefecto: ['empleado_id', 'desc'],
             );
-
-            $this->app->json($resultado, 200);
-        } catch (Throwable) {
-            $this->app->json(
-                DataTableEloquent::error($entrada, 'No se pudo consultar el listado de fichas técnicas.'),
-                500
-            );
-        }
+        }, 'No se pudo consultar el listado de fichas técnicas.');
     }
 
     /**

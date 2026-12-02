@@ -24,6 +24,62 @@ export const formatearFecha = (fechaTexto) => {
 };
 
 /**
+ * Convierte una hora en formato 24h (`HH:MM` o `HH:MM:SS`) a formato legible de 12 horas (`hh:mm AM/PM`).
+ *
+ * @param {string|null|undefined} horaTexto
+ * @returns {string}
+ */
+export const formatearHora12h = (horaTexto) => {
+  const limpia = String(horaTexto || '').trim();
+  if (!limpia) return '—';
+  if (/(am|pm)/i.test(limpia)) return limpia.toUpperCase();
+
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(limpia);
+  if (!match) return limpia;
+
+  const horas24 = Number(match[1]);
+  const minutos = Number(match[2]);
+  if (Number.isNaN(horas24) || Number.isNaN(minutos) || horas24 < 0 || horas24 > 23 || minutos < 0 || minutos > 59) {
+    return limpia;
+  }
+
+  const periodo = horas24 >= 12 ? 'PM' : 'AM';
+  const horas12 = horas24 % 12 === 0 ? 12 : horas24 % 12;
+  return `${String(horas12).padStart(2, '0')}:${String(minutos).padStart(2, '0')} ${periodo}`;
+};
+
+/**
+ * Convierte componentes de hora en formato 12 horas (`1..12`, `00..59`, `AM|PM`) a cadena 24h `HH:MM:SS`.
+ *
+ * @param {number|string} hora12
+ * @param {number|string} minutos
+ * @param {'AM'|'PM'|string} periodo
+ * @returns {string}
+ */
+export const convertirHora12hA24h = (hora12, minutos, periodo = 'AM') => {
+  const numeroHora = Number(hora12);
+  const numeroMinutos = Number(minutos);
+  if (
+    !Number.isInteger(numeroHora) ||
+    !Number.isInteger(numeroMinutos) ||
+    numeroHora < 1 ||
+    numeroHora > 12 ||
+    numeroMinutos < 0 ||
+    numeroMinutos > 59
+  ) {
+    return '';
+  }
+
+  const periodoNormalizado = String(periodo || 'AM').trim().toUpperCase();
+  let hora24 = numeroHora % 12;
+  if (periodoNormalizado === 'PM') {
+    hora24 += 12;
+  }
+
+  return `${String(hora24).padStart(2, '0')}:${String(numeroMinutos).padStart(2, '0')}:00`;
+};
+
+/**
  * Parsea numéricamente una fecha en formato `dd-mm-yyyy` o `YYYY-MM-DD` sin usar `new Date("YYYY-MM-DD")`.
  * @param {string|Date|null|undefined} valor
  * @returns {{ anio: number, mes: number, dia: number, date: Date, visual: string, iso: string } | null}
@@ -155,7 +211,7 @@ export const inicializarCampoFechaDobleFormato = (selectorOInput, opciones = {})
 
   const cal = inicializarCalendario(input, {
     ...opcionesCalendario,
-    placeholder: opciones.placeholder || 'dd-mm-yyyy',
+    placeholder: opciones.placeholder || 'Fecha',
     alSeleccionar: (fechaStr, inst) => {
       const parsed = sincronizarDesdeInput();
       if (typeof opciones.alSeleccionar === 'function') {

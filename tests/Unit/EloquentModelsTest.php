@@ -71,7 +71,7 @@ final class EloquentModelsTest extends TestCase
             'App\Model\Movimientos\TipoSancionesModel' => ['tipo_sanciones', 'tpsanciones_id', 1],
             'App\Model\Movimientos\SancionesDisciplinariasModel' => ['sanciones_disciplinarias', 'sanciones_disciplinaria_id', 2],
             'App\Model\Asistencia\DetalleAsistenciaModel' => ['detalle_asistencia', 'dtasistencia_id', 1],
-            'App\Model\Asistencia\AusenciaJustificadaModel' => ['ausencia_justificada', 'ausencia_id', 3],
+            'App\Model\Asistencia\AusenciaJustificadaModel' => ['ausencia_justificada', 'ausencia_id', 4],
             'App\Model\Asistencia\TipoPermisosModel' => ['tipo_permisos', 'tppermiso_id', 1],
             'App\Model\Asistencia\DetallePermisoModel' => ['detalle_permiso', 'dtpermiso_id', 2],
             'App\Model\Asistencia\TipoRepososModel' => ['tipo_reposos', 'tpreposo_id', 1],

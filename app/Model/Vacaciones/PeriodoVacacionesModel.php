@@ -15,17 +15,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $periodo_vacaciones_id
  * @property int $empleado_id
  * @property int $periodo
- * @property string $estado_vacaciones Estado del período: 'Abiertas' | 'Cerrado' | 'Pendiente'
+ * @property string $estado_vacaciones Estado del período: 'Abiertas' | 'Cerrado' | 'Pendiente' | 'Terminadas'
  * @property int $dias_pendientes
  * @property int $dias_disfrutados
  * @property int $dias_correspondientes
  * @property bool $es_colectiva Indica si el registro corresponde a vacaciones colectivas anuales
+ * @property bool $es_semana_santa Indica si el registro incluye descuento anual de Semana Santa
+ * @property \Illuminate\Support\Carbon|null $fecha_inicio Fecha de inicio del disfrute o período vacacional
+ * @property \Illuminate\Support\Carbon|null $fecha_fin Fecha de finalización del disfrute o período vacacional
  */
 class PeriodoVacacionesModel extends Model
 {
     public const ESTADO_ABIERTAS = 'Abiertas';
     public const ESTADO_CERRADO = 'Cerrado';
     public const ESTADO_PENDIENTE = 'Pendiente';
+    public const ESTADO_TERMINADAS = 'Terminadas';
 
     /** @var string */
     protected $table = 'periodo_vacaciones';
@@ -51,6 +55,9 @@ class PeriodoVacacionesModel extends Model
         'dias_disfrutados',
         'dias_correspondientes',
         'es_colectiva',
+        'es_semana_santa',
+        'fecha_inicio',
+        'fecha_fin',
     ];
 
     /** @var array<string, string> */
@@ -63,6 +70,9 @@ class PeriodoVacacionesModel extends Model
         'dias_disfrutados' => 'integer',
         'dias_correspondientes' => 'integer',
         'es_colectiva' => 'boolean',
+        'es_semana_santa' => 'boolean',
+        'fecha_inicio' => 'date',
+        'fecha_fin' => 'date',
     ];
 
     /**

@@ -1,4 +1,5 @@
 import { Solicitud } from '/js/class/Solicitud.js';
+import { inicializarDropdownsAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import {
   crearMarkupSelectLongitud,
   inicializarSelectsPersonalizados,
@@ -112,13 +113,17 @@ export class GestorDataTable {
   ) {
     this.instancia = null;
     this.controladorClick = null;
+    this.selector = selector;
     const tablaElemento = document.querySelector(selector);
+    this.tablaElemento = tablaElemento;
     if (!tablaElemento) return;
 
     if (typeof window.DataTable !== 'function') {
       mostrarToast('error', 'No se pudo cargar la librería DataTables 3.1.5.');
       return;
     }
+
+    inicializarDropdownsAcciones();
 
     if (window.DataTable.ext) {
       window.DataTable.ext.errMode = 'none';

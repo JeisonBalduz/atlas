@@ -15,7 +15,7 @@
                 type="text"
                 maxlength="30"
                 required
-                placeholder="Ej. CONAPDIS-123456"
+                placeholder="Número de carnet CONAPDIS"
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
             />
         </div>
@@ -39,7 +39,7 @@
                 <input
                     id="disc-emision"
                     type="text"
-                    placeholder="dd-mm-yyyy"
+                    placeholder="Fecha"
                     autocomplete="off"
                     class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
                 />
@@ -53,7 +53,7 @@
                 <input
                     id="disc-vencimiento"
                     type="text"
-                    placeholder="dd-mm-yyyy"
+                    placeholder="Fecha"
                     autocomplete="off"
                     class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
                 />
@@ -73,7 +73,7 @@
         </div>
 
         <div class="md:col-span-2">
-            <div data-slot-documento class="hidden mb-2 flex items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
+            <div data-slot-documento class="hidden mb-2 items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
                 <span data-doc-nombre class="truncate font-medium"></span>
                 <a
                     data-doc-enlace

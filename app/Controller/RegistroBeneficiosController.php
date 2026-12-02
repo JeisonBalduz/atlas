@@ -7,7 +7,6 @@ namespace App\Controller;
 use App\Http\LimpiarInputs;
 use App\Services\BeneficiosService;
 use App\Services\CatalogosService;
-use App\Services\DataTableEloquent;
 use App\Services\ElegibilidadBeneficiosService;
 use App\Services\GestorDocumentos;
 use App\Utils\Config;
@@ -47,6 +46,8 @@ final class RegistroBeneficiosController extends BaseController
             'total_beneficiarios' => $this->catalogos->contarPersonasElegibles(),
             'total_pendientes' => $this->beneficiosService->contarPendientes(),
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
+            'tipos_beneficio_meta' => $this->catalogos->tiposBeneficioConDestinatario(),
+            'tipos_parentesco' => $this->catalogos->tiposParentesco(),
             'tipos_documentos' => $tiposDocumentos,
             'reglas_beneficios' => $this->beneficiosService->obtenerReglasParaCliente($tiposDocumentos),
         ]);
@@ -59,6 +60,7 @@ final class RegistroBeneficiosController extends BaseController
     {
         $this->renderVista('precarga_beneficios', [
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
+            'tipos_beneficio_meta' => $this->catalogos->tiposBeneficioConDestinatario(),
             'departamentos' => $this->catalogos->departamentos(true),
             'dependencias' => $this->catalogos->dependencias(true),
             'total_pendientes' => $this->beneficiosService->contarPendientes(),
@@ -127,16 +129,10 @@ final class RegistroBeneficiosController extends BaseController
      */
     public function datatable(): void
     {
-        $entrada = $this->entradaDataTable();
-
-        try {
-            $this->app->json($this->beneficiosService->listarDatatable($entrada), 200);
-        } catch (Throwable) {
-            $this->app->json(
-                DataTableEloquent::error($entrada, 'No se pudieron consultar los beneficios asignados.'),
-                500
-            );
-        }
+        $this->responderDataTable(
+            fn (array $entrada): array => $this->beneficiosService->listarDatatable($entrada),
+            'No se pudieron consultar los beneficios asignados.'
+        );
     }
 
     /**

@@ -215,7 +215,7 @@
     'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar discapacidad',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 

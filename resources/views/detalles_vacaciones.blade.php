@@ -95,12 +95,12 @@
                 id="btn-abrir-historial-vacaciones"
                 class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="eye" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Ver</span>
+                <i data-lucide="history" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Historial Individual</span>
             </button>
         @endslot
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div>
                 @component('components.select', [
                     'id' => 'filtro-anio-vacaciones',
@@ -114,36 +114,72 @@
                 @endcomponent
             </div>
 
-            <div class="space-y-1.5">
-                <label for="filtro-cedula-vacaciones" class="block text-sm font-medium text-zinc-900">Buscar por Cédula</label>
-                <input
-                    id="filtro-cedula-vacaciones"
-                    type="text"
-                    placeholder="Ej. V-20123456"
-                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
-                />
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-modalidad-vacaciones',
+                    'name' => 'filtro_modalidad_vacaciones',
+                    'label' => 'Modalidad',
+                    'placeholder' => 'Todas las modalidades',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todas las modalidades',
+                        'individual' => 'Individual',
+                        'colectiva' => 'Colectiva',
+                        'semana_santa' => 'Semana Santa',
+                    ],
+                ])
+                @endcomponent
             </div>
 
-            <div class="space-y-1.5">
-                <label for="filtro-nombre-vacaciones" class="block text-sm font-medium text-zinc-900">Buscar por Nombre</label>
-                <input
-                    id="filtro-nombre-vacaciones"
-                    type="text"
-                    placeholder="Nombre o apellido del trabajador"
-                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
-                />
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-cargo-vacaciones',
+                    'name' => 'filtro_cargo_vacaciones',
+                    'label' => 'Cargo',
+                    'placeholder' => 'Todos los cargos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los cargos'] + ($cargos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-departamento-vacaciones',
+                    'name' => 'filtro_departamento_vacaciones',
+                    'label' => 'Departamento',
+                    'placeholder' => 'Todos los departamentos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los departamentos'] + ($departamentos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-dependencia-vacaciones',
+                    'name' => 'filtro_dependencia_vacaciones',
+                    'label' => 'Dependencia',
+                    'placeholder' => 'Todas las dependencias',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todas las dependencias'] + ($dependencias ?? []),
+                ])
+                @endcomponent
             </div>
         </div>
 
         <table id="tabla-detalles-vacaciones" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>
+                    <th class="w-10"></th>
                     <th>Trabajador</th>
                     <th>Cédula</th>
                     <th>Cargo y Depto</th>
-                    <th class="text-center">Año</th>
-                    <th class="text-center">Modalidad</th>
-                    <th class="text-center">Días Corresp.</th>
+                    <th class="text-center">Períodos</th>
+                    <th class="text-center">Corresp.</th>
                     <th class="text-center">Disfrutados</th>
                     <th class="text-center">Pendientes</th>
                     <th class="text-center">Estatus</th>
@@ -198,10 +234,26 @@
             <section class="space-y-3">
                 <header class="flex flex-wrap items-center justify-between gap-2">
                     <h4 class="text-sm font-semibold uppercase tracking-wider text-zinc-700">Historial Vertical por Año</h4>
-                    <span id="historial-vac-resumen-totales" class="text-xs font-medium text-zinc-500"></span>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span id="historial-vac-resumen-totales" class="text-xs font-medium text-zinc-500"></span>
+                        @component('components.boton_refrescar_tabla', [
+                            'id' => 'btn-refrescar-historial-vacaciones',
+                            'titulo' => 'Refrescar historial del trabajador',
+                        ])
+                        @endcomponent
+                    </div>
                 </header>
 
                 <ul id="lista-historial-anual-vacaciones" class="space-y-3"></ul>
+            </section>
+
+            <section class="space-y-3">
+                <header class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-sm font-semibold uppercase tracking-wider text-zinc-700">Solicitudes de Vacaciones Registradas</h4>
+                    <span id="historial-vac-resumen-solicitudes" class="text-xs font-medium text-zinc-500"></span>
+                </header>
+
+                <ul id="lista-historial-solicitudes-vacaciones" class="space-y-2.5"></ul>
             </section>
         </div>
     </div>

@@ -8,6 +8,7 @@ import {
 import { Modal } from '/js/components/modal/Modal.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaRoles } from '/js/templates/tabla_roles.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 // Clona <template id="tpl-form-rol"> y precarga el nombre del rol si corresponde a edición.
 const construirNodoModalRol = (rolEditar = null) => {
@@ -56,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoNodo: construirNodoModalRol(rolEditar),
       mostrarConfirmar: true,
       textoConfirmar: rolEditar ? 'Actualizar rol' : 'Crear rol',
-      varianteConfirmar: 'marca',
+      varianteConfirmar: 'green',
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-modal-rol');
         const nombre = form?.elements?.rol?.value?.trim() || '';
@@ -155,6 +156,11 @@ document.addEventListener('DOMContentLoaded', () => {
       guardandoMatriz = false;
       if (btnGuardar) btnGuardar.disabled = false;
     }
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    recargar: () => cargarRoles(rolSeleccionado?.rol_id || null),
   });
 
   cargarRoles();

@@ -81,6 +81,7 @@ export const clonarEstadoError = ({
   if (nodoMensaje) nodoMensaje.textContent = mensaje;
   if (botonReintentar && atributoReintento) {
     botonReintentar.classList.remove('hidden');
+    botonReintentar.classList.add('inline-flex');
     botonReintentar.setAttribute(atributoReintento, '1');
     if (textoBoton) textoBoton.textContent = textoReintento;
   }

@@ -13,85 +13,49 @@ import {
 } from "/js/components/select/selectPersonalizado.js";
 import { mostrarToast } from "/js/components/toast/toast.js";
 import { calcularEdad } from "/js/utils/calcularEdad.js";
-import { inicializarCampoFechaDobleFormato } from "/js/utils/formatearFecha.js";
+import {
+  inicializarCampoFechaDobleFormato,
+  obtenerFechaHoyLocalIso,
+  parsearFechaFlexible,
+} from "/js/utils/formatearFecha.js";
 import {
   cargarMunicipiosSelect,
   cargarParroquiasSelect,
 } from "/js/utils/ubicacionSelects.js";
 
-const obtenerFechaHoyIso = () => {
-  const hoy = new Date();
-  const anio = hoy.getFullYear();
-  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
-  const dia = String(hoy.getDate()).padStart(2, "0");
-  return `${anio}-${mes}-${dia}`;
-};
-
+/**
+ * Valida la fecha de nacimiento del trabajador reutilizando `parsearFechaFlexible`.
+ *
+ * @param {string|null|undefined} valor
+ * @returns {Object|null}
+ */
 const parsearFechaNacimiento = (valor) => {
   const texto = String(valor || "").trim();
   if (!texto) return null;
 
-  let dia;
-  let mes;
-  let anio;
-
-  const matchVisual = /^(\d{2})-(\d{2})-(\d{4})$/.exec(texto);
-  const matchIso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
-
-  if (matchVisual) {
-    dia = Number(matchVisual[1]);
-    mes = Number(matchVisual[2]);
-    anio = Number(matchVisual[3]);
-  } else if (matchIso) {
-    anio = Number(matchIso[1]);
-    mes = Number(matchIso[2]);
-    dia = Number(matchIso[3]);
-  } else {
-    return { valida: false, motivo: "Formato inválido. Usa dd-mm-yyyy." };
+  const resultado = parsearFechaFlexible(texto);
+  if (!resultado) {
+    return { valida: false, motivo: "Formato inválido o fecha inexistente." };
   }
 
-  if (mes < 1 || mes > 12 || dia < 1 || dia > 31 || anio < 1900) {
+  if (resultado.anio < 1900) {
     return { valida: false, motivo: "La fecha de nacimiento no es válida." };
   }
 
-  const fecha = new Date(anio, mes - 1, dia);
-  if (
-    fecha.getFullYear() !== anio ||
-    fecha.getMonth() !== mes - 1 ||
-    fecha.getDate() !== dia
-  ) {
-    return {
-      valida: false,
-      motivo: "La fecha de nacimiento no existe en el calendario.",
-    };
-  }
-
-  const hoy = new Date();
-  const anioHoy = hoy.getFullYear();
-  const mesHoy = hoy.getMonth() + 1;
-  const diaHoy = hoy.getDate();
-  const esFutura =
-    anio > anioHoy ||
-    (anio === anioHoy && (mes > mesHoy || (mes === mesHoy && dia > diaHoy)));
-
-  if (esFutura) {
+  if (resultado.iso > obtenerFechaHoyLocalIso()) {
     return {
       valida: false,
       motivo: "La fecha de nacimiento no puede ser futura.",
     };
   }
 
-  const diaTexto = String(dia).padStart(2, "0");
-  const mesTexto = String(mes).padStart(2, "0");
-  const anioTexto = String(anio).padStart(4, "0");
-
   return {
     valida: true,
-    anio,
-    mes,
-    dia,
-    visual: `${diaTexto}-${mesTexto}-${anioTexto}`,
-    iso: `${anioTexto}-${mesTexto}-${diaTexto}`,
+    anio: resultado.anio,
+    mes: resultado.mes,
+    dia: resultado.dia,
+    visual: resultado.visual,
+    iso: resultado.iso,
   };
 };
 
@@ -174,8 +138,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const calFechaNacimiento = inicializarCalendario(inputFechaNacimiento, {
-    placeholder: "dd-mm-yyyy",
-    maxDate: obtenerFechaHoyIso(),
+    placeholder: "Fecha",
+    maxDate: obtenerFechaHoyLocalIso(),
     alSeleccionar: (fechaSeleccionada) => {
       validarYActualizarFechaNacimiento(fechaSeleccionada);
     },

@@ -11,6 +11,7 @@ import { inicializarSelectsPersonalizados } from '/js/components/select/selectPe
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaEmpleados } from '/js/templates/tabla_empleados.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const actualizarContadores = (resumen) => {
   if (!resumen) return;
@@ -165,6 +166,19 @@ document.addEventListener('DOMContentLoaded', () => {
     filtroActivo,
   ].forEach((selectorFiltro) => {
     selectorFiltro?.addEventListener('change', () => tabla.recargar(false));
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [
+      filtroCargo,
+      filtroEstatus,
+      filtroDependencia,
+      filtroDepartamento,
+      filtroNivelAcademico,
+      filtroCarrera,
+      filtroActivo,
+    ],
   });
 
   document.getElementById('modal-familiares-empleado')?.addEventListener('click', (evento) => {

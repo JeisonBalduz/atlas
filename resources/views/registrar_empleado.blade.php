@@ -42,7 +42,7 @@
                         'label' => 'Primer Nombre',
                         'id' => 'primerNombre',
                         'name' => 'primerNombre',
-                        'placeholder' => 'Ej: José',
+                        'placeholder' => 'Primer nombre',
                         'maxlength' => 40,
                         'required' => true,
                     ])
@@ -62,7 +62,7 @@
                         'label' => 'Primer Apellido',
                         'id' => 'primerApellido',
                         'name' => 'primerApellido',
-                        'placeholder' => 'Ej: Pérez',
+                        'placeholder' => 'Primer apellido',
                         'maxlength' => 40,
                         'required' => true,
                     ])
@@ -96,7 +96,7 @@
                             'label' => 'Cédula',
                             'id' => 'cedula',
                             'name' => 'cedula',
-                            'placeholder' => 'Ej: 12345678',
+                            'placeholder' => 'Número de cédula',
                             'maxlength' => 8,
                             'leftIcon' => 'id-card',
                             'required' => true,
@@ -104,13 +104,13 @@
                         @endcomponent
                     </div>
 
-                    {{-- Fecha de nacimiento (componente date + calendario.js: visible dd-mm-yyyy / envío YYYY-MM-DD) --}}
+                    {{-- Fecha de nacimiento (componente date + calendario.js: visible d-m-Y / envío YYYY-MM-DD) --}}
                     @component('components.input', [
                         'label' => 'Fecha de nacimiento',
                         'id' => 'fecha_nacimiento',
                         'name' => 'fecha_nacimiento',
                         'type' => 'date',
-                        'placeholder' => 'dd-mm-yyyy',
+                        'placeholder' => 'Fecha',
                         'required' => true,
                     ])
                     @endcomponent
@@ -145,7 +145,7 @@
                                 id="edad"
                                 name="edad"
                                 type="text"
-                                placeholder="Ej: 30"
+                                placeholder="Edad"
                                 maxlength="2"
                                 autocomplete="off"
                                 aria-describedby="edad-ayuda"
@@ -221,7 +221,7 @@
                             'label' => 'Calle',
                             'id' => 'calle',
                             'name' => 'calle',
-                            'placeholder' => 'Ej: Calle 5 Casa 12',
+                            'placeholder' => 'Dirección de habitación',
                             'maxlength' => 120,
                             'leftIcon' => 'signpost',
                             'required' => true,
@@ -268,7 +268,7 @@
                             <input
                                 id="fechaing3"
                                 type="text"
-                                placeholder="dd-mm-yyyy"
+                                placeholder="Fecha"
                                 autocomplete="off"
                                 required
                                 class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -379,17 +379,15 @@
         {{-- Navegación entre pasos --}}
         <footer class="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
             <button type="button" data-step-prev
-                class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
-                <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Anterior</span>
+                class="flex w-full items-center justify-center rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
+                Anterior
             </button>
 
             <span data-step-counter class="text-sm text-zinc-500" aria-live="polite"></span>
 
             <button type="button" data-step-next
-                class="flex w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
+                class="flex w-full items-center justify-center rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
                 <span data-step-next-label>Siguiente</span>
-                <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
             </button>
         </footer>
     </form>

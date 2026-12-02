@@ -1,7 +1,6 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 
 /**
  * Define la configuración de columnas, filtros y campos del formulario modal
@@ -179,6 +178,17 @@ export const construirConfigCatalogos = (estadosMapa) => ({
     filtros: {},
     campos: [
       { nombre: 'tipo_beneficio', etiqueta: 'Nombre del beneficio', tipo: 'text', requerido: true, maximo: 100 },
+      {
+        nombre: 'destinatario',
+        etiqueta: 'Destinatario',
+        tipo: 'select',
+        requerido: true,
+        opciones: {
+          empleado: 'Solo Empleados',
+          familiar: 'Solo Familiares',
+          ambos: 'Ambos (Empleado y Familiar)',
+        },
+      },
     ],
   },
   tipo_discapacidad: {
@@ -327,6 +337,25 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
       };
     }
 
+    if (campo.nombre === 'destinatario') {
+      const etiquetasDestinatario = {
+        empleado: { texto: 'Solo Empleados', variante: 'marca' },
+        familiar: { texto: 'Solo Familiares', variante: 'sky' },
+        ambos: { texto: 'Ambos', variante: 'green' },
+      };
+      return {
+        data: campo.nombre,
+        title: campo.etiqueta,
+        className: 'text-center',
+        defaultContent: 'ambos',
+        render: (valorCelda) => {
+          const clave = String(valorCelda || 'ambos').toLowerCase();
+          const meta = etiquetasDestinatario[clave] || { texto: clave, variante: 'neutro' };
+          return crearBadge(meta.texto, meta.variante);
+        },
+      };
+    }
+
     return {
       data: campo.nombre,
       title: campo.etiqueta,
@@ -342,45 +371,51 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
     searchable: false,
     className: 'text-right',
     render: (_datos, _tipo, fila) => {
-      let botonAccionSecundaria = '';
+      let itemAccionSecundaria = null;
 
       if (config.tieneActivo === false) {
-        botonAccionSecundaria = crearBotonAccion({
+        itemAccionSecundaria = {
           accion: 'eliminar',
           id: fila[config.claveId],
           etiqueta: 'Eliminar',
           icono: 'trash-2',
           variante: 'red',
-        });
+          separadorSuperior: true,
+        };
       } else {
         const esInactivo = fila.activo === false;
-        botonAccionSecundaria = esInactivo
-          ? crearBotonAccion({
+        itemAccionSecundaria = esInactivo
+          ? {
               accion: 'activar',
               id: fila[config.claveId],
               etiqueta: 'Activar',
               icono: 'check-circle',
               variante: 'green',
-            })
-          : crearBotonAccion({
+              separadorSuperior: true,
+            }
+          : {
               accion: 'eliminar',
               id: fila[config.claveId],
               etiqueta: 'Desactivar',
               icono: 'ban',
               variante: 'red',
-            });
+              separadorSuperior: true,
+            };
       }
 
-      return crearGrupoBotones([
-        crearBotonAccion({
-          accion: 'editar',
-          id: fila[config.claveId],
-          etiqueta: 'Editar',
-          icono: 'pencil',
-          variante: 'zinc',
-        }),
-        botonAccionSecundaria,
-      ]);
+      return crearDropdownAcciones({
+        etiqueta: 'Acciones',
+        items: [
+          {
+            accion: 'editar',
+            id: fila[config.claveId],
+            etiqueta: 'Editar',
+            icono: 'pencil',
+            variante: 'zinc',
+          },
+          itemAccionSecundaria,
+        ],
+      });
     },
   });
 

@@ -7,9 +7,18 @@ const menusData = {
     { label: 'Ver Familiares', url: '/empleado/registros/familiar' },
   ],
   tablasmaestras: [{ label: 'Tablas maestras', url: '/tablasmaestras' }],
-  beneficios: [{ label: 'Asignar beneficio', url: '/beneficios' }],
-  vacaciones: [{ label: 'Gestionar vacaciones', url: '/vacaciones' }],
-  ausencias: [{ label: 'Permisos y reposos', url: '/ausencia' }],
+  beneficios: [
+    { label: 'Asignar beneficio', url: '/beneficios' },
+    { label: 'Detalles generales', url: '/beneficios/detalles' },
+  ],
+  vacaciones: [
+    { label: 'Gestionar vacaciones', url: '/vacaciones' },
+    { label: 'Detalles generales', url: '/vacaciones/detalles' },
+  ],
+  ausencias: [
+    { label: 'Permisos y reposos', url: '/ausencia' },
+    { label: 'Detalles generales', url: '/ausencia/detalles' },
+  ],
   asistencias: [{ label: 'Gestionar Asistencias', url: '/asistencia' }],
   usuarios: [
     { label: 'Gestionar Usuarios', url: '/usuarios' },
@@ -17,7 +26,7 @@ const menusData = {
   ],
   archivo: [
     { label: 'Ficha técnica', url: '/ficha-tecnica' },
-    { label: 'Cargar archivos', url: '#' },
+    { label: 'Cargar archivos', url: '/archivos/cargar' },
     { label: 'Archivos', url: '/archivos' },
   ],
   administrador: [

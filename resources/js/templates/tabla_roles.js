@@ -1,7 +1,10 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 
+/**
+ * Define las columnas DataTables para la gestión de roles y permisos.
+ * @returns {Array<Object>}
+ */
 export const columnasTablaRoles = () => [
   {
     data: 'rol',
@@ -26,21 +29,24 @@ export const columnasTablaRoles = () => [
     searchable: false,
     className: 'text-right',
     render: (_valorCelda, _tipoRender, filaRegistro) =>
-      crearGrupoBotones([
-        crearBotonAccion({
-          accion: 'configurar-permisos',
-          id: filaRegistro.rol_id,
-          etiqueta: 'Permisos',
-          icono: 'key-round',
-          variante: 'marca',
-        }),
-        crearBotonAccion({
-          accion: 'editar',
-          id: filaRegistro.rol_id,
-          etiqueta: 'Editar',
-          icono: 'pencil',
-          variante: 'zinc',
-        }),
-      ]),
+      crearDropdownAcciones({
+        etiqueta: 'Acciones',
+        items: [
+          {
+            accion: 'configurar-permisos',
+            id: filaRegistro.rol_id,
+            etiqueta: 'Permisos',
+            icono: 'key-round',
+            variante: 'marca',
+          },
+          {
+            accion: 'editar',
+            id: filaRegistro.rol_id,
+            etiqueta: 'Editar',
+            icono: 'pencil',
+            variante: 'zinc',
+          },
+        ],
+      }),
   },
 ];

@@ -12,17 +12,54 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Modelo Eloquent de la tabla `solicitud_vacaciones`.
  *
+ * Estatus de cada solicitud de vacaciones:
+ * - 0 = Terminada
+ * - 1 = Pendiente
+ * - 2 = Aprobada por Talento Humano
+ * - 3 = Negada por Talento Humano
+ * - 4 = Aprobada por Gerencia
+ * - 5 = Negada por Gerencia
+ * - 6 = Reposo
+ * - 7 = Suspendida
+ *
  * @property int $solicitud_vacaciones_id
  * @property int $dias_solicitado
  * @property int $dias_afectados
  * @property \Illuminate\Support\Carbon $fecha_inicio
  * @property \Illuminate\Support\Carbon $fecha_final
- * @property int|null $estatus
+ * @property int|null $estatus Estatus (0=Terminada, 1=Pendiente, 2=Aprobada TH, 3=Negada TH, 4=Aprobada Gerencia, 5=Negada Gerencia, 6=Reposo, 7=Suspendida)
  * @property int|null $empleado_id
  * @property bool|null $gerencia
  */
 class SolicitudVacacionesModel extends Model
 {
+    public const ESTATUS_TERMINADA = 0;
+    public const ESTATUS_PENDIENTE = 1;
+    public const ESTATUS_APROBADA_TH = 2;
+    public const ESTATUS_NEGADA_TH = 3;
+    public const ESTATUS_APROBADA_GERENCIA = 4;
+    public const ESTATUS_NEGADA_GERENCIA = 5;
+    public const ESTATUS_REPOSO = 6;
+    public const ESTATUS_SUSPENDIDA = 7;
+
+    /**
+     * Devuelve la etiqueta textual oficial asociada al código de estatus de la solicitud.
+     */
+    public static function etiquetaEstatus(int $codigo): string
+    {
+        return match ($codigo) {
+            self::ESTATUS_TERMINADA => 'Terminada',
+            self::ESTATUS_PENDIENTE => 'Pendiente',
+            self::ESTATUS_APROBADA_TH => 'Aprobada por Talento Humano',
+            self::ESTATUS_NEGADA_TH => 'Negada por Talento Humano',
+            self::ESTATUS_APROBADA_GERENCIA => 'Aprobada por Gerencia',
+            self::ESTATUS_NEGADA_GERENCIA => 'Negada por Gerencia',
+            self::ESTATUS_REPOSO => 'Reposo',
+            self::ESTATUS_SUSPENDIDA => 'Suspendida',
+            default => 'Desconocido',
+        };
+    }
+
     /** @var string */
     protected $table = 'solicitud_vacaciones';
 

@@ -1,0 +1,255 @@
+@extends('layouts.app')
+
+@section('titulo', 'Detalles de Ausencias | Atlas')
+
+@push('styles')
+    @include('components.datatables_assets')
+@endpush
+
+@section('main_class', 'ml-20 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+
+@section('menu_lateral')
+    @include('layouts.menu_lateral')
+@endsection
+
+@section('header')
+    @include('layouts.header')
+@endsection
+
+@section('contenido')
+@php
+    $resAus = $resumen_ausencias ?? [
+        'total_empleados' => 0,
+        'total_ausencias' => 0,
+        'total_permisos' => 0,
+        'total_reposos' => 0,
+        'total_por_familiar' => 0,
+    ];
+@endphp
+<div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 atlas-vista-entrada">
+
+    {{-- Card 1 (Bento Hero Oscura): Cabecera Detalle de Ausencias --}}
+    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+            <div class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200">
+                <span>Permisos y Reposos Médicos <span class="text-red-600 font-bold">INCES</span></span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Detalles de Ausencias <span class="text-red-600">INCES</span></h1>
+            <p class="text-sm text-zinc-400 max-w-2xl">
+                Consulta detallada por trabajador, criterios organizativos, cargas familiares y trazabilidad completa de prórrogas
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="/ausencia"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-100 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950">
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Volver a Permisos y Reposos</span>
+            </a>
+        </div>
+    </header>
+
+    {{-- Card 2 (Bento Marca): Trabajadores y Ausencias --}}
+    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-marca-100">Trabajadores con Ausencias</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-800 text-white">
+                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+        </div>
+        <div class="mt-4">
+            <p id="resumen-aus-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resAus['total_empleados'] ?? 0 }}</p>
+            <p class="mt-1 text-xs text-marca-100">
+                <span id="resumen-aus-det-total">{{ $resAus['total_ausencias'] ?? 0 }}</span> registros históricos totales
+            </p>
+        </div>
+    </article>
+
+    {{-- Card 3 (Bento Blanca con Acento Yellow/Sky): Desglose Familiar y Reposos --}}
+    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-zinc-500">Por Familiar / Reposos</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800">
+                <i data-lucide="heart-handshake" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+        </div>
+        <div class="mt-4">
+            <p id="resumen-aus-det-familiar" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resAus['total_por_familiar'] ?? 0 }}</p>
+            <p class="mt-1 text-xs text-zinc-500">
+                <span id="resumen-aus-det-permisos">{{ $resAus['total_permisos'] ?? 0 }}</span> permisos ·
+                <span id="resumen-aus-det-reposos">{{ $resAus['total_reposos'] ?? 0 }}</span> reposos
+            </p>
+        </div>
+    </article>
+
+    {{-- Tabla General Desplegable de Detalles de Ausencias --}}
+    @component('components.contenedor_tabla', [
+        'idTitulo' => 'titulo-tabla-detalles-ausencias',
+        'icono' => 'calendar-clock',
+        'iconoClase' => 'rounded-xl bg-marca-100 text-marca-800',
+        'titulo' => 'Historial Detallado de Ausencias <span class="text-red-600">INCES</span>',
+        'subtitulo' => 'Despliega cada trabajador para revisar todos sus permisos, reposos, prórrogas y vinculación con familiares.',
+    ])
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-tipo',
+                    'name' => 'filtro_aus_det_tipo',
+                    'label' => 'Tipo de ausencia',
+                    'placeholder' => 'Todos los tipos',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todos los tipos',
+                        'Permiso' => 'Permiso',
+                        'Reposo' => 'Reposo',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-por-familiar',
+                    'name' => 'filtro_aus_det_por_familiar',
+                    'label' => '¿Por familiar?',
+                    'placeholder' => 'Todos (titular y familiar)',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todos (titular y familiar)',
+                        'titular' => 'Solo trabajador titular',
+                        'familiar' => 'Por familiar',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-parentesco',
+                    'name' => 'filtro_aus_det_parentesco',
+                    'label' => 'Parentesco familiar',
+                    'placeholder' => 'Todos los parentescos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los parentescos'] + ($tipos_parentesco ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-tppermiso',
+                    'name' => 'filtro_aus_det_tppermiso',
+                    'label' => 'Categoría de permiso',
+                    'placeholder' => 'Todos los permisos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los permisos'] + ($tipos_permiso ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-tpreposo',
+                    'name' => 'filtro_aus_det_tpreposo',
+                    'label' => 'Tipo de reposo',
+                    'placeholder' => 'Todos los reposos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los reposos'] + ($tipos_reposo ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="filtro-aus-det-fecha-inicio" class="block text-sm font-medium text-zinc-900">Fecha inicio</label>
+                <div class="relative">
+                    <input
+                        id="filtro-aus-det-fecha-inicio"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="filtro-aus-det-fecha-inicio-iso" />
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="filtro-aus-det-fecha-fin" class="block text-sm font-medium text-zinc-900">Fecha fin</label>
+                <div class="relative">
+                    <input
+                        id="filtro-aus-det-fecha-fin"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="filtro-aus-det-fecha-fin-iso" />
+                </div>
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-cargo',
+                    'name' => 'filtro_aus_det_cargo',
+                    'label' => 'Cargo',
+                    'placeholder' => 'Todos los cargos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los cargos'] + ($cargos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-departamento',
+                    'name' => 'filtro_aus_det_departamento',
+                    'label' => 'Departamento',
+                    'placeholder' => 'Todos los departamentos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los departamentos'] + ($departamentos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-aus-det-dependencia',
+                    'name' => 'filtro_aus_det_dependencia',
+                    'label' => 'Dependencia',
+                    'placeholder' => 'Todas las dependencias',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todas las dependencias'] + ($dependencias ?? []),
+                ])
+                @endcomponent
+            </div>
+        </div>
+
+        <table id="tabla-detalles-ausencias" class="w-full text-sm text-left">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                <tr>
+                    <th class="w-10"></th>
+                    <th>Trabajador</th>
+                    <th>Cédula</th>
+                    <th>Cargo y Depto</th>
+                    <th class="text-center">Permisos</th>
+                    <th class="text-center">Reposos</th>
+                    <th class="text-center">Por Familiar</th>
+                    <th class="text-center">Días Totales</th>
+                    <th>Última Culminación</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-zinc-700"></tbody>
+        </table>
+    @endcomponent
+</div>
+@endsection
+
+@push('scripts')
+<script type="module" src="/js/detalles_ausencias.js"></script>
+@endpush

@@ -1,6 +1,5 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
@@ -44,35 +43,11 @@ const renderDiscapacidad = (discapacidad, fila) => {
   });
 };
 
-// Función original preservada: recibe fila de familiar y genera el grupo de botones individuales.
-export const renderAcciones = (fila) =>
-  crearGrupoBotones([
-    crearBotonAccion({
-      accion: 'mostrar',
-      id: fila.familia_id,
-      etiqueta: 'Ver',
-      icono: 'eye',
-      variante: 'marca',
-      titulo: `Ver ficha de ${fila.nombre_familiar || 'familiar'}`,
-    }),
-    crearBotonAccion({
-      etiqueta: 'Editar',
-      icono: 'pencil',
-      variante: 'zinc',
-      href: `/empleado/familiar/editar/${fila.familia_id}`,
-      titulo: `Editar a ${fila.nombre_familiar || 'familiar'}`,
-    }),
-    crearBotonAccion({
-      accion: 'eliminar',
-      id: fila.familia_id,
-      etiqueta: 'Eliminar',
-      icono: 'trash-2',
-      variante: 'red',
-      titulo: `Eliminar vínculo de ${fila.nombre_familiar || 'familiar'}`,
-    }),
-  ]);
-
-// Recibe fila de familiar; construye el menú desplegable unificado de acciones para la tabla.
+/**
+ * Construye el dropdown negro unificado de acciones para la tabla de familiares.
+ * @param {Object} fila
+ * @returns {string}
+ */
 export const renderAccionesDropdown = (fila) =>
   crearDropdownAcciones({
     etiqueta: 'Acciones',

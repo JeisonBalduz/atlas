@@ -1,5 +1,6 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
+import { formatearFecha } from '/js/utils/formatearFecha.js';
 
 /**
  * Construye las columnas de DataTables para la tabla de Precarga de Vacaciones Colectivas.
@@ -36,7 +37,9 @@ export const columnasTablaPrecargaVacaciones = (idsExcluidos) => [
         nivelAcademico: filaRegistro.nivel_academico,
         fotoUrl: filaRegistro.foto_url || null,
         tieneFotoUrlExplicita: 'foto_url' in filaRegistro,
-        subtituloExtra: `Período ${filaRegistro.periodo || ''}`,
+        subtituloExtra: filaRegistro.fecha_inicio && filaRegistro.fecha_fin
+          ? `Período ${filaRegistro.periodo || ''} · ${formatearFecha(filaRegistro.fecha_inicio)} al ${formatearFecha(filaRegistro.fecha_fin)}`
+          : `Período ${filaRegistro.periodo || ''}`,
       }),
   },
   {

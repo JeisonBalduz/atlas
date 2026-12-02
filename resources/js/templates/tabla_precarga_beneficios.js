@@ -1,4 +1,5 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { escaparHtml } from '/js/utils/html.js';
 
@@ -56,5 +57,12 @@ export const columnasTablaPrecargaBeneficios = (idsExcluidos) => [
     data: 'edad',
     defaultContent: '—',
     render: (valorCelda) => `<span class="whitespace-nowrap text-zinc-700">${escaparHtml(valorCelda || '—')}</span>`,
+  },
+  {
+    data: 'estatus_texto',
+    className: 'text-center',
+    defaultContent: 'Pendiente',
+    render: (valorCelda, _tipoRender, filaRegistro) =>
+      crearBadgeEstatus(valorCelda || 'Pendiente', { estatusActual: filaRegistro.estatus ?? 2 }),
   },
 ];

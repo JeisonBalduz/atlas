@@ -30,6 +30,15 @@
         'tiene_precarga_pendiente' => false,
         'total_precarga_pendiente' => 0,
     ];
+    $infoSS = $info_semana_santa ?? [
+        'anio' => (int) date('Y'),
+        'clausula' => 'Cláusula 29 — Convención Colectiva de Trabajo INCES',
+        'dias_min' => 1,
+        'dias_max' => 3,
+        'dias_defecto' => 3,
+        'total_elegibles' => $total_empleados_activos ?? 0,
+        'ya_generada_anio' => false,
+    ];
 @endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
@@ -69,13 +78,13 @@
         <div class="mt-4">
             <p id="resumen-vacaciones-aprobadas" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resVac['aprobadas'] ?? 0 }}</p>
             <p id="resumen-vacaciones-pendientes" class="mt-2 text-xs font-medium text-zinc-500">
-                {{ $resVac['pendientes'] ?? 0 }} pendientes · {{ $resVac['suspendidas'] ?? 0 }} suspendidas por reposo
+                {{ $resVac['pendientes'] ?? 0 }} pendientes · {{ $resVac['suspendidas'] ?? 0 }} suspendidas / reposo
             </p>
         </div>
     </article>
 
     {{-- Bloque 1: Formulario de nueva solicitud de vacaciones --}}
-    <section class="col-span-full lg:col-span-4 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="self-start col-span-full lg:col-span-4 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2>
             <p class="text-sm text-zinc-500">Excluye automáticamente sábados, domingos y feriados INCES.</p>
@@ -136,7 +145,7 @@
                         <input
                             id="fecha_inicio"
                             type="text"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             required
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -159,7 +168,7 @@
                     'id' => 'dias_solicitado',
                     'name' => 'dias_solicitado',
                     'type' => 'number',
-                    'placeholder' => 'Ej. 5',
+                    'placeholder' => '1',
                     'required' => true,
                 ])
                 @endcomponent
@@ -176,7 +185,7 @@
                         <input
                             id="fecha_final"
                             type="text"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             readonly
                             required
@@ -213,10 +222,9 @@
 
             <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="calendar-check" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Registrar Solicitud</span>
+                Registrar Solicitud
             </button>
         </form>
     </section>
@@ -242,14 +250,44 @@
                 </a>
             @endif
 
-            <button
-                type="button"
-                id="btn-vacaciones-colectivas"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-            >
-                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Colectivas</span>
-            </button>
+            <div id="contenedor-dropdown-colectivas" class="relative z-40 w-full sm:w-auto">
+                <button
+                    type="button"
+                    id="btn-dropdown-colectivas"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Colectivas</span>
+                    <i data-lucide="chevron-down" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="menu-dropdown-colectivas"
+                    role="menu"
+                    class="hidden absolute right-0 mt-2 w-52 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                >
+                    <button
+                        type="button"
+                        id="opcion-vacaciones-colectivas"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="users" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                        <span>Colectivas</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="opcion-vacaciones-semana-santa"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="sun" class="h-4 w-4 text-yellow-600 shrink-0" aria-hidden="true"></i>
+                        <span>Semana Santa</span>
+                    </button>
+                </div>
+            </div>
 
             <a
                 href="/vacaciones/detalles"
@@ -262,6 +300,30 @@
         @endslot
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
+            <div class="relative">
+                <input
+                    id="filtro-vac-fecha-inicio"
+                    type="text"
+                    placeholder="Fecha"
+                    aria-label="Filtrar vacaciones desde fecha inicio"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="filtro-vac-fecha-inicio-iso" />
+            </div>
+
+            <div class="relative">
+                <input
+                    id="filtro-vac-fecha-fin"
+                    type="text"
+                    placeholder="Fecha"
+                    aria-label="Filtrar vacaciones hasta fecha fin"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="filtro-vac-fecha-fin-iso" />
+            </div>
+
             <div>
                 @component('components.select', [
                     'id' => 'filtro-estatus-vacaciones',
@@ -275,7 +337,9 @@
                         'Aprobada por Talento Humano' => 'Aprobada por Talento Humano',
                         'Negada por Talento Humano' => 'Negada por Talento Humano',
                         'Aprobada por Gerencia' => 'Aprobada por Gerencia',
+                        'Negada por Gerencia' => 'Negada por Gerencia',
                         'Reposo' => 'Reposo',
+                        'Suspendida' => 'Suspendida',
                         'Terminada' => 'Terminada',
                     ],
                 ])
@@ -316,7 +380,7 @@
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 
@@ -328,7 +392,7 @@
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Generar precarga colectiva',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
     <form id="form-vacaciones-colectivas" class="space-y-4" novalidate>
         @component('components.alerta_formulario')
@@ -359,10 +423,42 @@
 
         <div id="colectivas-alerta-bloqueo" class="hidden rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-800 space-y-2" role="alert">
             <p id="colectivas-mensaje-bloqueo"></p>
-            <a id="colectivas-enlace-precarga" href="/vacaciones/colectivas/precarga" class="hidden inline-flex items-center gap-1.5 font-semibold underline text-red-900">
+            <a id="colectivas-enlace-precarga" href="/vacaciones/colectivas/precarga" class="hidden items-center gap-1.5 font-semibold underline text-red-900">
                 <span>Ir a la precarga colectiva pendiente</span>
                 <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
             </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+                <label for="colectivas_fecha_inicio" class="block text-sm font-medium text-zinc-900">Fecha de inicio *</label>
+                <div class="relative">
+                    <input
+                        id="colectivas_fecha_inicio"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    />
+                    <input type="hidden" id="colectivas_fecha_inicio_iso" name="fecha_inicio" />
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="colectivas_fecha_fin" class="block text-sm font-medium text-zinc-900">Fecha fin *</label>
+                <div class="relative">
+                    <input
+                        id="colectivas_fecha_fin"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    />
+                    <input type="hidden" id="colectivas_fecha_fin_iso" name="fecha_fin" />
+                </div>
+            </div>
         </div>
 
         <div class="space-y-1.5">
@@ -387,6 +483,93 @@
     </form>
 @endcomponent
 
+{{-- Modal informativo y de configuración para Semana Santa (1 a 3 días descontados al año) --}}
+@component('components.modal', [
+    'id' => 'modal-vacaciones-semana-santa',
+    'titulo' => 'Vacaciones de Semana Santa',
+    'subtitulo' => 'Descuenta de 1 a 3 días hábiles del período vacacional anual del personal activo.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Cargar Semana Santa',
+    'varianteConfirmar' => 'green',
+])
+    <form id="form-vacaciones-semana-santa" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <p class="text-xs font-medium text-zinc-500">Trabajadores elegibles</p>
+                <p id="semana-santa-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $infoSS['total_elegibles'] }}</p>
+                <p class="text-[11px] text-zinc-500">Solo nómina activa sin jubilados ni inactivos</p>
+            </article>
+
+            <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <p class="text-xs font-medium text-zinc-500">Período anual</p>
+                <p id="semana-santa-anio" class="mt-1 text-2xl font-bold text-marca">{{ $infoSS['anio'] }}</p>
+                <p class="text-[11px] text-zinc-500">Máximo permitido: 1 carga por año</p>
+            </article>
+        </div>
+
+        <div id="semana-santa-alerta-bloqueo" class="hidden rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-800" role="alert">
+            <p id="semana-santa-mensaje-bloqueo"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+                <label for="semana_santa_fecha_inicio" class="block text-sm font-medium text-zinc-900">Fecha de inicio *</label>
+                <div class="relative">
+                    <input
+                        id="semana_santa_fecha_inicio"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    />
+                    <input type="hidden" id="semana_santa_fecha_inicio_iso" name="fecha_inicio" />
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="semana_santa_fecha_fin" class="block text-sm font-medium text-zinc-900">Fecha fin *</label>
+                <div class="relative">
+                    <input
+                        id="semana_santa_fecha_fin"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    />
+                    <input type="hidden" id="semana_santa_fecha_fin_iso" name="fecha_fin" />
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="semana_santa_dias" class="block text-sm font-medium text-zinc-900">
+                Días a descontar por Semana Santa *
+            </label>
+            <input
+                id="semana_santa_dias"
+                name="dias_semana_santa"
+                type="number"
+                min="1"
+                max="3"
+                step="1"
+                placeholder="1"
+                value="{{ $infoSS['dias_defecto'] ?? 3 }}"
+                required
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+            />
+            <p id="semana-santa-resumen-dias" class="text-xs font-medium text-zinc-500">
+                Valor permitido: entre <strong>1</strong> y <strong>3</strong> días (por defecto 3 días hábiles descontados del saldo vacacional).
+            </p>
+        </div>
+    </form>
+@endcomponent
+
 {{-- Plantilla HTML reutilizable para editar una solicitud de vacaciones --}}
 <template id="tpl-form-editar-vacaciones">
     <form id="form-editar-vacaciones" class="space-y-4" novalidate>
@@ -397,7 +580,7 @@
                     <input
                         id="edit-vac-inicio"
                         type="text"
-                        placeholder="dd-mm-yyyy"
+                        placeholder="Fecha"
                         autocomplete="off"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
@@ -426,7 +609,7 @@
             <input
                 id="edit-vac-fin"
                 type="text"
-                placeholder="dd-mm-yyyy"
+                placeholder="Fecha"
                 readonly
                 required
                 class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 outline-none cursor-not-allowed"
@@ -451,7 +634,7 @@
                 <input
                     id="susp-fecha-corte"
                     type="text"
-                    placeholder="dd-mm-yyyy"
+                    placeholder="Fecha"
                     autocomplete="off"
                     class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
                 />
@@ -490,7 +673,7 @@
                 name="observacion"
                 type="text"
                 maxlength="200"
-                placeholder="Ej: Necesidad del servicio / Reposo médico"
+                placeholder="Motivo de la suspensión"
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
             />
         </div>

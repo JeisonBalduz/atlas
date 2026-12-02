@@ -1,9 +1,12 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 
+/**
+ * Define las columnas DataTables para la administración de usuarios del sistema.
+ * @returns {Array<Object>}
+ */
 export const columnasTablaUsuarios = () => [
   {
     data: 'cedula',
@@ -53,36 +56,41 @@ export const columnasTablaUsuarios = () => [
     searchable: false,
     className: 'text-right',
     render: (_valorCelda, _tipoRender, filaRegistro) =>
-      crearGrupoBotones([
-        crearBotonAccion({
-          accion: 'permisos',
-          id: filaRegistro.usuario_id,
-          etiqueta: 'Permisos',
-          icono: 'key-round',
-          variante: 'marca',
-        }),
-        crearBotonAccion({
-          accion: 'editar',
-          id: filaRegistro.usuario_id,
-          etiqueta: 'Editar',
-          icono: 'pencil',
-          variante: 'zinc',
-        }),
-        filaRegistro.activo
-          ? crearBotonAccion({
-              accion: 'desactivar',
-              id: filaRegistro.usuario_id,
-              etiqueta: 'Desactivar',
-              icono: 'user-x',
-              variante: 'red',
-            })
-          : crearBotonAccion({
-              accion: 'activar',
-              id: filaRegistro.usuario_id,
-              etiqueta: 'Activar',
-              icono: 'user-check',
-              variante: 'green',
-            }),
-      ]),
+      crearDropdownAcciones({
+        etiqueta: 'Acciones',
+        items: [
+          {
+            accion: 'permisos',
+            id: filaRegistro.usuario_id,
+            etiqueta: 'Permisos',
+            icono: 'key-round',
+            variante: 'marca',
+          },
+          {
+            accion: 'editar',
+            id: filaRegistro.usuario_id,
+            etiqueta: 'Editar',
+            icono: 'pencil',
+            variante: 'zinc',
+          },
+          filaRegistro.activo
+            ? {
+                accion: 'desactivar',
+                id: filaRegistro.usuario_id,
+                etiqueta: 'Desactivar',
+                icono: 'user-x',
+                variante: 'red',
+                separadorSuperior: true,
+              }
+            : {
+                accion: 'activar',
+                id: filaRegistro.usuario_id,
+                etiqueta: 'Activar',
+                icono: 'user-check',
+                variante: 'green',
+                separadorSuperior: true,
+              },
+        ],
+      }),
   },
 ];

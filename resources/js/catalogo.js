@@ -20,6 +20,7 @@ import {
 } from '/js/templates/tabla_catalogo.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 import { cargarMunicipiosSelect } from '/js/utils/ubicacionSelects.js';
 
 const renderCampoFormularioCatalogo = (campo, registroEditar) => {
@@ -200,6 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const filtros = config?.filtros || {};
     const hayFiltros = Boolean(filtros.estado || filtros.municipio || filtros.activo);
 
+    barraFiltros?.classList.toggle('grid', hayFiltros);
     barraFiltros?.classList.toggle('hidden', !hayFiltros);
     envolturaFiltroEstado?.classList.toggle('hidden', !filtros.estado);
     envolturaFiltroMunicipio?.classList.toggle('hidden', !filtros.municipio);
@@ -449,6 +451,12 @@ document.addEventListener('DOMContentLoaded', () => {
       reiniciarFiltros();
       cargarCatalogo(catalogoActivo);
     });
+  });
+
+  vincularBotonRefrescarTabla({
+    boton: envolturaTabla?.closest('[data-contenedor-tabla]')?.querySelector('[data-btn-refrescar-tabla]') || null,
+    alLimpiar: () => reiniciarFiltros(),
+    recargar: () => cargarCatalogo(catalogoActivo),
   });
 
   btnNuevo?.addEventListener('click', () => abrirModalRegistro(null));

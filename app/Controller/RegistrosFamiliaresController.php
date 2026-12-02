@@ -58,12 +58,14 @@ final class RegistrosFamiliaresController extends BaseController
         ]);
     }
 
+    /**
+     * [GET/POST] Procesa el DataTable Server-Side de familiares registrados.
+     */
     public function datatable(): void
     {
-        $entrada = $this->entradaDataTable();
         $hoy = new DateTimeImmutable('today');
 
-        try {
+        $this->responderDataTable(function (array $entrada) use ($hoy): array {
             $query = FamiliaresModel::query()
                 ->select([
                     'familiares.familia_id',
@@ -147,7 +149,7 @@ final class RegistrosFamiliaresController extends BaseController
                 'tipoParentesco.parentesco',
             ];
 
-            $resultado = DataTableEloquent::procesar(
+            return DataTableEloquent::procesar(
                 query: $query,
                 entrada: $entrada,
                 columnasOrdenables: $columnasOrdenables,
@@ -215,7 +217,7 @@ final class RegistrosFamiliaresController extends BaseController
                         'empleado_id' => (int) $familiar->empleado_id,
                         'persona_id' => (int) $familiar->persona_id,
                         'cedula_titular' => $personaTit instanceof PersonasModel
-                            ? strtoupper((string) $personaTit->nacionalidad) . '-' . (string) $personaTit->cedula
+                            ? CatalogosService::formatearCedula($personaTit->nacionalidad, $personaTit->cedula)
                             : '',
                         'foto_url_titular' => $personaTit instanceof PersonasModel
                             ? ExploradorArchivosService::resolverFotoPorCedula((string) $personaTit->cedula)
@@ -225,7 +227,7 @@ final class RegistrosFamiliaresController extends BaseController
                         'nacionalidad_familiar' => $personaFam instanceof PersonasModel ? strtoupper((string) $personaFam->nacionalidad) : '',
                         'cedula_familiar_numero' => $personaFam instanceof PersonasModel ? (int) $personaFam->cedula : null,
                         'cedula_familiar' => $personaFam instanceof PersonasModel
-                            ? strtoupper((string) $personaFam->nacionalidad) . '-' . (string) $personaFam->cedula
+                            ? CatalogosService::formatearCedula($personaFam->nacionalidad, $personaFam->cedula)
                             : '',
                         'nombre_familiar' => CatalogosService::nombreCompletoPersona($personaFam),
                         'parentesco_id' => (int) $familiar->parentesco_id,
@@ -280,14 +282,7 @@ final class RegistrosFamiliaresController extends BaseController
                 },
                 ordenPorDefecto: ['familia_id', 'desc'],
             );
-
-            $this->app->json($resultado, 200);
-        } catch (Throwable) {
-            $this->app->json(
-                DataTableEloquent::error($entrada, 'Error interno al consultar los registros familiares.'),
-                500
-            );
-        }
+        }, 'Error interno al consultar los registros familiares.');
     }
 
     public function show(string $id): void

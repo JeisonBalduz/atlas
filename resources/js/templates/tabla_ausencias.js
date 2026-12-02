@@ -1,9 +1,49 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 
+/**
+ * Construye el dropdown negro de acciones para la tabla de ausencias justificadas.
+ * @param {Object} filaRegistro
+ * @returns {string}
+ */
+const renderAccionesAusencia = (filaRegistro) =>
+  crearDropdownAcciones({
+    etiqueta: 'Acciones',
+    items: [
+      {
+        accion: 'mostrar',
+        id: filaRegistro.ausencia_id,
+        etiqueta: 'Ver',
+        icono: 'eye',
+        variante: 'marca',
+        titulo: `Ver detalle de ${filaRegistro.nombre_completo || 'trabajador'}`,
+      },
+      {
+        accion: 'editar',
+        id: filaRegistro.ausencia_id,
+        etiqueta: 'Editar',
+        icono: 'pencil',
+        variante: 'zinc',
+        titulo: `Editar ausencia de ${filaRegistro.nombre_completo || 'trabajador'}`,
+      },
+      {
+        accion: 'historial',
+        id: filaRegistro.empleado_id,
+        etiqueta: 'Historial',
+        icono: 'history',
+        variante: 'sky',
+        separadorSuperior: true,
+        titulo: `Ver historial completo de ${filaRegistro.nombre_completo || 'trabajador'}`,
+      },
+    ],
+  });
+
+/**
+ * Devuelve la configuración de columnas DataTables para la tabla principal de ausencias.
+ * @returns {Array<Object>}
+ */
 export const columnasTablaAusencias = () => [
   {
     data: 'cedula',
@@ -62,22 +102,6 @@ export const columnasTablaAusencias = () => [
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (_valorCelda, _tipoRender, filaRegistro) =>
-      crearGrupoBotones([
-        crearBotonAccion({
-          accion: 'mostrar',
-          id: filaRegistro.ausencia_id,
-          etiqueta: 'Ver',
-          icono: 'eye',
-          variante: 'marca',
-        }),
-        crearBotonAccion({
-          accion: 'editar',
-          id: filaRegistro.ausencia_id,
-          etiqueta: 'Editar',
-          icono: 'pencil',
-          variante: 'zinc',
-        }),
-      ]),
+    render: (_valorCelda, _tipoRender, filaRegistro) => renderAccionesAusencia(filaRegistro),
   },
 ];

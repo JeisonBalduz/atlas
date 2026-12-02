@@ -74,6 +74,18 @@ class DetalleBeneficioModel extends Model
     ];
 
     /**
+     * Convierte el código numérico de estatus del beneficio en su etiqueta legible.
+     */
+    public static function etiquetaEstatus(int $codigo): string
+    {
+        return match ($codigo) {
+            self::ESTATUS_APROBADO => 'Aprobado',
+            self::ESTATUS_NEGADO => 'Negado',
+            default => 'Pendiente',
+        };
+    }
+
+    /**
      * @return BelongsTo<PersonasModel, $this>
      */
     public function persona(): BelongsTo

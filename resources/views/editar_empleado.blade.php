@@ -190,7 +190,7 @@
                             id="fecha_nacimiento"
                             type="text"
                             value="{{ $fechaNacVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             required
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -457,9 +457,8 @@
                     </div>
                     <button type="button"
                         id="btn-agregar-telefono"
-                        class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
-                        <i data-lucide="plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                        <span>Agregar teléfono</span>
+                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                        Agregar teléfono
                     </button>
                 </header>
 
@@ -563,7 +562,7 @@
                     'id' => 'numero_carnet',
                     'name' => 'numero_carnet',
                     'value' => $discapacidad->numero_carnet ?? '',
-                    'placeholder' => 'Ej. CONAPDIS-123456',
+                    'placeholder' => 'Número de carnet CONAPDIS',
                     'maxlength' => 30,
                     'required' => $tieneDiscapacidad,
                 ])
@@ -594,7 +593,7 @@
                             id="fecha_emision_carnet"
                             type="text"
                             value="{{ $fechaEmisionVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -621,7 +620,7 @@
                             id="fecha_vencimiento_carnet"
                             type="text"
                             value="{{ $fechaVencVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -694,9 +693,8 @@
                     Cancelar
                 </a>
                 <button type="submit"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
-                    <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Actualizar Empleado</span>
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    Actualizar Empleado
                 </button>
             </footer>
         </section>

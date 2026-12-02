@@ -32,10 +32,10 @@
             @endforeach
         </select>
 
-        {{-- Botón Disparador del Select  bg-slate-50--}}
+        {{-- Botón Disparador del Select --}}
         <button type="button"
             id="{{ $id }}-trigger"
-            class="custom-select-trigger w-full flex items-center justify-between px-3.5 py-2.5  border border-slate-300 rounded-lg  hover:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black transition duration-200 cursor-pointer"
+            class="custom-select-trigger w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg hover:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black transition duration-200 cursor-pointer"
             {{ $disabled ?? false ? 'disabled' : '' }}>
             <div class="custom-select-display flex items-center gap-2.5 truncate">
                 <span class="text-xs text-zinc-400 truncate">{{ $placeholder ?? 'Seleccionar opción...' }}</span>
@@ -47,7 +47,7 @@
 
         {{-- Menú Desplegable con Buscador y Filtro (Top Layer para no quedar debajo de ninguna card) --}}
         <div popover="manual"
-            class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden z-50 p-1.5 space-y-1">
+            class="custom-select-dropdown hidden bg-white border border-zinc-200 rounded-xl shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden p-1.5 space-y-1">
             {{-- Input Buscador --}}
             @if ($search ?? false)
             <div class="px-2 pt-1 pb-1.5 border-b border-zinc-100">

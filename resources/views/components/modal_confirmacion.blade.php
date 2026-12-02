@@ -5,7 +5,7 @@
     'tamano' => $tamano ?? 'sm',
     'textoCancelar' => $textoCancelar ?? 'Cancelar',
     'textoConfirmar' => $textoConfirmar ?? 'Confirmar',
-    'varianteConfirmar' => $varianteConfirmar ?? 'red',
+    'varianteConfirmar' => $varianteConfirmar ?? 'green',
 ])
     {!! $slot ?? '' !!}
 @endcomponent

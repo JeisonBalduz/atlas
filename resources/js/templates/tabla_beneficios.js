@@ -1,25 +1,46 @@
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 
-// Recibe una fila de beneficio asignado; construye los botones de acción (Ver, Editar y Aprobar si está pendiente).
+/**
+ * Construye el dropdown negro de acciones para cada fila de beneficios asignados.
+ * @param {Object} fila
+ * @returns {string}
+ */
 const renderAccionesBeneficio = (fila) =>
-  crearGrupoBotones([
-    crearBotonAccion({ accion: 'mostrar', id: fila.dtbeneficio_id, etiqueta: 'Ver', icono: 'eye', variante: 'marca' }),
-    crearBotonAccion({
-      accion: 'editar',
-      id: fila.dtbeneficio_id,
-      etiqueta: 'Editar',
-      icono: 'pencil',
-      variante: 'zinc',
-      titulo: `Editar beneficio de ${fila.beneficiario || 'beneficiario'}`,
-    }),
-    fila.estatus === 'Pendiente'
-      ? crearBotonAccion({ accion: 'aprobar', id: fila.dtbeneficio_id, etiqueta: 'Aprobar', icono: 'check', variante: 'green' })
-      : '',
-  ]);
+  crearDropdownAcciones({
+    etiqueta: 'Acciones',
+    items: [
+      {
+        accion: 'mostrar',
+        id: fila.dtbeneficio_id,
+        etiqueta: 'Ver',
+        icono: 'eye',
+        variante: 'marca',
+        titulo: `Ver detalle de ${fila.beneficiario || 'beneficiario'}`,
+      },
+      {
+        accion: 'editar',
+        id: fila.dtbeneficio_id,
+        etiqueta: 'Editar',
+        icono: 'pencil',
+        variante: 'zinc',
+        titulo: `Editar beneficio de ${fila.beneficiario || 'beneficiario'}`,
+      },
+      fila.estatus === 'Pendiente'
+        ? {
+            accion: 'aprobar',
+            id: fila.dtbeneficio_id,
+            etiqueta: 'Aprobar',
+            icono: 'check',
+            variante: 'green',
+            separadorSuperior: true,
+            titulo: `Aprobar beneficio de ${fila.beneficiario || 'beneficiario'}`,
+          }
+        : null,
+    ],
+  });
 
 export const columnasTablaBeneficios = () => [
   {

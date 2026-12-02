@@ -67,26 +67,7 @@ final class GestorDocumentos
         $rutaFisica = $this->guardarEnDisco($validado['tmp_name'], $destino['carpeta_relativa'], $destino['nombre_archivo'], $esSubidaHttp);
 
         try {
-            /** @var DocumentosModel $documento */
-            $documento = $this->db->transaction(static function () use ($destino, $validado, $ahora): DocumentosModel {
-                DocumentosModel::query()
-                    ->where('persona_id', $destino['persona_id'])
-                    ->where('tipo_documento_id', $destino['tipo_documento_id'])
-                    ->where('estatus_documento', 'Vigente')
-                    ->update(['estatus_documento' => 'No vigente']);
-
-                return DocumentosModel::query()->create([
-                    'tipo_documento_id' => $destino['tipo_documento_id'],
-                    'persona_id' => $destino['persona_id'],
-                    'codigo' => $destino['codigo'],
-                    'ruta' => $destino['ruta_relativa'],
-                    'estatus_documento' => 'Vigente',
-                    'nombre_original' => $validado['nombre_original'],
-                    'tamano' => $validado['tamano'],
-                    'formato' => $validado['extension'],
-                    'fecha_subida' => $ahora,
-                ]);
-            });
+            $documento = $this->registrarVersionVigente($destino, $validado, $ahora);
         } catch (Throwable $excepcion) {
             if (is_file($rutaFisica)) {
                 @unlink($rutaFisica);
@@ -132,29 +113,7 @@ final class GestorDocumentos
         $rutaNuevaFisica = $this->guardarEnDisco($validado['tmp_name'], $destino['carpeta_relativa'], $destino['nombre_archivo'], $esSubidaHttp);
 
         try {
-            /** @var DocumentosModel $nuevo */
-            $nuevo = $this->db->transaction(static function () use ($anterior, $destino, $validado, $ahora): DocumentosModel {
-                $anterior->estatus_documento = 'No vigente';
-                $anterior->save();
-
-                DocumentosModel::query()
-                    ->where('persona_id', $destino['persona_id'])
-                    ->where('tipo_documento_id', $destino['tipo_documento_id'])
-                    ->where('estatus_documento', 'Vigente')
-                    ->update(['estatus_documento' => 'No vigente']);
-
-                return DocumentosModel::query()->create([
-                    'tipo_documento_id' => $destino['tipo_documento_id'],
-                    'persona_id' => $destino['persona_id'],
-                    'codigo' => $destino['codigo'],
-                    'ruta' => $destino['ruta_relativa'],
-                    'estatus_documento' => 'Vigente',
-                    'nombre_original' => $validado['nombre_original'],
-                    'tamano' => $validado['tamano'],
-                    'formato' => $validado['extension'],
-                    'fecha_subida' => $ahora,
-                ]);
-            });
+            $nuevo = $this->registrarVersionVigente($destino, $validado, $ahora, $anterior);
         } catch (Throwable $excepcion) {
             if (is_file($rutaNuevaFisica)) {
                 @unlink($rutaNuevaFisica);
@@ -165,6 +124,47 @@ final class GestorDocumentos
         $nuevo->load(['tipoDocumento', 'persona']);
 
         return $nuevo;
+    }
+
+    /**
+     * Desactiva la versión vigente anterior (y el documento reemplazado si aplica) y registra el nuevo documento como `'Vigente'`.
+     *
+     * @param array<string, mixed> $destino
+     * @param array<string, mixed> $validado
+     */
+    private function registrarVersionVigente(
+        array $destino,
+        array $validado,
+        DateTimeImmutable $ahora,
+        ?DocumentosModel $anterior = null
+    ): DocumentosModel {
+        /** @var DocumentosModel $documento */
+        $documento = $this->db->transaction(static function () use ($destino, $validado, $ahora, $anterior): DocumentosModel {
+            if ($anterior instanceof DocumentosModel) {
+                $anterior->estatus_documento = 'No vigente';
+                $anterior->save();
+            }
+
+            DocumentosModel::query()
+                ->where('persona_id', $destino['persona_id'])
+                ->where('tipo_documento_id', $destino['tipo_documento_id'])
+                ->where('estatus_documento', 'Vigente')
+                ->update(['estatus_documento' => 'No vigente']);
+
+            return DocumentosModel::query()->create([
+                'tipo_documento_id' => $destino['tipo_documento_id'],
+                'persona_id' => $destino['persona_id'],
+                'codigo' => $destino['codigo'],
+                'ruta' => $destino['ruta_relativa'],
+                'estatus_documento' => 'Vigente',
+                'nombre_original' => $validado['nombre_original'],
+                'tamano' => $validado['tamano'],
+                'formato' => $validado['extension'],
+                'fecha_subida' => $ahora,
+            ]);
+        });
+
+        return $documento;
     }
 
     public function rutaAbsoluta(DocumentosModel $documento): string

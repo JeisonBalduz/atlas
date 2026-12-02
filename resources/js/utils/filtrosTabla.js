@@ -85,12 +85,6 @@ export const obtenerFiltroEstatusTexto = (elementoSelect) => normalizarValorFilt
 /** Lee y normaliza el filtro por año en detalles de vacaciones. */
 export const obtenerFiltroAnio = (elementoSelect) => normalizarValorFiltro(elementoSelect);
 
-/** Lee y normaliza el filtro de búsqueda por cédula. */
-export const obtenerFiltroCedula = (elementoInput) => normalizarValorFiltro(elementoInput, '');
-
-/** Lee y normaliza el filtro de búsqueda por nombre. */
-export const obtenerFiltroNombre = (elementoInput) => normalizarValorFiltro(elementoInput, '');
-
 /** Lee y normaliza el filtro de tipo de ausencia (Permiso / Reposo) desde un valor o botón activo. */
 export const obtenerFiltroTipoAusencia = (elementoOValor) => {
   const valor = typeof elementoOValor === 'object' && elementoOValor !== null
@@ -98,9 +92,6 @@ export const obtenerFiltroTipoAusencia = (elementoOValor) => {
     : elementoOValor;
   return normalizarValorFiltro(String(valor ?? ''));
 };
-
-/** Lee y normaliza el campo de búsqueda libre de usuarios. */
-export const obtenerFiltroBusquedaTexto = (elementoInput) => normalizarValorFiltro(elementoInput, '');
 
 /** Lee y normaliza el filtro de estado de cuenta de usuario (Activo / Desactivado). */
 export const obtenerFiltroEstadoUsuario = (elementoOValor) => {
@@ -129,12 +120,14 @@ const DESCRIPTORES_FILTROS = {
   estado: { parametro: 'estado_id', lector: obtenerFiltroEstadoGeografico },
   municipio: { parametro: 'municipio_id', lector: obtenerFiltroMunicipio },
   fecha: { parametro: 'fecha', lector: obtenerFiltroFecha },
+  fechaInicio: { parametro: 'fecha_inicio', lector: obtenerFiltroFecha },
+  fechaFin: { parametro: 'fecha_fin', lector: obtenerFiltroFecha },
+  parentescoBeneficio: { parametro: 'parentesco_id', lector: obtenerFiltroParentesco },
   estatusTexto: { parametro: 'estatus', lector: obtenerFiltroEstatusTexto },
   anio: { parametro: 'anio', lector: obtenerFiltroAnio },
-  cedula: { parametro: 'cedula', lector: obtenerFiltroCedula },
-  nombre: { parametro: 'nombre', lector: obtenerFiltroNombre },
+  modalidad: { parametro: 'modalidad', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  turno: { parametro: 'turno', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
   tipoAusencia: { parametro: 'tipo_ausencia', lector: obtenerFiltroTipoAusencia },
-  busqueda: { parametro: 'busqueda', lector: obtenerFiltroBusquedaTexto },
   estadoUsuario: { parametro: 'estado_usuario', lector: obtenerFiltroEstadoUsuario },
 };
 

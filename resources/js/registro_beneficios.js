@@ -17,12 +17,20 @@ import {
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaBeneficios } from '/js/templates/tabla_beneficios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { aplicarFiltroDestinatarioASelect } from '/js/utils/filtroBeneficiosDestinatario.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
   formatearFecha,
   inicializarRangoFechasDobleFormato,
   parsearFechaFlexible,
 } from '/js/utils/formatearFecha.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
+
+const ESTATUS_BENEFICIO_OPCIONES = {
+  1: 'Aprobado',
+  2: 'Pendiente',
+  3: 'Negado',
+};
 
 const renderDetalleBeneficio = (registro) => {
   const varianteEstatus = registro.estatus === 'Aprobado' ? 'green' : registro.estatus === 'Negado' ? 'red' : 'yellow';
@@ -53,9 +61,14 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-abrir-consulta-elegibilidad')?.addEventListener('click', () => {
     gestorElegibilidad.abrirConsulta();
   });
+  const filtroParentesco = document.getElementById('filtro-parentesco-beneficio');
+  const filtroBeneficio = document.getElementById('filtro-tipo-beneficio');
+  const filtroFechaInicio = document.getElementById('filtro-fecha-inicio-beneficio');
+  const filtroFechaFin = document.getElementById('filtro-fecha-fin-beneficio');
   const filtroEstatus = document.getElementById('filtro-estatus-beneficio');
   const formulario = document.getElementById('formulario-beneficios');
   const reglasPorBeneficio = leerJsonDataset(formulario, 'reglas', {});
+  const catalogoBeneficiosMeta = leerJsonDataset(formulario, 'beneficiosMeta', []);
 
   const selectPersona = document.getElementById('persona_id');
   const chkEsFamiliar = document.getElementById('es_familiar');
@@ -87,6 +100,26 @@ document.addEventListener('DOMContentLoaded', () => {
   let bloqueadoSinFamiliares = false;
   let cargandoFormularioEdicion = false;
   const rangoFechas = inicializarRangoFechasDobleFormato(inputSolicitud, inputAprobada);
+  const rangoFiltroFechas = inicializarRangoFechasDobleFormato(filtroFechaInicio, filtroFechaFin, {
+    alCambiarRango: () => tabla?.recargar(false),
+  });
+
+  /**
+   * Actualiza las opciones visibles en el select principal de beneficios según el ámbito de destinatario.
+   *
+   * @param {string} [valorPreseleccionado='']
+   * @returns {void}
+   */
+  const actualizarBeneficiosSegunDestinatario = (valorPreseleccionado = '') => {
+    const destinatario = chkEsFamiliar?.checked ? 'familiar' : 'empleado';
+    aplicarFiltroDestinatarioASelect({
+      select: selectBeneficio,
+      catalogo: catalogoBeneficiosMeta,
+      destinatario,
+      placeholder: 'Seleccionar beneficio...',
+      valorPreseleccionado,
+    });
+  };
 
   // Devuelve el persona_id destino real (del familiar si la casilla está activa, o del empleado titular).
   const obtenerPersonaIdDestino = () => {
@@ -177,7 +210,8 @@ document.addEventListener('DOMContentLoaded', () => {
     bloqueFamiliar?.classList.add('hidden');
     actualizarEstadoBloqueoFamiliar(false);
     actualizarOpcionesSelect('#familiar_persona_id', [], '');
-    actualizarOpcionesSelect('#estatus_beneficio', { 1: 'Aprobado', 2: 'Pendiente', 3: 'Negado' }, '2');
+    actualizarBeneficiosSegunDestinatario('');
+    actualizarOpcionesSelect('#estatus_beneficio', ESTATUS_BENEFICIO_OPCIONES, '2');
     rangoFechas?.inicio?.limpiar();
     rangoFechas?.fin?.limpiar();
     rangoFechas?.fin?.cal?.set?.('minDate', '1930-01-01');
@@ -211,6 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (chkEsFamiliar) {
         chkEsFamiliar.checked = Boolean(registro.es_familiar);
       }
+      actualizarBeneficiosSegunDestinatario(String(registro.beneficio_id || ''));
       if (registro.es_familiar) {
         await cargarFamiliaresEmpleado(String(registro.persona_id || ''));
       } else {
@@ -225,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (selectEstatus) {
         const codEstatus = String(registro.estatus_codigo || (registro.fecha_aprobada ? '1' : '2'));
-        actualizarOpcionesSelect('#estatus_beneficio', { 1: 'Aprobado', 2: 'Pendiente', 3: 'Negado' }, codEstatus);
+        actualizarOpcionesSelect('#estatus_beneficio', ESTATUS_BENEFICIO_OPCIONES, codEstatus);
       }
 
       rangoFechas?.inicio?.establecerIso(registro.fecha_solicitud || '');
@@ -324,6 +359,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   chkEsFamiliar?.addEventListener('change', async () => {
     if (cargandoFormularioEdicion) return;
+    actualizarBeneficiosSegunDestinatario();
+    actualizarPanelRegla();
     await cargarFamiliaresEmpleado();
     consultarVigenciaPrevio();
   });
@@ -332,8 +369,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   inputAprobada?.addEventListener('change', () => {
     const tieneFecha = Boolean(rangoFechas?.fin?.obtenerIso());
-    actualizarOpcionesSelect('#estatus_beneficio', { 1: 'Aprobado', 2: 'Pendiente', 3: 'Negado' }, tieneFecha ? '1' : '2');
+    actualizarOpcionesSelect('#estatus_beneficio', ESTATUS_BENEFICIO_OPCIONES, tieneFecha ? '1' : '2');
   });
+
+  actualizarBeneficiosSegunDestinatario();
 
   const aprobarBeneficio = async (registro) => {
     const res = await Solicitud.post(`/api/beneficios/aprobar/${registro.dtbeneficio_id}`);
@@ -374,7 +413,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabla = new GestorDataTable('#tabla-beneficios', {
     url: '/api/beneficios/datatable',
     ordenInicial: [[4, 'desc']],
-    obtenerFiltros: () => leerFiltros({ estatusTexto: filtroEstatus }),
+    obtenerFiltros: () =>
+      leerFiltros({
+        parentescoBeneficio: filtroParentesco,
+        beneficio: filtroBeneficio,
+        fechaInicio: rangoFiltroFechas?.inicio,
+        fechaFin: rangoFiltroFechas?.fin,
+        estatusTexto: filtroEstatus,
+      }),
     columnas: columnasTablaBeneficios(),
     alCargar: actualizarResumenBeneficios,
     alAccionar: (accion, registro) => {
@@ -388,8 +434,20 @@ document.addEventListener('DOMContentLoaded', () => {
     tabla.recargar(true);
   };
 
-  filtroEstatus?.addEventListener('change', () => {
-    tabla.recargar(false);
+  [filtroParentesco, filtroBeneficio, filtroEstatus].forEach((controlFiltro) => {
+    controlFiltro?.addEventListener('change', () => {
+      tabla.recargar(false);
+    });
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [filtroParentesco, filtroBeneficio, filtroFechaInicio, filtroFechaFin, filtroEstatus],
+    alLimpiar: () => {
+      rangoFiltroFechas?.inicio?.limpiar();
+      rangoFiltroFechas?.fin?.limpiar();
+      rangoFiltroFechas?.fin?.cal?.set?.('minDate', '1930-01-01');
+    },
   });
 
   let enviando = false;
@@ -470,17 +528,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const formMasivo = document.getElementById('form-carga-masiva-beneficio');
   const chkEmpleados = document.getElementById('masivo_empleados');
   const chkFamiliares = document.getElementById('masivo_familiares');
+  const selectMasivoBeneficio = document.getElementById('masivo_beneficio_id');
   const confirmarCargaMasiva = crearConfirmadorDialogo('#modal-confirmar-carga-masiva');
+
+  /**
+   * Filtra el catálogo de beneficios del modal masivo según el destinatario seleccionado.
+   *
+   * @returns {void}
+   */
+  const sincronizarBeneficiosMasivo = () => {
+    const empleados = Boolean(chkEmpleados?.checked);
+    const familiares = Boolean(chkFamiliares?.checked);
+    const destinatario = empleados && !familiares ? 'empleado' : familiares && !empleados ? 'familiar' : '';
+
+    aplicarFiltroDestinatarioASelect({
+      select: selectMasivoBeneficio,
+      catalogo: catalogoBeneficiosMeta,
+      destinatario,
+      placeholder: destinatario
+        ? 'Seleccionar beneficio aplicable...'
+        : 'Selecciona primero un destinatario...',
+    });
+  };
 
   chkEmpleados?.addEventListener('change', () => {
     if (chkEmpleados.checked && chkFamiliares) chkFamiliares.checked = false;
+    sincronizarBeneficiosMasivo();
   });
   chkFamiliares?.addEventListener('change', () => {
     if (chkFamiliares.checked && chkEmpleados) chkEmpleados.checked = false;
+    sincronizarBeneficiosMasivo();
   });
 
   document.getElementById('btn-carga-masiva-beneficio')?.addEventListener('click', () => {
     limpiarAlertaFormulario(formMasivo);
+    if (chkEmpleados) chkEmpleados.checked = false;
+    if (chkFamiliares) chkFamiliares.checked = false;
+    sincronizarBeneficiosMasivo();
     modalCargaMasiva.abrir({
       mostrarConfirmar: true,
       textoConfirmar: 'Asignar beneficio',

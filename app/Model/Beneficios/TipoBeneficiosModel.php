@@ -12,9 +12,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $tpbeneficio_id
  * @property string $tipo_beneficio
+ * @property string $destinatario Ámbito de aplicación: 'empleado' | 'familiar' | 'ambos'
  */
 class TipoBeneficiosModel extends Model
 {
+    public const DESTINATARIO_EMPLEADO = 'empleado';
+    public const DESTINATARIO_FAMILIAR = 'familiar';
+    public const DESTINATARIO_AMBOS = 'ambos';
+
+    /** @var list<string> */
+    public const DESTINATARIOS_VALIDOS = [
+        self::DESTINATARIO_EMPLEADO,
+        self::DESTINATARIO_FAMILIAR,
+        self::DESTINATARIO_AMBOS,
+    ];
+
     /** @var string */
     protected $table = 'tipo_beneficios';
 
@@ -33,13 +45,28 @@ class TipoBeneficiosModel extends Model
     /** @var list<string> */
     protected $fillable = [
         'tipo_beneficio',
+        'destinatario',
     ];
 
     /** @var array<string, string> */
     protected $casts = [
         'tpbeneficio_id' => 'integer',
         'tipo_beneficio' => 'string',
+        'destinatario' => 'string',
     ];
+
+    /**
+     * Indica si el beneficio aplica al tipo de destinatario indicado ('empleado' o 'familiar').
+     */
+    public function esAplicableA(string $tipoDestinatario): bool
+    {
+        $ambito = strtolower(trim((string) ($this->destinatario ?? self::DESTINATARIO_AMBOS)));
+        if ($ambito === self::DESTINATARIO_AMBOS || $ambito === '') {
+            return true;
+        }
+
+        return $ambito === strtolower(trim($tipoDestinatario));
+    }
 
     /**
      * @return HasMany<DetalleBeneficioModel, $this>

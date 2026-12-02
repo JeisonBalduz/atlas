@@ -36,15 +36,19 @@ final class RegistroVacacionesController extends BaseController
 
     public function render(): void
     {
+        $this->vacacionesService->sincronizarVacacionesTerminadas();
+
         $rolActual = strtolower(trim((string) (ContextoSesion::role() ?? '')));
         $esAdmin = $rolActual === 'administrador';
         $infoColectivas = $this->vacacionesService->resumenColectivasAnio();
+        $infoSemanaSanta = $this->vacacionesService->resumenSemanaSantaAnio();
 
         $this->renderVista('registro_vacaciones', [
             'empleados' => [],
             'total_empleados_activos' => $infoColectivas['total_elegibles'],
             'resumen_vacaciones' => $this->vacacionesService->resumenConteos(),
             'info_colectivas' => $infoColectivas,
+            'info_semana_santa' => $infoSemanaSanta,
             'es_administrador' => $esAdmin,
         ]);
     }
@@ -75,16 +79,63 @@ final class RegistroVacacionesController extends BaseController
     }
 
     /**
-     * [POST] Genera la precarga anual de vacaciones colectivas en estado Pendiente.
+     * [GET] Devuelve el conteo de elegibles, rango permitido (1-3 días) y bloqueo anual de Semana Santa.
+     */
+    public function infoSemanaSanta(): void
+    {
+        try {
+            $this->jsonOk($this->vacacionesService->resumenSemanaSantaAnio());
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar la información de Semana Santa.', 500);
+        }
+    }
+
+    /**
+     * [POST] Aplica la carga anual de Semana Santa (1 a 3 días) con fecha de inicio y fin a los trabajadores elegibles.
+     */
+    public function generarSemanaSanta(): void
+    {
+        $input = new LimpiarInputs();
+        $diasRaw = $input->get('dias_semana_santa', VacacionesService::DIAS_SEMANA_SANTA_DEFAULT);
+        $dias = is_numeric($diasRaw) ? (int) $diasRaw : 0;
+        $fechaInicio = trim((string) $input->get('fecha_inicio', ''));
+        $fechaFin = trim((string) $input->get('fecha_fin', ''));
+
+        if ($fechaInicio === '' || $fechaFin === '') {
+            $this->jsonError('Debes indicar la fecha de inicio y la fecha fin de Semana Santa.', 422);
+            return;
+        }
+
+        try {
+            $resultado = $this->vacacionesService->generarSemanaSanta($dias, null, $fechaInicio, $fechaFin);
+            $this->jsonOk(
+                $resultado,
+                "Semana Santa {$resultado['anio']} aplicada: {$resultado['dias_descontados']} día(s) descontado(s) a {$resultado['procesados']} trabajador(es).",
+                201
+            );
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo procesar la carga de Semana Santa.');
+        }
+    }
+
+    /**
+     * [POST] Genera la precarga anual de vacaciones colectivas en estado Pendiente con su fecha de inicio y fin.
      */
     public function generarColectivas(): void
     {
         $input = new LimpiarInputs();
         $diasRaw = $input->get('dias_colectivos', VacacionesService::DIAS_COLECTIVOS_DEFAULT);
         $dias = is_numeric($diasRaw) ? (int) $diasRaw : 0;
+        $fechaInicio = trim((string) $input->get('fecha_inicio', ''));
+        $fechaFin = trim((string) $input->get('fecha_fin', ''));
+
+        if ($fechaInicio === '' || $fechaFin === '') {
+            $this->jsonError('Debes indicar la fecha de inicio y la fecha fin de las vacaciones colectivas.', 422);
+            return;
+        }
 
         try {
-            $resultado = $this->vacacionesService->generarPrecargaColectiva($dias);
+            $resultado = $this->vacacionesService->generarPrecargaColectiva($dias, null, $fechaInicio, $fechaFin);
             $this->jsonOk(
                 $resultado + ['url_precarga' => '/vacaciones/colectivas/precarga'],
                 "Precarga de vacaciones colectivas {$resultado['anio']} generada para {$resultado['insertados']} trabajador(es).",
@@ -140,11 +191,7 @@ final class RegistroVacacionesController extends BaseController
     public function actualizarPrecargaColectivas(): void
     {
         $input = new LimpiarInputs();
-        $excluidosRaw = $input->get('excluidos', []);
-        /** @var list<int> $idsExcluidos */
-        $idsExcluidos = is_array($excluidosRaw)
-            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
-            : [];
+        $idsExcluidos = $this->normalizarIdsExcluidosDesdeInput($input);
 
         try {
             $eliminados = $this->vacacionesService->actualizarPrecargaColectiva($idsExcluidos);
@@ -164,11 +211,7 @@ final class RegistroVacacionesController extends BaseController
     public function aprobarPrecargaColectivas(): void
     {
         $input = new LimpiarInputs();
-        $excluidosRaw = $input->get('excluidos', []);
-        /** @var list<int> $idsExcluidos */
-        $idsExcluidos = is_array($excluidosRaw)
-            ? array_values(array_filter(array_map('intval', $excluidosRaw), static fn (int $id): bool => $id > 0))
-            : [];
+        $idsExcluidos = $this->normalizarIdsExcluidosDesdeInput($input);
 
         try {
             $aprobados = $this->vacacionesService->aprobarPrecargaColectiva($idsExcluidos);
@@ -206,32 +249,30 @@ final class RegistroVacacionesController extends BaseController
     public function listar(): void
     {
         try {
-            $filas = $this->vacacionesService->listarSolicitudesVacaciones(['limite' => 250]);
-            $idsSolicitudes = [];
-            foreach ($filas as $filaObj) {
-                $solicitudId = (int) ($filaObj->solicitud_vacaciones_id ?? 0);
-                if ($solicitudId > 0) {
-                    $idsSolicitudes[] = $solicitudId;
-                }
+            $this->vacacionesService->sincronizarVacacionesTerminadas();
+
+            $query = $this->app->request()->query;
+            $fechaInicio = trim((string) ($query['fecha_inicio'] ?? ''));
+            $fechaFin = trim((string) ($query['fecha_fin'] ?? ''));
+            $estatusRaw = $query['estatus'] ?? null;
+
+            $filtros = ['limite' => 250];
+            if ($fechaInicio !== '') {
+                $filtros['fecha_inicio'] = $fechaInicio;
+            }
+            if ($fechaFin !== '') {
+                $filtros['fecha_fin'] = $fechaFin;
+            }
+            if ($estatusRaw !== null && $estatusRaw !== '' && $estatusRaw !== 'todos') {
+                $filtros['estatus'] = is_string($estatusRaw) ? trim($estatusRaw) : $estatusRaw;
             }
 
-            /** @var array<int, SolicitudVacacionesModel> $mapaMeta */
-            $mapaMeta = [];
-            if ($idsSolicitudes !== []) {
-                foreach (
-                    SolicitudVacacionesModel::query()
-                        ->whereIn('solicitud_vacaciones_id', $idsSolicitudes)
-                        ->get(['solicitud_vacaciones_id', 'estatus', 'gerencia']) as $modeloSolicitud
-                ) {
-                    $mapaMeta[(int) $modeloSolicitud->solicitud_vacaciones_id] = $modeloSolicitud;
-                }
-            }
+            $filas = $this->vacacionesService->listarSolicitudesVacaciones($filtros);
 
             $datos = [];
             foreach ($filas as $filaObj) {
                 $fila = (array) $filaObj;
                 $id = (int) ($fila['solicitud_vacaciones_id'] ?? 0);
-                $meta = $mapaMeta[$id] ?? null;
 
                 $datos[] = [
                     'solicitud_vacaciones_id' => $id,
@@ -244,8 +285,8 @@ final class RegistroVacacionesController extends BaseController
                     'dias_afectados' => (int) ($fila['dias_afectados'] ?? 0),
                     'fecha_inicio' => (string) ($fila['fecha_inicio'] ?? ''),
                     'fecha_final' => (string) ($fila['fecha_final'] ?? ''),
-                    'estatus' => $meta !== null ? (int) $meta->estatus : null,
-                    'requiere_gerencia' => $meta !== null ? (bool) $meta->gerencia : false,
+                    'estatus' => isset($fila['estatus']) ? (int) $fila['estatus'] : null,
+                    'requiere_gerencia' => (bool) ($fila['gerencia'] ?? false),
                     'estatus_descripcion' => (string) ($fila['estatus_descripcion'] ?? 'Pendiente'),
                 ];
             }
@@ -403,18 +444,13 @@ final class RegistroVacacionesController extends BaseController
             return;
         }
 
-        $empleadoId = (int) $input->get('empleado_id');
-        $fechaInicio = trim((string) $input->get('fecha_inicio'));
-        $fechaFinal = trim((string) $input->get('fecha_final'));
-        $gerencia = filter_var($input->get('gerencia', false), FILTER_VALIDATE_BOOLEAN);
-
-        if ($fechaFinal < $fechaInicio) {
-            $this->jsonError('La fecha final no puede ser menor que la fecha de inicio.', 422);
+        $rango = $this->validarRangoFechasInput($input, false);
+        if ($rango === null) {
             return;
         }
 
-        $diasHabiles = $this->vacacionesService->calcularDiasHabilesInces($fechaInicio, $fechaFinal);
-        $dias = $diasHabiles > 0 ? $diasHabiles : (int) $input->get('dias_solicitados', 0);
+        $empleadoId = (int) $input->get('empleado_id');
+        $dias = $rango['dias_habiles'] > 0 ? $rango['dias_habiles'] : (int) $input->get('dias_solicitados', 0);
 
         if ($empleadoId <= 0 || $dias <= 0) {
             $this->jsonError('El rango seleccionado no contiene días hábiles laborables según la normativa INCES.', 422);
@@ -425,9 +461,9 @@ final class RegistroVacacionesController extends BaseController
             $resultado = $this->vacacionesService->registrarSolicitudVacaciones(
                 $empleadoId,
                 $dias,
-                $fechaInicio,
-                $fechaFinal,
-                $gerencia
+                $rango['fecha_inicio'],
+                $rango['fecha_final'],
+                $rango['gerencia']
             );
 
             $desc = $resultado['descripcion'];
@@ -471,17 +507,12 @@ final class RegistroVacacionesController extends BaseController
             return;
         }
 
-        $fechaInicio = trim((string) $input->get('fecha_inicio'));
-        $fechaFinal = trim((string) $input->get('fecha_final'));
-        $gerencia = filter_var($input->get('gerencia', $solicitud->gerencia), FILTER_VALIDATE_BOOLEAN);
-
-        if ($fechaFinal < $fechaInicio) {
-            $this->jsonError('La fecha final no puede ser menor que la fecha de inicio.', 422);
+        $rango = $this->validarRangoFechasInput($input, (bool) $solicitud->gerencia);
+        if ($rango === null) {
             return;
         }
 
-        $dias = $this->vacacionesService->calcularDiasHabilesInces($fechaInicio, $fechaFinal);
-        if ($dias <= 0) {
+        if ($rango['dias_habiles'] <= 0) {
             $this->jsonError('El nuevo rango de fechas debe contener al menos 1 día hábil laborable.', 422);
             return;
         }
@@ -489,10 +520,10 @@ final class RegistroVacacionesController extends BaseController
         try {
             $actualizada = $this->vacacionesService->actualizarSolicitud(
                 $solicitud,
-                $fechaInicio,
-                $fechaFinal,
-                $dias,
-                $gerencia
+                $rango['fecha_inicio'],
+                $rango['fecha_final'],
+                $rango['dias_habiles'],
+                $rango['gerencia']
             );
 
             $this->jsonOk([
@@ -522,7 +553,7 @@ final class RegistroVacacionesController extends BaseController
 
         $input = new LimpiarInputs();
         $nuevoEstatus = (int) $input->get('estatus', $solicitud->gerencia ? 4 : 2);
-        if (!in_array($nuevoEstatus, [0, 1, 2, 3, 4, 5, 6], true)) {
+        if (!in_array($nuevoEstatus, [0, 1, 2, 3, 4, 5, 6, 7], true)) {
             $this->jsonError('Estatus de vacaciones inválido.', 422);
             return;
         }
@@ -531,19 +562,22 @@ final class RegistroVacacionesController extends BaseController
         $fechaCorte = trim((string) $input->get('fecha_corte', ''));
         $observacion = trim((string) $input->get('observacion', ''));
 
-        if ($nuevoEstatus === 6 && $fechaCorte !== '') {
-            $fechaInicioSol = substr((string) $solicitud->fecha_inicio, 0, 10);
-            $fechaFinalSol = substr((string) $solicitud->fecha_final, 0, 10);
+        if (in_array($nuevoEstatus, [6, 7], true) && $fechaCorte !== '') {
+            $fechaInicioSol = $solicitud->fecha_inicio?->format('Y-m-d') ?? substr((string) $solicitud->fecha_inicio, 0, 10);
+            $fechaFinalSol = $solicitud->fecha_final?->format('Y-m-d') ?? substr((string) $solicitud->fecha_final, 0, 10);
 
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaCorte) || $fechaCorte < $fechaInicioSol || $fechaCorte > $fechaFinalSol) {
                 $this->jsonError("La fecha hasta donde disfrutó debe estar entre {$fechaInicioSol} y {$fechaFinalSol}.", 422);
                 return;
             }
 
-            $diasDisfrutados = min(
-                (int) $solicitud->dias_solicitado,
-                $this->vacacionesService->calcularDiasDisfrutadosPorCorte($fechaInicioSol, $fechaCorte)
-            );
+            $totalSolicitado = (int) $solicitud->dias_solicitado;
+            $esRangoInclusivo = $this->vacacionesService->calcularDiasHabilesInces($fechaInicioSol, $fechaFinalSol) === $totalSolicitado;
+            $diasCalculados = $esRangoInclusivo
+                ? $this->vacacionesService->calcularDiasHabilesInces($fechaInicioSol, $fechaCorte)
+                : $this->vacacionesService->calcularDiasDisfrutadosPorCorte($fechaInicioSol, $fechaCorte);
+
+            $diasDisfrutados = max(0, min($totalSolicitado, $diasCalculados));
         }
 
         try {
@@ -551,23 +585,73 @@ final class RegistroVacacionesController extends BaseController
 
             $mensaje = match ($nuevoEstatus) {
                 2 => 'Solicitud aprobada por Recursos Humanos correctamente.',
+                3 => 'Solicitud negada por Recursos Humanos correctamente.',
                 4 => 'Solicitud aprobada por Gerencia correctamente.',
-                6 => 'Vacación suspendida y días pendientes reintegrados al saldo del trabajador.',
+                5 => 'Solicitud negada por Gerencia correctamente.',
+                6 => 'Vacación interrumpida por reposo y días pendientes reintegrados al saldo.',
+                7 => 'Vacación suspendida y días pendientes reintegrados al saldo del trabajador.',
                 default => 'Estatus de la solicitud actualizado correctamente.',
             };
 
-            $diasReintegrados = $nuevoEstatus === 6
+            $esSuspensionOReposo = in_array($nuevoEstatus, [6, 7], true);
+            $diasReintegrados = $esSuspensionOReposo
                 ? max(0, (int) $solicitud->dias_solicitado - (int) $solicitud->dias_afectados)
                 : null;
 
             $this->jsonOk([
                 'solicitud_vacaciones_id' => $solicitudId,
                 'estatus' => $nuevoEstatus,
-                'dias_disfrutados' => $nuevoEstatus === 6 ? (int) $solicitud->dias_afectados : null,
+                'dias_disfrutados' => $esSuspensionOReposo ? (int) $solicitud->dias_afectados : null,
                 'dias_reintegrar' => $diasReintegrados,
             ], $mensaje);
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo actualizar el estatus de la solicitud.', 422);
         }
+    }
+
+    /**
+     * Normaliza la lista de IDs excluidos recibida desde la precarga colectiva.
+     *
+     * @return list<int>
+     */
+    private function normalizarIdsExcluidosDesdeInput(LimpiarInputs $input): array
+    {
+        $excluidosRaw = $input->get('excluidos', []);
+        if (!is_array($excluidosRaw)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map('intval', $excluidosRaw),
+            static fn (int $registroId): bool => $registroId > 0
+        ));
+    }
+
+    /**
+     * Valida y normaliza `fecha_inicio`, `fecha_final`, `gerencia` y días hábiles INCES.
+     *
+     * @return array{fecha_inicio: string, fecha_final: string, gerencia: bool, dias_habiles: int}|null
+     */
+    private function validarRangoFechasInput(LimpiarInputs $input, bool $gerenciaDefecto): ?array
+    {
+        $fechaInicio = trim((string) $input->get('fecha_inicio'));
+        $fechaFinal = trim((string) $input->get('fecha_final'));
+        $gerencia = filter_var($input->get('gerencia', $gerenciaDefecto), FILTER_VALIDATE_BOOLEAN);
+
+        if ($fechaFinal < $fechaInicio) {
+            $this->jsonError('La fecha final no puede ser menor que la fecha de inicio.', 422);
+            return null;
+        }
+
+        $diasHabiles = $fechaFinal > $fechaInicio
+            ? $this->vacacionesService->calcularDiasDisfrutadosPorCorte($fechaInicio, $fechaFinal)
+            : $this->vacacionesService->calcularDiasHabilesInces($fechaInicio, $fechaFinal);
+
+        return [
+            'fecha_inicio' => $fechaInicio,
+            'fecha_final' => $fechaFinal,
+            'gerencia' => $gerencia,
+            'dias_habiles' => $diasHabiles,
+        ];
     }
 }

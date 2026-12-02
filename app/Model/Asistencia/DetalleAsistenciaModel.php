@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $turno
  * @property \Illuminate\Support\Carbon $fecha
  * @property string $hora_entrada
+ * @property \Illuminate\Support\Carbon|null $fecha_salida
  * @property string|null $hora_salida
  */
 class DetalleAsistenciaModel extends Model
@@ -41,6 +42,7 @@ class DetalleAsistenciaModel extends Model
         'turno',
         'fecha',
         'hora_entrada',
+        'fecha_salida',
         'hora_salida',
     ];
 
@@ -51,6 +53,7 @@ class DetalleAsistenciaModel extends Model
         'turno' => 'string',
         'fecha' => 'date',
         'hora_entrada' => 'string',
+        'fecha_salida' => 'date',
         'hora_salida' => 'string',
     ];
 

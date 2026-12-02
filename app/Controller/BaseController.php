@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Http\LimpiarInputs;
 use App\Interfaces\RenderInterfaces;
 use App\Services\ContextoSesion;
+use App\Services\DataTableEloquent;
 use App\Utils\Config;
 use flight\Engine;
 use InvalidArgumentException;
@@ -65,8 +66,10 @@ abstract class BaseController implements RenderInterfaces
 
     /**
      * Envía una respuesta JSON exitosa estándar.
+     *
+     * @param array<string, mixed> $extra
      */
-    protected function jsonOk(mixed $data = null, string $message = '', int $status = 200): void
+    protected function jsonOk(mixed $data = null, string $message = '', int $status = 200, array $extra = []): void
     {
         $payload = ['ok' => true];
         if ($message !== '') {
@@ -75,19 +78,43 @@ abstract class BaseController implements RenderInterfaces
         if ($data !== null) {
             $payload['data'] = $data;
         }
+        if ($extra !== []) {
+            $payload = array_merge($payload, $extra);
+        }
 
         $this->app->json($payload, $status);
     }
 
     /**
      * Envía una respuesta JSON de error estándar.
+     *
+     * @param array<string, mixed> $extra
      */
-    protected function jsonError(string $message, int $status = 400): void
+    protected function jsonError(string $message, int $status = 400, array $extra = []): void
     {
-        $this->app->json([
+        $payload = array_merge([
             'ok' => false,
             'message' => $message,
-        ], $status);
+        ], $extra);
+
+        $this->app->json($payload, $status);
+    }
+
+    /**
+     * Ejecuta una consulta DataTables Server-Side y maneja errores en formato estándar.
+     *
+     * @param callable(array<string, mixed>): array<string, mixed> $resolver
+     */
+    protected function responderDataTable(callable $resolver, string $mensajeError = 'No se pudo cargar la tabla.'): void
+    {
+        $entrada = $this->entradaDataTable();
+
+        try {
+            $resultado = $resolver($entrada);
+            $this->app->json($resultado, 200);
+        } catch (Throwable) {
+            $this->app->json(DataTableEloquent::error($entrada, $mensajeError), 500);
+        }
     }
 
     /**

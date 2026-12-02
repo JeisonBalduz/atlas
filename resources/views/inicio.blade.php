@@ -226,6 +226,7 @@
         'iconoClase' => 'rounded-xl bg-marca-100 text-marca-800',
         'titulo' => 'Guía de Usuarios Activos <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Cuentas consultadas directamente desde la base de datos',
+        'mostrarRefrescar' => false,
     ])
         @slot('acciones')
             <button type="button" id="btn-ver-usuarios" class="w-full sm:w-auto rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">

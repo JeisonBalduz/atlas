@@ -119,7 +119,7 @@
                         id="fecha_nacimiento"
                         type="text"
                         value="{{ $fechaNacVisual }}"
-                        placeholder="dd-mm-yyyy"
+                        placeholder="Fecha"
                         autocomplete="off"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -156,7 +156,7 @@
             @component('components.select', ['label' => 'Género', 'id' => 'genero', 'name' => 'genero', 'required' => true, 'options' => $generos ?? ['Masculino' => 'Masculino', 'Femenino' => 'Femenino'], 'selected' => $genero_actual ?? ($persona->genero ?? '')]) @endcomponent
 
             @component('components.select', ['label' => 'Parentesco', 'id' => 'parentesco_id', 'name' => 'parentesco_id', 'required' => true, 'search' => true, 'options' => $parentescos ?? [], 'selected' => $familiar->parentesco_id ?? '']) @endcomponent
-            <div data-bloque-tomo-folio class="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2 {{ $mostrarTomoFolio ? '' : 'hidden' }}">
+            <div data-bloque-tomo-folio class="sm:col-span-2 grid-cols-1 gap-4 sm:grid-cols-2 {{ $mostrarTomoFolio ? 'grid' : 'hidden' }}">
                 @component('components.input', ['label' => 'Tomo', 'id' => 'tomo', 'name' => 'tomo', 'value' => ($familiar->tomo ?? 0) > 0 ? $familiar->tomo : '', 'maxlength' => 6, 'required' => $mostrarTomoFolio]) @endcomponent
                 @component('components.input', ['label' => 'Folio', 'id' => 'folio', 'name' => 'folio', 'value' => ($familiar->folio ?? 0) > 0 ? $familiar->folio : '', 'maxlength' => 6, 'required' => $mostrarTomoFolio]) @endcomponent
             </div>
@@ -171,8 +171,7 @@
                 </div>
                 <button type="button"
                     id="btn-toggle-discapacidad-familiar"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $tieneDiscapacidad ? 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500' : 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500' }}">
-                    <i data-lucide="accessibility" class="h-4 w-4" aria-hidden="true"></i>
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $tieneDiscapacidad ? 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500' : 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500' }}">
                     <span data-texto-toggle-disc>{{ $tieneDiscapacidad ? 'Ocultar discapacidad' : 'Asignar discapacidad' }}</span>
                 </button>
             </div>
@@ -180,7 +179,7 @@
             <input type="hidden" id="tiene_discapacidad" name="tiene_discapacidad" value="{{ $tieneDiscapacidad ? '1' : '0' }}" />
             <input type="hidden" id="dt_discapacidad_id" name="dt_discapacidad_id" value="{{ $discapacidad->dt_discapacidad_id ?? '' }}" />
 
-            <div id="panel-discapacidad-familiar" class="{{ $tieneDiscapacidad ? '' : 'hidden' }} rounded-2xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div id="panel-discapacidad-familiar" class="{{ $tieneDiscapacidad ? 'grid' : 'hidden' }} rounded-2xl border border-slate-200 bg-slate-50 p-4 grid-cols-1 gap-4 sm:grid-cols-2">
                 @component('components.select', [
                     'label' => 'Tipo de discapacidad',
                     'id' => 'tipo_discapacidad',
@@ -205,7 +204,7 @@
                     'id' => 'numero_carnet',
                     'name' => 'numero_carnet',
                     'value' => $discapacidad->numero_carnet ?? '',
-                    'placeholder' => 'Ej. CONAPDIS-123456',
+                    'placeholder' => 'Número de carnet CONAPDIS',
                     'maxlength' => 30,
                     'required' => $tieneDiscapacidad,
                 ])
@@ -236,7 +235,7 @@
                             id="fecha_emision_carnet"
                             type="text"
                             value="{{ $fechaEmisionVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -263,7 +262,7 @@
                             id="fecha_vencimiento_carnet"
                             type="text"
                             value="{{ $fechaVencVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -320,10 +319,9 @@
             </a>
             <button
                 type="submit"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Actualizar Familiar</span>
+                Actualizar Familiar
             </button>
         </footer>
     </section>

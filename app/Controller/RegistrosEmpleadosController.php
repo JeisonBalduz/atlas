@@ -92,11 +92,12 @@ final class RegistrosEmpleadosController extends BaseController
         $this->jsonOk($this->catalogos->buscarEmpleadosActivosParaSelect($busqueda, $limite, $incluirPendientes, $sinUsuario, $excluirJubilados));
     }
 
+    /**
+     * [GET/POST] Procesa el DataTable Server-Side de empleados registrados.
+     */
     public function datatable(): void
     {
-        $entrada = $this->entradaDataTable();
-
-        try {
+        $this->responderDataTable(function (array $entrada): array {
             $query = $this->empleadoDataTableService->crearConsultaBase([
                 'persona:persona_id,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,nacionalidad,cedula,fecha_nacimiento',
                 'persona.detallesDiscapacidad:dt_discapacidad_id,persona_id,grado_discapacidad_id,dirigido,numero_carnet,entidad_emisora,descripcion,fecha_emision_carnet,fecha_vencimiento_carnet',
@@ -188,7 +189,7 @@ final class RegistrosEmpleadosController extends BaseController
                         'nacionalidad' => $persona instanceof PersonasModel ? strtoupper((string) $persona->nacionalidad) : '',
                         'cedula_numero' => $persona instanceof PersonasModel ? (int) $persona->cedula : null,
                         'cedula' => $persona instanceof PersonasModel
-                            ? strtoupper((string) $persona->nacionalidad) . '-' . (string) $persona->cedula
+                            ? CatalogosService::formatearCedula($persona->nacionalidad, $persona->cedula)
                             : '',
                         'foto_url' => $persona instanceof PersonasModel
                             ? ExploradorArchivosService::resolverFotoPorCedula((int) $persona->cedula)
@@ -246,13 +247,8 @@ final class RegistrosEmpleadosController extends BaseController
                 ];
             }
 
-            $this->app->json($resultado, 200);
-        } catch (Throwable) {
-            $this->app->json(
-                DataTableEloquent::error($entrada, 'Error interno al consultar el listado de trabajadores.'),
-                500
-            );
-        }
+            return $resultado;
+        }, 'Error interno al consultar el listado de trabajadores.');
     }
 
     public function show(string $id): void

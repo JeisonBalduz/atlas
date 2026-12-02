@@ -24,6 +24,7 @@ final class RegistroAusenciaController extends BaseController
 {
     private AusenciasRepososService $ausenciasService;
     private VacacionesService $vacacionesService;
+    private ExploradorArchivosService $exploradorArchivos;
 
     public function __construct(
         Engine $app,
@@ -32,10 +33,12 @@ final class RegistroAusenciaController extends BaseController
         ?AusenciasRepososService $ausenciasService = null,
         ?VacacionesService $vacacionesService = null,
         private ?GestorDocumentos $gestorDocumentos = null,
+        ?ExploradorArchivosService $exploradorArchivos = null,
     ) {
         parent::__construct($app, $config);
         $this->ausenciasService = $ausenciasService ?? new AusenciasRepososService();
         $this->vacacionesService = $vacacionesService ?? new VacacionesService();
+        $this->exploradorArchivos = $exploradorArchivos ?? new ExploradorArchivosService();
     }
 
     public function render(): void
@@ -53,76 +56,20 @@ final class RegistroAusenciaController extends BaseController
     /**
      * [GET] Lista ausencias justificadas reales cruzando `vw_ausencias_justificadas`, `vw_detalle_permisos` y `vw_detalle_reposos`.
      */
+    /**
+     * [GET] Lista únicamente la ausencia más actual por trabajador filtrable por tipo y rango de fechas.
+     */
     public function listar(): void
     {
         try {
-            $ausencias = $this->ausenciasService->listarAusenciasJustificadas(['limite' => 250]);
-            $idsPermisos = [];
-            $idsReposos = [];
-            foreach ($ausencias as $filaBase) {
-                $ausenciaId = (int) ($filaBase->ausencia_id ?? 0);
-                if ($ausenciaId <= 0) {
-                    continue;
-                }
-                if ((string) ($filaBase->tipo_ausencia_descripcion ?? 'Permiso') === 'Permiso') {
-                    $idsPermisos[] = $ausenciaId;
-                } else {
-                    $idsReposos[] = $ausenciaId;
-                }
-            }
+            $query = $this->app->request()->query;
+            $filtros = [
+                'tipo_ausencia' => is_string($query['tipo_ausencia'] ?? null) ? trim($query['tipo_ausencia']) : null,
+                'fecha_inicio' => is_string($query['fecha_inicio'] ?? null) ? trim($query['fecha_inicio']) : null,
+                'fecha_fin' => is_string($query['fecha_fin'] ?? null) ? trim($query['fecha_fin']) : null,
+            ];
 
-            $permisosPorAusencia = [];
-            if ($idsPermisos !== []) {
-                foreach ($this->ausenciasService->listarDetallePermisos(['ausencia_ids' => $idsPermisos]) as $permObj) {
-                    $perm = (array) $permObj;
-                    $permisosPorAusencia[(int) ($perm['ausencia_id'] ?? 0)] = $perm;
-                }
-            }
-
-            $repososPorAusencia = [];
-            if ($idsReposos !== []) {
-                foreach ($this->ausenciasService->listarDetalleReposos(['ausencia_ids' => $idsReposos]) as $repObj) {
-                    $rep = (array) $repObj;
-                    $repososPorAusencia[(int) ($rep['ausencia_id'] ?? 0)] = $rep;
-                }
-            }
-
-            $todosIdsAusencias = array_values(array_unique(array_merge($idsPermisos, $idsReposos)));
-            $familiaresPorAusencia = $this->ausenciasService->mapaFamiliaresPorAusencias($todosIdsAusencias);
-
-            $datos = [];
-            foreach ($ausencias as $filaObj) {
-                $fila = (array) $filaObj;
-                $id = (int) ($fila['ausencia_id'] ?? 0);
-                $tipoTexto = (string) ($fila['tipo_ausencia_descripcion'] ?? 'Permiso');
-                $detalle = '—';
-
-                if ($tipoTexto === 'Permiso' && isset($permisosPorAusencia[$id])) {
-                    $permisoItem = $permisosPorAusencia[$id];
-                    $detalle = implode(' · ', array_filter([(string) ($permisoItem['permiso'] ?? ''), (string) ($permisoItem['motivo'] ?? '')]));
-                } elseif (isset($repososPorAusencia[$id])) {
-                    $reposoItem = $repososPorAusencia[$id];
-                    $detalle = implode(' · ', array_filter([(string) ($reposoItem['tipo_reposo'] ?? ''), (string) ($reposoItem['motivo_reposo'] ?? '')]));
-                }
-
-                $familiarAsignado = $familiaresPorAusencia[$id] ?? null;
-
-                $datos[] = [
-                    'ausencia_id' => $id,
-                    'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
-                    'cedula' => (string) ($fila['cedula'] ?? '—'),
-                    'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
-                    'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
-                    'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
-                    'tipo_texto' => $tipoTexto,
-                    'detalle' => $detalle !== '' ? $detalle : $tipoTexto,
-                    'fecha_inicio' => (string) ($fila['fecha_inicio'] ?? ''),
-                    'fecha_fin' => (string) ($fila['fecha_fin'] ?? ''),
-                    'dias_ausencia' => (int) ($fila['dias_ausencia'] ?? 0),
-                    'familiar_nombre' => $familiarAsignado['nombre_completo'] ?? null,
-                    'familiar_parentesco' => $familiarAsignado['parentesco'] ?? null,
-                ];
-            }
+            $datos = $this->ausenciasService->listarVigentesPorTrabajador($filtros);
 
             $this->app->json([
                 'ok' => true,
@@ -145,61 +92,43 @@ final class RegistroAusenciaController extends BaseController
         }
 
         try {
-            $lista = $this->ausenciasService->listarAusenciasJustificadas(['ausencia_id' => $ausenciaId, 'limite' => 1]);
-            $baseObj = $lista[0] ?? null;
-            if ($baseObj === null) {
+            $respuesta = $this->ausenciasService->obtenerDetalleAusencia($ausenciaId);
+            if ($respuesta === null) {
                 $this->jsonError('Ausencia justificada no encontrada.', 404);
                 return;
-            }
-            $base = (array) $baseObj;
-            $empId = (int) ($base['empleado_id'] ?? 0);
-
-            $departamento = (string) (DB::table('empleados')
-                ->leftJoin('departamentos', 'departamentos.departamento_id', '=', 'empleados.departamento_id')
-                ->where('empleados.empleado_id', $empId)
-                ->value('departamentos.departamento') ?? '');
-
-            $tipoTexto = (string) ($base['tipo_ausencia_descripcion'] ?? 'Permiso');
-            $respuesta = [
-                'ausencia_id' => $ausenciaId,
-                'empleado_id' => $empId,
-                'cedula' => (string) ($base['cedula'] ?? ''),
-                'nombre_completo' => (string) ($base['nombre_completo'] ?? ''),
-                'departamento' => $departamento,
-                'tipo_texto' => $tipoTexto,
-                'fecha_inicio' => (string) ($base['fecha_inicio'] ?? ''),
-                'fecha_fin' => (string) ($base['fecha_fin'] ?? ''),
-                'dias_ausencia' => (int) ($base['dias_ausencia'] ?? 0),
-                'familiar' => $this->ausenciasService->obtenerFamiliarAsignado($ausenciaId),
-                'historial' => $this->ausenciasService->listarHistorialAusencia($ausenciaId),
-            ];
-
-            if ($tipoTexto === 'Permiso') {
-                $permObj = $this->ausenciasService->listarDetallePermisos(['ausencia_id' => $ausenciaId, 'limite' => 1])[0] ?? null;
-                $perm = $permObj !== null ? (array) $permObj : [];
-                $tpPermisoRow = DB::table('detalle_permiso')->where('ausencia_id', $ausenciaId)->first(['tppermiso_id']);
-                $respuesta['tppermiso_id'] = $tpPermisoRow !== null ? (int) $tpPermisoRow->tppermiso_id : null;
-                $respuesta['tipo_catalogo'] = (string) ($perm['permiso'] ?? 'Permiso');
-                $respuesta['motivo'] = (string) ($perm['motivo'] ?? '');
-                $respuesta['remunerable'] = ((string) ($perm['remunerable_descripcion'] ?? 'No')) === 'Sí';
-                $respuesta['fecha_solicitud'] = (string) ($perm['fecha_solicitud'] ?? '');
-            } else {
-                $repObj = $this->ausenciasService->listarDetalleReposos(['ausencia_id' => $ausenciaId, 'limite' => 1])[0] ?? null;
-                $rep = $repObj !== null ? (array) $repObj : [];
-                $dtReposoId = isset($rep['dtreposo_id']) ? (int) $rep['dtreposo_id'] : 0;
-                $tpReposoRow = DB::table('detalle_reposo')->where('ausencia_id', $ausenciaId)->first(['tpreposo_id']);
-                $respuesta['dtreposo_id'] = $dtReposoId > 0 ? $dtReposoId : null;
-                $respuesta['tpreposo_id'] = $tpReposoRow !== null ? (int) $tpReposoRow->tpreposo_id : null;
-                $respuesta['tipo_catalogo'] = (string) ($rep['tipo_reposo'] ?? 'Reposo médico');
-                $respuesta['institucion'] = (string) ($rep['institucion_emisora'] ?? 'No especificada');
-                $respuesta['doctor'] = (string) ($rep['doctor'] ?? 'No especificado');
-                $respuesta['descripcion'] = (string) ($rep['motivo_reposo'] ?? '');
-                $respuesta['fecha_solicitud'] = (string) ($rep['fecha_solicitud'] ?? '');
             }
 
             $this->jsonOk($respuesta);
         } catch (Throwable) {
             $this->jsonError('Error al consultar el detalle de la ausencia.', 500);
+        }
+    }
+
+    /**
+     * [GET] Devuelve el perfil del empleado y su historial completo de permisos y reposos para consulta/edición.
+     */
+    public function historialEmpleado(string $empleadoId): void
+    {
+        $empId = $this->idPositivo($empleadoId, 'trabajador');
+        if ($empId === null) {
+            return;
+        }
+
+        try {
+            $perfil = $this->exploradorArchivos->perfilEmpleado($empId);
+            if ($perfil === null) {
+                $this->jsonError('No se encontró la ficha del trabajador seleccionado.', 404);
+                return;
+            }
+
+            $registros = $this->ausenciasService->obtenerHistorialPorEmpleado($empId);
+
+            $this->jsonOk([
+                'perfil' => $perfil,
+                'registros' => $registros,
+            ]);
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar el historial de ausencias del trabajador.', 500);
         }
     }
 
@@ -332,12 +261,10 @@ final class RegistroAusenciaController extends BaseController
 
                 // Exigir confirmación explícita antes de subir archivos y suspender vacaciones activas
                 if ($vacacionesAfectadas !== [] && !$confirmarInterrupcion) {
-                    $this->app->json([
-                        'ok' => false,
-                        'requiere_confirmacion' => true,
-                        'message' => 'El trabajador posee vacaciones activas que se cruzan con este reposo médico. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y registrar el reposo.',
-                        'vacaciones_afectadas' => $vacacionesAfectadas,
-                    ], 409);
+                    $this->responderConflictoVacaciones(
+                        'El trabajador posee vacaciones activas que se cruzan con este reposo médico. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y registrar el reposo.',
+                        $vacacionesAfectadas
+                    );
                     return;
                 }
             }
@@ -537,12 +464,10 @@ final class RegistroAusenciaController extends BaseController
             );
 
             if ($vacacionesAfectadas !== [] && !$confirmarInterrupcion) {
-                $this->app->json([
-                    'ok' => false,
-                    'requiere_confirmacion' => true,
-                    'message' => 'El reposo médico modificado se cruza con vacaciones activas. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y guardar los cambios.',
-                    'vacaciones_afectadas' => $vacacionesAfectadas,
-                ], 409);
+                $this->responderConflictoVacaciones(
+                    'El reposo médico modificado se cruza con vacaciones activas. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y guardar los cambios.',
+                    $vacacionesAfectadas
+                );
                 return;
             }
 
@@ -595,6 +520,7 @@ final class RegistroAusenciaController extends BaseController
             return;
         }
 
+        $nuevaFechaInicio = trim((string) $input->get('nueva_fecha_inicio', ''));
         $nuevaFechaFin = trim((string) $input->get('nueva_fecha_fin'));
         $observacion = substr(trim((string) $input->get('observacion', '')), 0, 400);
         $confirmarInterrupcion = filter_var(
@@ -621,6 +547,11 @@ final class RegistroAusenciaController extends BaseController
                 ? $ausencia->fecha_fin->format('Y-m-d')
                 : substr((string) $ausencia->fecha_fin, 0, 10);
 
+            $inicioExtension = $nuevaFechaInicio !== '' ? $nuevaFechaInicio : $fechaInicioActual;
+            if ($nuevaFechaFin < $inicioExtension) {
+                $this->jsonError('La nueva fecha fin debe ser mayor o igual a la nueva fecha inicio.', 422);
+                return;
+            }
             if ($nuevaFechaFin <= $fechaFinActual) {
                 $this->jsonError('La nueva fecha fin debe ser posterior a la culminación actual del reposo.', 422);
                 return;
@@ -639,17 +570,15 @@ final class RegistroAusenciaController extends BaseController
 
             $vacacionesAfectadas = $this->ausenciasService->buscarVacacionesSolapadasPorAusencia(
                 $ausenciaId,
-                $fechaInicioActual,
+                $inicioExtension,
                 $nuevaFechaFin,
                 $this->vacacionesService
             );
             if ($vacacionesAfectadas !== [] && !$confirmarInterrupcion) {
-                $this->app->json([
-                    'ok' => false,
-                    'requiere_confirmacion' => true,
-                    'message' => 'La extensión del reposo se cruza con vacaciones activas del trabajador. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y extender el reposo.',
-                    'vacaciones_afectadas' => $vacacionesAfectadas,
-                ], 409);
+                $this->responderConflictoVacaciones(
+                    'La extensión del reposo se cruza con vacaciones activas del trabajador. Confirma si deseas suspender las vacaciones, devolver los días no disfrutados y extender el reposo.',
+                    $vacacionesAfectadas
+                );
                 return;
             }
 
@@ -670,7 +599,8 @@ final class RegistroAusenciaController extends BaseController
                 $observacion,
                 (int) $documentoIvss->documentos_id,
                 $this->vacacionesService,
-                $confirmarInterrupcion
+                $confirmarInterrupcion,
+                $inicioExtension
             );
 
             $mensaje = 'Reposo médico extendido correctamente (+' . $resultado['dias_agregados'] . ' días).';
@@ -682,6 +612,21 @@ final class RegistroAusenciaController extends BaseController
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo extender el reposo médico.', 422);
         }
+    }
+
+    /**
+     * Emite la respuesta estándar HTTP 409 cuando un reposo médico se cruza con vacaciones activas.
+     *
+     * @param list<array<string, mixed>> $vacacionesAfectadas
+     */
+    private function responderConflictoVacaciones(string $mensaje, array $vacacionesAfectadas): void
+    {
+        $this->app->json([
+            'ok' => false,
+            'requiere_confirmacion' => true,
+            'message' => $mensaje,
+            'vacaciones_afectadas' => $vacacionesAfectadas,
+        ], 409);
     }
 
     /**

@@ -1,66 +1,109 @@
 import { crearBadgeEstatus, resolverVarianteEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
-import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { formatearFecha, parsearFechaFlexible } from '/js/utils/formatearFecha.js';
 
+/**
+ * Resuelve la variante de color del badge de estatus vacacional.
+ * @param {string} estatus
+ * @returns {string}
+ */
 export const varianteEstatusVacaciones = (estatus) => resolverVarianteEstatus(estatus);
 
+/**
+ * Construye el dropdown negro de acciones para cada solicitud de vacaciones.
+ * @param {Object} fila
+ * @param {boolean} [esAdmin=false]
+ * @returns {string}
+ */
 const renderAccionesVacaciones = (fila, esAdmin = false) => {
   const id = fila.solicitud_vacaciones_id;
   const estatusNum = Number(fila.estatus);
-  const botones = [
-    crearBotonAccion({
+  const requiereGerencia = Boolean(fila.requiere_gerencia ?? fila.gerencia);
+  const items = [
+    {
       accion: 'mostrar',
       id,
       etiqueta: 'Ver',
       icono: 'eye',
       variante: 'marca',
-    }),
+      titulo: `Ver detalle de solicitud #${id}`,
+    },
   ];
 
   if (!esAdmin) {
-    return crearGrupoBotones(botones);
+    return crearDropdownAcciones({ etiqueta: 'Acciones', items });
   }
 
-  botones.push(
-    crearBotonAccion({
-      accion: 'aprobar-rrhh',
-      id,
-      etiqueta: 'RRHH',
-      titulo: 'Aprobar (Recursos Humanos)',
-      icono: 'check',
-      variante: 'green',
-      deshabilitado: estatusNum === 2 || estatusNum === 4,
-    }),
-    crearBotonAccion({
+  items.push({
+    accion: 'editar',
+    id,
+    etiqueta: 'Editar',
+    icono: 'pencil',
+    variante: 'zinc',
+    titulo: `Editar solicitud #${id}`,
+  });
+
+  if (requiereGerencia) {
+    items.push({
       accion: 'aprobar-gerencia',
       id,
-      etiqueta: 'Gerencia',
-      titulo: 'Aprobar (Gerencia)',
+      etiqueta: 'Aprobar (Gerencia)',
       icono: 'shield-check',
       variante: 'sky',
-      deshabilitado: estatusNum === 4,
-    }),
-    crearBotonAccion({
-      accion: 'suspender',
+      separadorSuperior: true,
+      deshabilitado: estatusNum === 4 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+      titulo: 'Aprobar solicitud por Gerencia',
+    });
+  }
+
+  items.push(
+    {
+      accion: 'aprobar-rrhh',
       id,
-      etiqueta: 'Suspender',
-      titulo: 'Suspender vacaciones y reintegrar días',
-      icono: 'pause-circle',
-      variante: 'yellow',
-      deshabilitado: estatusNum === 6 || estatusNum === 0,
-    }),
-    crearBotonAccion({
-      accion: 'editar',
+      etiqueta: 'Aprobar (Recursos Humanos)',
+      icono: 'check',
+      variante: 'green',
+      separadorSuperior: !requiereGerencia,
+      deshabilitado: estatusNum === 2 || estatusNum === 4 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+      titulo: 'Aprobar solicitud por Recursos Humanos',
+    },
+    {
+      accion: 'negar-rrhh',
       id,
-      etiqueta: 'Editar',
-      icono: 'pencil',
-      variante: 'zinc',
-    })
+      etiqueta: 'Negar (Recursos Humanos)',
+      icono: 'x',
+      variante: 'red',
+      separadorSuperior: true,
+      deshabilitado: estatusNum === 3 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+      titulo: 'Negar solicitud por Recursos Humanos',
+    }
   );
 
-  return crearGrupoBotones(botones);
+  if (requiereGerencia) {
+    items.push({
+      accion: 'negar-gerencia',
+      id,
+      etiqueta: 'Negar (Gerencia)',
+      icono: 'shield-x',
+      variante: 'red',
+      deshabilitado: estatusNum === 5 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+      titulo: 'Negar solicitud por Gerencia',
+    });
+  }
+
+  items.push({
+    accion: 'suspender',
+    id,
+    etiqueta: 'Suspender',
+    icono: 'pause-circle',
+    variante: 'yellow',
+    separadorSuperior: true,
+    deshabilitado: estatusNum === 6 || estatusNum === 7 || estatusNum === 0,
+    titulo: 'Suspender vacaciones y reintegrar días',
+  });
+
+  return crearDropdownAcciones({ etiqueta: 'Acciones', items });
 };
 
 export const columnasTablaVacaciones = (esAdmin = false) => [
@@ -90,12 +133,22 @@ export const columnasTablaVacaciones = (esAdmin = false) => [
   {
     data: 'fecha_inicio',
     defaultContent: '—',
-    render: (valorCelda) => `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`,
+    render: (valorCelda, tipoRender) => {
+      if (tipoRender === 'sort' || tipoRender === 'type') {
+        return parsearFechaFlexible(valorCelda)?.iso || String(valorCelda || '');
+      }
+      return `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`;
+    },
   },
   {
     data: 'fecha_final',
     defaultContent: '—',
-    render: (valorCelda) => `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`,
+    render: (valorCelda, tipoRender) => {
+      if (tipoRender === 'sort' || tipoRender === 'type') {
+        return parsearFechaFlexible(valorCelda)?.iso || String(valorCelda || '');
+      }
+      return `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`;
+    },
   },
   {
     data: 'estatus_descripcion',

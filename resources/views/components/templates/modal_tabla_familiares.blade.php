@@ -25,14 +25,20 @@
             <div class="text-xs text-zinc-600">
                 Total registrados: <strong data-total-familiares class="text-zinc-900">0</strong>
             </div>
-            <a
-                data-enlace-agregar-familiar
-                href="/empleado/registrar/familiar"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
-            >
-                <i data-lucide="user-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Agregar familiar</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @component('components.boton_refrescar_tabla', [
+                    'titulo' => 'Refrescar carga familiar del trabajador',
+                ])
+                @endcomponent
+                <a
+                    data-enlace-agregar-familiar
+                    href="/empleado/registrar/familiar"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
+                >
+                    <i data-lucide="user-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>Agregar familiar</span>
+                </a>
+            </div>
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200">

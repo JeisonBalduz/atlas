@@ -1,0 +1,154 @@
+import { GestorDataTable } from '/js/class/GestorDataTable.js';
+import { Solicitud } from '/js/class/Solicitud.js';
+import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
+import { vincularFilasDesplegables } from '/js/components/tabla/filaDesplegable.js';
+import { mostrarToast } from '/js/components/toast/toast.js';
+import {
+  columnasTablaDetallesAusencias,
+  renderSubtablaHistorialAusencias,
+} from '/js/templates/tabla_detalles_ausencias.js';
+import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
+
+/**
+ * Actualiza los contadores KPI superiores de Detalles de Ausencias.
+ *
+ * @param {Object} resumen
+ * @returns {void}
+ */
+const actualizarTarjetasResumen = (resumen) => {
+  if (!resumen) return;
+  const empleadosEl = document.getElementById('resumen-aus-det-empleados');
+  const totalEl = document.getElementById('resumen-aus-det-total');
+  const familiarEl = document.getElementById('resumen-aus-det-familiar');
+  const permisosEl = document.getElementById('resumen-aus-det-permisos');
+  const repososEl = document.getElementById('resumen-aus-det-reposos');
+
+  if (empleadosEl && resumen.total_empleados !== undefined) empleadosEl.textContent = String(resumen.total_empleados);
+  if (totalEl && resumen.total_ausencias !== undefined) totalEl.textContent = String(resumen.total_ausencias);
+  if (familiarEl && resumen.total_por_familiar !== undefined) familiarEl.textContent = String(resumen.total_por_familiar);
+  if (permisosEl && resumen.total_permisos !== undefined) permisosEl.textContent = String(resumen.total_permisos);
+  if (repososEl && resumen.total_reposos !== undefined) repososEl.textContent = String(resumen.total_reposos);
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarSelectsPersonalizados();
+
+  const filtroTipo = document.getElementById('filtro-aus-det-tipo');
+  const filtroPorFamiliar = document.getElementById('filtro-aus-det-por-familiar');
+  const filtroParentesco = document.getElementById('filtro-aus-det-parentesco');
+  const filtroTpPermiso = document.getElementById('filtro-aus-det-tppermiso');
+  const filtroTpReposo = document.getElementById('filtro-aus-det-tpreposo');
+  const filtroFechaInicio = document.getElementById('filtro-aus-det-fecha-inicio');
+  const filtroFechaFin = document.getElementById('filtro-aus-det-fecha-fin');
+  const filtroCargo = document.getElementById('filtro-aus-det-cargo');
+  const filtroDepartamento = document.getElementById('filtro-aus-det-departamento');
+  const filtroDependencia = document.getElementById('filtro-aus-det-dependencia');
+
+  const tabla = new GestorDataTable('#tabla-detalles-ausencias', {
+    datos: [],
+    ordenInicial: [[1, 'asc']],
+    columnas: columnasTablaDetallesAusencias(),
+  });
+
+  vincularFilasDesplegables({
+    tabla,
+    renderSubtabla: renderSubtablaHistorialAusencias,
+  });
+
+  /**
+   * Construye los parámetros activos para consultar `GET /api/ausencias/detalles`.
+   *
+   * @returns {Record<string, string>}
+   */
+  const construirParametrosConsulta = () => {
+    const params = leerFiltros({
+      tipoAusencia: filtroTipo,
+      parentesco: filtroParentesco,
+      fechaInicio: rangoFechas?.inicio,
+      fechaFin: rangoFechas?.fin,
+      cargo: filtroCargo,
+      departamento: filtroDepartamento,
+      dependencia: filtroDependencia,
+    });
+
+    const valPorFamiliar = String(filtroPorFamiliar?.value || 'todos').trim();
+    if (valPorFamiliar && valPorFamiliar !== 'todos') {
+      params.por_familiar = valPorFamiliar;
+    }
+
+    const valTpPermiso = String(filtroTpPermiso?.value || 'todos').trim();
+    if (valTpPermiso && valTpPermiso !== 'todos') {
+      params.tppermiso_id = valTpPermiso;
+    }
+
+    const valTpReposo = String(filtroTpReposo?.value || 'todos').trim();
+    if (valTpReposo && valTpReposo !== 'todos') {
+      params.tpreposo_id = valTpReposo;
+    }
+
+    return params;
+  };
+
+  /**
+   * Consulta el detalle general de ausencias agrupado por trabajador.
+   *
+   * @returns {Promise<void>}
+   */
+  const cargarDetallesAusencias = async () => {
+    const res = await Solicitud.get('/api/ausencias/detalles', {
+      params: construirParametrosConsulta(),
+      claveCancelacion: 'ausencias-detalles',
+    });
+    if (res.aborted) return;
+    if (!res.ok || !res.data?.ok) {
+      mostrarToast('error', res.message || 'No se pudo consultar el detalle general de ausencias.');
+      return;
+    }
+
+    actualizarTarjetasResumen(res.data.resumen);
+    tabla.actualizarDatos(Array.isArray(res.data.data) ? res.data.data : []);
+  };
+
+  const rangoFechas = inicializarRangoFechasDobleFormato(filtroFechaInicio, filtroFechaFin, {
+    alCambiarRango: cargarDetallesAusencias,
+  });
+
+  [
+    filtroTipo,
+    filtroPorFamiliar,
+    filtroParentesco,
+    filtroTpPermiso,
+    filtroTpReposo,
+    filtroCargo,
+    filtroDepartamento,
+    filtroDependencia,
+  ].forEach((controlFiltro) => {
+    controlFiltro?.addEventListener('change', cargarDetallesAusencias);
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [
+      filtroTipo,
+      filtroPorFamiliar,
+      filtroParentesco,
+      filtroTpPermiso,
+      filtroTpReposo,
+      filtroFechaInicio,
+      filtroFechaFin,
+      filtroCargo,
+      filtroDepartamento,
+      filtroDependencia,
+    ],
+    alLimpiar: () => {
+      rangoFechas?.inicio?.limpiar();
+      rangoFechas?.fin?.limpiar();
+      rangoFechas?.fin?.cal?.set?.('minDate', '1930-01-01');
+    },
+    recargar: cargarDetallesAusencias,
+  });
+
+  cargarDetallesAusencias();
+});

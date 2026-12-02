@@ -2,7 +2,7 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
-import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { formatearFecha, formatearHora12h } from '/js/utils/formatearFecha.js';
 
 /**
  * Construye el dropdown negro sólido de acciones para cada fila de asistencia.
@@ -73,22 +73,33 @@ export const columnasTablaAsistencia = () => [
   {
     data: 'fecha',
     defaultContent: '—',
-    render: (valorCelda) => `<span class="whitespace-nowrap">${formatearFecha(valorCelda)}</span>`,
-  },
-  {
-    data: 'hora_entrada',
-    className: 'text-center',
-    defaultContent: '—',
-    render: (valorCelda) => `<span class="font-semibold text-zinc-900">${valorCelda || '—'}</span>`,
+    render: (valorCelda, _tipoRender, filaRegistro) => {
+      const fechaTexto = filaRegistro.fecha_inicio || formatearFecha(valorCelda);
+      const hora12 = filaRegistro.hora_entrada_12h || formatearHora12h(filaRegistro.hora_entrada);
+      return `
+        <div class="whitespace-nowrap">
+          <span class="block text-xs font-medium text-zinc-500">${fechaTexto}</span>
+          <span class="block text-sm font-semibold text-zinc-900">${hora12}</span>
+        </div>
+      `;
+    },
   },
   {
     data: 'hora_salida',
-    className: 'text-center',
     defaultContent: '',
-    render: (valorCelda) =>
-      valorCelda
-        ? `<span class="font-semibold text-zinc-900">${valorCelda}</span>`
-        : '<span class="text-xs text-zinc-400">Pendiente</span>',
+    render: (valorCelda, _tipoRender, filaRegistro) => {
+      if (!valorCelda) {
+        return '<span class="text-xs text-zinc-400">Pendiente</span>';
+      }
+      const fechaTexto = filaRegistro.fecha_fin || formatearFecha(filaRegistro.fecha_salida || filaRegistro.fecha);
+      const hora12 = filaRegistro.hora_salida_12h || formatearHora12h(valorCelda);
+      return `
+        <div class="whitespace-nowrap">
+          <span class="block text-xs font-medium text-zinc-500">${fechaTexto}</span>
+          <span class="block text-sm font-semibold text-zinc-900">${hora12}</span>
+        </div>
+      `;
+    },
   },
   {
     data: 'estado_jornada',

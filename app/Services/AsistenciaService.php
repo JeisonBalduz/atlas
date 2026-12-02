@@ -55,7 +55,7 @@ final class AsistenciaService extends BaseVistaService
         try {
             $nominaActiva = (int) DB::table('empleados')->where('estatus_actual', 1)->count();
             $conteosAsistencia = DB::table('detalle_asistencia')
-                ->where('fecha', $dia)
+                ->whereDate('fecha', $dia)
                 ->selectRaw(
                     'COUNT(DISTINCT empleado_id) AS presentes_hoy, '
                     . 'COUNT(*) FILTER (WHERE hora_salida IS NULL) AS en_jornada_hoy, '
@@ -89,11 +89,13 @@ final class AsistenciaService extends BaseVistaService
     }
 
     /**
-     * Lista registros reales de `detalle_asistencia` enriquecidos con datos del trabajador para DataTables.
+     * Lista registros reales de `detalle_asistencia` enriquecidos con datos del trabajador para DataTables,
+     * con soporte de filtros por fecha exacta, rango de fechas (`fecha_inicio`/`fecha_fin`), departamento y turno.
      *
+     * @param array{departamento_id?: ?int, turno?: ?string, fecha_inicio?: ?string, fecha_fin?: ?string} $filtros
      * @return list<array<string, mixed>>
      */
-    public function listarRegistrosDetallados(?string $fecha = null, int $limite = 250): array
+    public function listarRegistrosDetallados(?string $fecha = null, int $limite = 250, array $filtros = []): array
     {
         $query = DB::table('detalle_asistencia')
             ->join('empleados', 'empleados.empleado_id', '=', 'detalle_asistencia.empleado_id')
@@ -107,6 +109,7 @@ final class AsistenciaService extends BaseVistaService
                 'detalle_asistencia.turno',
                 'detalle_asistencia.fecha',
                 'detalle_asistencia.hora_entrada',
+                'detalle_asistencia.fecha_salida',
                 'detalle_asistencia.hora_salida',
                 'empleados.codigo_empleado',
                 'personas.nacionalidad',
@@ -123,8 +126,24 @@ final class AsistenciaService extends BaseVistaService
             ->orderByDesc('detalle_asistencia.dtasistencia_id')
             ->limit(max(1, min($limite, 500)));
 
-        if ($fecha !== null && trim($fecha) !== '') {
-            $query->where('detalle_asistencia.fecha', trim($fecha));
+        if (!empty($filtros['departamento_id']) && (int) $filtros['departamento_id'] > 0) {
+            $query->where('empleados.departamento_id', (int) $filtros['departamento_id']);
+        }
+
+        $turnoFiltro = trim((string) ($filtros['turno'] ?? ''));
+        if ($turnoFiltro !== '' && strtolower($turnoFiltro) !== 'todos') {
+            $query->where('detalle_asistencia.turno', $turnoFiltro);
+        }
+
+        if (!empty($filtros['fecha_inicio'])) {
+            $query->whereDate('detalle_asistencia.fecha', '>=', trim((string) $filtros['fecha_inicio']));
+        }
+        if (!empty($filtros['fecha_fin'])) {
+            $query->whereDate('detalle_asistencia.fecha', '<=', trim((string) $filtros['fecha_fin']));
+        }
+
+        if ($fecha !== null && trim($fecha) !== '' && empty($filtros['fecha_inicio']) && empty($filtros['fecha_fin'])) {
+            $query->whereDate('detalle_asistencia.fecha', trim($fecha));
         }
 
         $salida = [];
@@ -138,24 +157,45 @@ final class AsistenciaService extends BaseVistaService
                 (string) ($fila['segundo_apellido'] ?? '')
             );
 
-            $horaEntrada = substr((string) ($fila['hora_entrada'] ?? ''), 0, 5);
-            $horaSalida = !empty($fila['hora_salida']) ? substr((string) $fila['hora_salida'], 0, 5) : '';
+            $fechaIso = substr((string) ($fila['fecha'] ?? ''), 0, 10);
+            $horaEntrada24 = substr((string) ($fila['hora_entrada'] ?? ''), 0, 5);
+            $horaEntrada12h = self::formatearHora12h((string) ($fila['hora_entrada'] ?? '')) ?? $horaEntrada24;
+            $fechaInicioVisual = $this->formatearFechaVisual($fechaIso) ?? '—';
+
+            $horaSalidaRaw = (string) ($fila['hora_salida'] ?? '');
+            $tieneSalida = trim($horaSalidaRaw) !== '';
+            $horaSalida24 = $tieneSalida ? substr($horaSalidaRaw, 0, 5) : '';
+            $horaSalida12h = $tieneSalida ? self::formatearHora12h($horaSalidaRaw) : null;
+
+            $fechaSalidaIso = $tieneSalida
+                ? substr((string) (($fila['fecha_salida'] ?? '') !== '' ? $fila['fecha_salida'] : $fechaIso), 0, 10)
+                : null;
+            $fechaFinVisual = $fechaSalidaIso !== null ? $this->formatearFechaVisual($fechaSalidaIso) : null;
 
             $salida[] = [
                 'dtasistencia_id' => (int) ($fila['dtasistencia_id'] ?? 0),
                 'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
                 'codigo_empleado' => (string) ($fila['codigo_empleado'] ?? '—'),
-                'cedula' => strtoupper((string) ($fila['nacionalidad'] ?? 'V')) . '-' . (string) ($fila['cedula'] ?? ''),
+                'cedula' => CatalogosService::formatearCedula($fila['nacionalidad'] ?? 'V', $fila['cedula'] ?? ''),
                 'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((string) ($fila['cedula'] ?? '')),
                 'nombre_completo' => $nombreMostrar,
                 'nivel_academico' => (string) ($fila['nivel_academico'] ?? ''),
                 'departamento' => (string) ($fila['departamento'] ?? 'Sin asignar'),
                 'cargo' => (string) ($fila['cargo'] ?? 'Sin cargo'),
                 'turno' => (string) ($fila['turno'] ?? 'Diurno'),
-                'fecha' => substr((string) ($fila['fecha'] ?? ''), 0, 10),
-                'hora_entrada' => $horaEntrada,
-                'hora_salida' => $horaSalida,
-                'estado_jornada' => $horaSalida !== '' ? 'Completada' : 'En jornada',
+                'fecha' => $fechaIso,
+                'fecha_inicio' => $fechaInicioVisual,
+                'fecha_salida' => $fechaSalidaIso,
+                'fecha_fin' => $fechaFinVisual,
+                'hora_entrada' => $horaEntrada24,
+                'hora_entrada_12h' => $horaEntrada12h,
+                'inicio_completo' => "{$fechaInicioVisual} · {$horaEntrada12h}",
+                'hora_salida' => $horaSalida24,
+                'hora_salida_12h' => $horaSalida12h,
+                'fin_completo' => $horaSalida12h !== null && $fechaFinVisual !== null
+                    ? "{$fechaFinVisual} · {$horaSalida12h}"
+                    : null,
+                'estado_jornada' => $tieneSalida ? 'Completada' : 'En jornada',
             ];
         }
 
@@ -169,7 +209,7 @@ final class AsistenciaService extends BaseVistaService
      */
     public function consultarEstadoEmpleado(int $empleadoId, ?string $fecha = null): array
     {
-        $dia = $fecha !== null && trim($fecha) !== '' ? trim($fecha) : date('Y-m-d');
+        $dia = $this->resolverFecha($fecha);
 
         $empleado = EmpleadosModel::query()
             ->with(['persona', 'cargo', 'departamento'])
@@ -190,28 +230,44 @@ final class AsistenciaService extends BaseVistaService
         $reposo = $this->buscarReposoActivo($empleadoId, $dia);
         $asistenciaDia = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->where('fecha', $dia)
+            ->whereDate('fecha', $dia)
             ->orderByDesc('dtasistencia_id')
             ->first();
+
+        $asistenciaHoy = null;
+        if ($asistenciaDia instanceof DetalleAsistenciaModel) {
+            $fechaIniVis = $this->formatearFechaVisual(substr((string) $asistenciaDia->fecha, 0, 10)) ?? '';
+            $horaEnt12 = self::formatearHora12h((string) $asistenciaDia->hora_entrada) ?? substr((string) $asistenciaDia->hora_entrada, 0, 5);
+            $tieneSalida = $asistenciaDia->hora_salida !== null && trim((string) $asistenciaDia->hora_salida) !== '';
+            $horaSal12 = $tieneSalida ? self::formatearHora12h((string) $asistenciaDia->hora_salida) : null;
+            $fechaFinRaw = $asistenciaDia->fecha_salida !== null ? substr((string) $asistenciaDia->fecha_salida, 0, 10) : substr((string) $asistenciaDia->fecha, 0, 10);
+            $fechaFinVis = $tieneSalida ? $this->formatearFechaVisual($fechaFinRaw) : null;
+
+            $asistenciaHoy = [
+                'dtasistencia_id' => (int) $asistenciaDia->dtasistencia_id,
+                'turno' => (string) $asistenciaDia->turno,
+                'fecha_inicio' => $fechaIniVis,
+                'hora_entrada' => substr((string) $asistenciaDia->hora_entrada, 0, 5),
+                'hora_entrada_12h' => $horaEnt12,
+                'inicio_completo' => "{$fechaIniVis} · {$horaEnt12}",
+                'fecha_fin' => $fechaFinVis,
+                'hora_salida' => $tieneSalida ? substr((string) $asistenciaDia->hora_salida, 0, 5) : null,
+                'hora_salida_12h' => $horaSal12,
+                'fin_completo' => $horaSal12 !== null && $fechaFinVis !== null ? "{$fechaFinVis} · {$horaSal12}" : null,
+            ];
+        }
 
         return [
             'empleado_id' => (int) $empleado->empleado_id,
             'codigo_empleado' => (string) ($empleado->codigo_empleado ?? ''),
-            'cedula' => strtoupper((string) $persona->nacionalidad) . '-' . (string) $persona->cedula,
+            'cedula' => CatalogosService::formatearCedula($persona->nacionalidad, $persona->cedula),
             'nombre_completo' => CatalogosService::nombreCompletoPersona($persona),
             'cargo' => $cargoRel instanceof \App\Model\Catalogos\CargoModel ? (string) $cargoRel->cargo : 'Sin cargo',
             'departamento' => $depRel instanceof \App\Model\Catalogos\DepartamentosModel ? (string) $depRel->departamento : 'Sin departamento',
             'fecha' => $dia,
             'en_reposo' => $reposo !== null,
             'reposo' => $reposo,
-            'asistencia_hoy' => $asistenciaDia instanceof DetalleAsistenciaModel ? [
-                'dtasistencia_id' => (int) $asistenciaDia->dtasistencia_id,
-                'turno' => (string) $asistenciaDia->turno,
-                'hora_entrada' => substr((string) $asistenciaDia->hora_entrada, 0, 5),
-                'hora_salida' => $asistenciaDia->hora_salida !== null && $asistenciaDia->hora_salida !== ''
-                    ? substr((string) $asistenciaDia->hora_salida, 0, 5)
-                    : null,
-            ] : null,
+            'asistencia_hoy' => $asistenciaHoy,
         ];
     }
 
@@ -224,8 +280,8 @@ final class AsistenciaService extends BaseVistaService
         ?string $fecha = null,
         ?string $hora = null
     ): DetalleAsistenciaModel {
-        $dia = $fecha !== null && trim($fecha) !== '' ? trim($fecha) : date('Y-m-d');
-        $horaMarca = $hora !== null && trim($hora) !== '' ? trim($hora) : date('H:i:s');
+        $dia = $this->resolverFecha($fecha);
+        $horaMarca = $this->resolverHora($hora);
         $turnoLimpio = trim($turno) !== '' ? substr(trim($turno), 0, 30) : 'Diurno';
 
         $empleado = EmpleadosModel::query()->find($empleadoId);
@@ -254,13 +310,14 @@ final class AsistenciaService extends BaseVistaService
 
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->where('fecha', $dia)
+            ->whereDate('fecha', $dia)
             ->whereNull('hora_salida')
             ->first();
 
         if ($abierta instanceof DetalleAsistenciaModel) {
+            $horaAbierta12h = self::formatearHora12h((string) $abierta->hora_entrada) ?? substr((string) $abierta->hora_entrada, 0, 5);
             throw new InvalidArgumentException(
-                'El trabajador ya posee una entrada abierta el día ' . $dia . ' a las ' . substr((string) $abierta->hora_entrada, 0, 5) . '.',
+                'El trabajador ya posee una entrada abierta el día ' . ($this->formatearFechaVisual($dia) ?? $dia) . ' a las ' . $horaAbierta12h . '.',
                 409
             );
         }
@@ -271,6 +328,7 @@ final class AsistenciaService extends BaseVistaService
             'turno' => $turnoLimpio,
             'fecha' => $dia,
             'hora_entrada' => $horaMarca,
+            'fecha_salida' => null,
             'hora_salida' => null,
         ]);
 
@@ -278,49 +336,45 @@ final class AsistenciaService extends BaseVistaService
     }
 
     /**
-     * Registra la Salida de la jornada abierta del trabajador en la fecha indicada.
+     * Registra la Salida de la jornada abierta del trabajador guardando fecha y hora de salida.
      */
     public function registrarSalida(
         int $empleadoId,
         ?string $fecha = null,
         ?string $hora = null
     ): DetalleAsistenciaModel {
-        $dia = $fecha !== null && trim($fecha) !== '' ? trim($fecha) : date('Y-m-d');
-        $horaMarca = $hora !== null && trim($hora) !== '' ? trim($hora) : date('H:i:s');
+        $fechaSalida = $this->resolverFecha($fecha);
+        $horaMarca = $this->resolverHora($hora);
 
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->where('fecha', $dia)
             ->whereNull('hora_salida')
+            ->orderByDesc('fecha')
             ->orderByDesc('dtasistencia_id')
             ->first();
 
         if (!$abierta instanceof DetalleAsistenciaModel) {
             throw new InvalidArgumentException(
-                'El trabajador no tiene una entrada abierta en la fecha ' . $dia . ' para registrar salida.',
+                'El trabajador no tiene una jornada abierta para registrar salida.',
                 422
             );
         }
 
-        $entradaCorto = substr((string) $abierta->hora_entrada, 0, 5);
-        $salidaCorto = substr($horaMarca, 0, 5);
-        if ($salidaCorto < $entradaCorto) {
-            throw new InvalidArgumentException(
-                "La hora de salida ({$salidaCorto}) no puede ser anterior a la hora de entrada ({$entradaCorto}).",
-                422
-            );
-        }
+        $this->validarCronologiaSalida($abierta, $fechaSalida, $horaMarca);
 
-        $abierta->fill(['hora_salida' => $horaMarca]);
+        $abierta->fill([
+            'fecha_salida' => $fechaSalida,
+            'hora_salida' => $horaMarca,
+        ]);
         $abierta->save();
 
         return $abierta;
     }
 
     /**
-     * Finaliza una jornada abierta por su identificador `dtasistencia_id` capturando la hora de salida.
+     * Finaliza una jornada abierta por su identificador `dtasistencia_id` capturando fecha y hora de salida.
      */
-    public function finalizarPorId(int $dtAsistenciaId, ?string $hora = null): DetalleAsistenciaModel
+    public function finalizarPorId(int $dtAsistenciaId, ?string $hora = null, ?string $fechaSalida = null): DetalleAsistenciaModel
     {
         $registro = DetalleAsistenciaModel::query()->find($dtAsistenciaId);
         if (!$registro instanceof DetalleAsistenciaModel) {
@@ -331,31 +385,142 @@ final class AsistenciaService extends BaseVistaService
             throw new InvalidArgumentException('Esta jornada laboral ya fue finalizada anteriormente.', 409);
         }
 
-        $horaMarca = $hora !== null && trim($hora) !== '' ? trim($hora) : date('H:i:s');
-        if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $horaMarca)) {
-            throw new InvalidArgumentException('La hora de salida debe tener formato válido HH:MM o HH:MM:SS.', 422);
+        $fechaFin = $this->resolverFecha($fechaSalida);
+        $horaMarca = $this->resolverHora($hora);
+
+        $this->validarCronologiaSalida($registro, $fechaFin, $horaMarca);
+
+        $registro->fill([
+            'fecha_salida' => $fechaFin,
+            'hora_salida' => $horaMarca,
+        ]);
+        $registro->save();
+
+        return $registro;
+    }
+
+    /**
+     * Convierte una hora en formato 24h (`HH:MM` o `HH:MM:SS`) a formato legible 12 horas (`hh:mm AM/PM`).
+     */
+    public static function formatearHora12h(?string $hora): ?string
+    {
+        $limpia = trim((string) ($hora ?? ''));
+        if ($limpia === '' || !preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $limpia, $coincidencias)) {
+            return null;
         }
 
-        if (strlen($horaMarca) === 5) {
-            $horaMarca .= ':00';
+        $horas = (int) $coincidencias[1];
+        $minutos = (int) $coincidencias[2];
+        if ($horas < 0 || $horas > 23 || $minutos < 0 || $minutos > 59) {
+            return null;
         }
 
-        $fechaRegistro = substr((string) $registro->fecha, 0, 10);
-        if ($fechaRegistro === date('Y-m-d')) {
+        $periodo = $horas >= 12 ? 'PM' : 'AM';
+        $hora12 = $horas % 12;
+        if ($hora12 === 0) {
+            $hora12 = 12;
+        }
+
+        return sprintf('%02d:%02d %s', $hora12, $minutos, $periodo);
+    }
+
+    /**
+     * Normaliza la fecha recibida en `YYYY-MM-DD` o devuelve la fecha actual.
+     */
+    private function resolverFecha(?string $fecha): string
+    {
+        $limpia = trim((string) ($fecha ?? ''));
+        if ($limpia === '') {
+            return date('Y-m-d');
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $limpia)) {
+            throw new InvalidArgumentException('La fecha indicada debe tener formato YYYY-MM-DD.', 422);
+        }
+
+        return $limpia;
+    }
+
+    /**
+     * Normaliza una hora en formato 24h (`HH:MM[:SS]`) o 12h (`hh:mm AM/PM`) a `HH:MM:SS`.
+     */
+    private function resolverHora(?string $hora): string
+    {
+        $limpia = trim((string) ($hora ?? ''));
+        if ($limpia === '') {
+            return date('H:i:s');
+        }
+
+        if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|a\.?\s*m\.?|p\.?\s*m\.?)$/i', $limpia, $coincidencias)) {
+            $hora12 = (int) $coincidencias[1];
+            $minutos = (int) $coincidencias[2];
+            $segundos = isset($coincidencias[3]) && $coincidencias[3] !== '' ? (int) $coincidencias[3] : 0;
+            $periodoRaw = strtolower(str_replace(['.', ' '], '', $coincidencias[4]));
+
+            if ($hora12 < 1 || $hora12 > 12 || $minutos < 0 || $minutos > 59 || $segundos < 0 || $segundos > 59) {
+                throw new InvalidArgumentException('La hora en formato 12 horas es inválida.', 422);
+            }
+
+            $hora24 = $hora12 % 12;
+            if ($periodoRaw === 'pm') {
+                $hora24 += 12;
+            }
+
+            return sprintf('%02d:%02d:%02d', $hora24, $minutos, $segundos);
+        }
+
+        if (preg_match('/^(\d{2}):(\d{2})(?::(\d{2}))?$/', $limpia, $coincidencias)) {
+            $hora24 = (int) $coincidencias[1];
+            $minutos = (int) $coincidencias[2];
+            $segundos = isset($coincidencias[3]) && $coincidencias[3] !== '' ? (int) $coincidencias[3] : 0;
+            if ($hora24 < 0 || $hora24 > 23 || $minutos < 0 || $minutos > 59 || $segundos < 0 || $segundos > 59) {
+                throw new InvalidArgumentException('La hora indicada está fuera de rango.', 422);
+            }
+
+            return sprintf('%02d:%02d:%02d', $hora24, $minutos, $segundos);
+        }
+
+        throw new InvalidArgumentException('La hora debe tener formato válido HH:MM (24h o 12h AM/PM).', 422);
+    }
+
+    /**
+     * Verifica que la fecha/hora de salida no sea cronológicamente anterior a la entrada registrada.
+     */
+    private function validarCronologiaSalida(DetalleAsistenciaModel $registro, string $fechaSalida, string $horaSalida): void
+    {
+        $fechaEntrada = substr((string) $registro->fecha, 0, 10);
+        if ($fechaSalida < $fechaEntrada) {
+            throw new InvalidArgumentException(
+                'La fecha de salida no puede ser anterior a la fecha de entrada.',
+                422
+            );
+        }
+
+        if ($fechaSalida === $fechaEntrada) {
             $entradaCorto = substr((string) $registro->hora_entrada, 0, 5);
-            $salidaCorto = substr($horaMarca, 0, 5);
+            $salidaCorto = substr($horaSalida, 0, 5);
             if ($salidaCorto < $entradaCorto) {
+                $entrada12 = self::formatearHora12h((string) $registro->hora_entrada) ?? $entradaCorto;
+                $salida12 = self::formatearHora12h($horaSalida) ?? $salidaCorto;
                 throw new InvalidArgumentException(
-                    "La hora de salida ({$salidaCorto}) no puede ser anterior a la hora de entrada ({$entradaCorto}).",
+                    "La hora de salida ({$salida12}) no puede ser anterior a la hora de entrada ({$entrada12}).",
                     422
                 );
             }
         }
+    }
 
-        $registro->fill(['hora_salida' => $horaMarca]);
-        $registro->save();
+    /**
+     * Formatea una fecha ISO `YYYY-MM-DD` a `DD-MM-YYYY`.
+     */
+    private function formatearFechaVisual(?string $fechaIso): ?string
+    {
+        $limpia = substr(trim((string) ($fechaIso ?? '')), 0, 10);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $limpia, $partes)) {
+            return null;
+        }
 
-        return $registro;
+        return "{$partes[3]}-{$partes[2]}-{$partes[1]}";
     }
 
     /**

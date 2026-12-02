@@ -124,7 +124,7 @@ final class DashboardService
                         'departamento' => (string) ($filaEmpleado->departamento ?? 'Talento Humano'),
                         'nivel_academico' => (string) ($filaEmpleado->nivel_academico ?? ''),
                         'cedula' => $cedulaNumero !== ''
-                            ? strtoupper((string) ($filaEmpleado->nacionalidad ?? 'V')) . '-' . $cedulaNumero
+                            ? CatalogosService::formatearCedula($filaEmpleado->nacionalidad ?? 'V', $cedulaNumero)
                             : '',
                         'foto_url' => ExploradorArchivosService::resolverFotoPorCedula((int) ($filaEmpleado->cedula ?? 0)),
                     ];

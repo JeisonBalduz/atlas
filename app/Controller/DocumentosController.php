@@ -21,12 +21,16 @@ use Throwable;
  */
 final class DocumentosController extends BaseController
 {
+    private CatalogosService $catalogos;
+
     public function __construct(
         Engine $app,
         Config $config,
         private ?GestorDocumentos $gestorDocumentos = null,
+        ?CatalogosService $catalogos = null,
     ) {
         parent::__construct($app, $config);
+        $this->catalogos = $catalogos ?? new CatalogosService();
     }
 
     /**
@@ -120,7 +124,37 @@ final class DocumentosController extends BaseController
 
         try {
             $documento = $this->gestorDocumentos->subir($entradaArchivo, $tipoDocumentoId, $empleadoId, $familiaId);
-            $this->jsonOk(self::formatearDocumento($documento), 'Documento cargado como Vigente.', 201);
+            $payload = self::formatearDocumento($documento);
+            $activadoAutomaticamente = false;
+            $resumenRecaudos = null;
+
+            if ($familiaId === null && $empleadoId > 0) {
+                $empleado = EmpleadosModel::query()->find($empleadoId);
+                if ($empleado instanceof EmpleadosModel) {
+                    $recaudos = $this->catalogos->recaudosParaEmpleado(
+                        (int) $empleado->estado_civil_id,
+                        (int) $empleado->nivel_academico_id,
+                        (int) $empleado->persona_id,
+                        $empleado->cargo_id !== null ? (int) $empleado->cargo_id : null
+                    );
+                    $resumenRecaudos = $this->catalogos->resumenRecaudos($recaudos);
+
+                    if ((int) $empleado->estatus_actual === 2 && !empty($resumenRecaudos['completos'])) {
+                        $empleado->estatus_actual = 1;
+                        $empleado->save();
+                        $activadoAutomaticamente = true;
+                    }
+                }
+            }
+
+            $payload['activado_automaticamente'] = $activadoAutomaticamente;
+            $payload['resumen'] = $resumenRecaudos;
+
+            $mensaje = $activadoAutomaticamente
+                ? 'Documento cargado como Vigente. El trabajador completó todos sus recaudos obligatorios y fue activado en nómina.'
+                : 'Documento cargado como Vigente.';
+
+            $this->jsonOk($payload, $mensaje, 201);
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, $excepcion->getMessage() ?: 'Error al cargar el documento.', 500);
         }
@@ -224,7 +258,8 @@ final class DocumentosController extends BaseController
             'estatus_documento' => (string) ($documento->estatus_documento ?? 'Vigente'),
             'nombre_original' => (string) $documento->nombre_original,
             'tamano' => (int) $documento->tamano,
-            'mime_type' => (string) ($documento->mime_type ?? ''),
+            'formato' => (string) ($documento->formato ?? ''),
+            'mime_type' => (string) ($documento->formato ?? ''),
             'fecha_subida' => $documento->fecha_subida ? $documento->fecha_subida->format('Y-m-d') : null,
             'url_descarga' => '/documentos/' . (int) $documento->documentos_id,
         ];

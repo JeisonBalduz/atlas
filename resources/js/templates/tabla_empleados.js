@@ -1,7 +1,6 @@
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
-import { crearGrupoBotones } from '/js/components/botones/crearGrupoBotones.js';
 import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 import { escaparHtml, renderAvatarCircular, renderAvatarInicialesFamiliar } from '/js/utils/html.js';
@@ -81,66 +80,16 @@ const renderEstatus = (fila) => {
   return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${badgePrincipal}${badgeInactivo}</div>`;
 };
 
-// Función original preservada: genera los botones individuales de acciones por fila sin eliminarlos.
-export const renderAcciones = (fila) => {
-  if (Number(fila.estatus_actual) === 2) {
-    return crearGrupoBotones([
-      crearBotonAccion({
-        etiqueta: 'Pendiente',
-        icono: 'clock',
-        variante: 'yellow',
-        href: `/empleado/editar/${fila.empleado_id}`,
-        titulo: `Completar documentos pendientes de ${fila.nombre_completo || 'empleado'}`,
-      }),
-    ]);
-  }
-
-  const btnFamiliares = crearBotonAccion({
-    accion: 'familiares',
-    id: fila.empleado_id,
-    etiqueta: 'Familiares',
-    icono: 'users',
-    variante: 'marca',
-    contador: fila.total_familiares ?? 0,
-    titulo: `Ver familiares de ${fila.nombre_completo || 'empleado'}`,
-  });
-
-  const btnEditar = crearBotonAccion({
-    etiqueta: 'Editar',
-    icono: 'pencil',
-    variante: 'zinc',
-    href: `/empleado/editar/${fila.empleado_id}`,
-    titulo: `Editar ficha de ${fila.nombre_completo || 'empleado'}`,
-  });
-
-  const btnEstado = fila.activo
-    ? crearBotonAccion({
-        accion: 'eliminar',
-        id: fila.empleado_id,
-        etiqueta: 'Eliminar',
-        icono: 'trash-2',
-        variante: 'red',
-        titulo: `Desactivar a ${fila.nombre_completo || 'empleado'}`,
-      })
-    : crearBotonAccion({
-        accion: 'activar',
-        id: fila.empleado_id,
-        etiqueta: 'Activar',
-        icono: 'user-check',
-        variante: 'green',
-        titulo: `Activar a ${fila.nombre_completo || 'empleado'}`,
-      });
-
-  return crearGrupoBotones([btnFamiliares, btnEditar, btnEstado]);
-};
-
-// Recibe los datos de fila del empleado; genera el nuevo Dropdown con Familiares (con badge), Teléfonos, Editar y Eliminar/Activar.
+/**
+ * Construye el dropdown negro unificado de acciones por fila de empleado.
+ * @param {Object} fila
+ * @returns {string}
+ */
 const renderAccionesDropdown = (fila) => {
   if (Number(fila.estatus_actual) === 2) {
     return crearDropdownAcciones({
       etiqueta: 'Pendiente',
       icono: 'clock',
-      variante: 'yellow',
       items: [
         {
           etiqueta: 'Completar expediente',

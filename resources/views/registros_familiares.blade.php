@@ -191,7 +191,7 @@
     'subtitulo' => 'Registra o actualiza los datos CONAPDIS y certificado del familiar.',
     'tamano' => 'lg',
     'textoConfirmar' => 'Guardar discapacidad',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 

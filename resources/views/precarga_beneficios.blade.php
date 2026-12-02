@@ -26,7 +26,7 @@
                 <i data-lucide="layers" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 <span>Bienestar Social · Revisión Previa</span>
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">PRECARGA de beneficios masivos</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de beneficios masivos</h1>
             <p class="text-sm text-marca-100">Revisa, depura o agrega beneficiarios pendientes antes de confirmar la asignación definitiva y su fecha de aprobación.</p>
         </div>
 
@@ -41,13 +41,16 @@
         </nav>
     </header>
 
-    {{-- Card 2 (Bento Blanca): Contador en tiempo real de personas incluidas --}}
+    {{-- Card 2 (Bento Blanca): Contador en tiempo real y estatus de la precarga --}}
     <article class="col-span-full lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personas en Precarga</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
+            <span
+                id="badge-estatus-precarga-beneficios"
+                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ ($total_pendientes ?? 0) > 0 ? 'border-yellow-200 bg-yellow-50 text-yellow-800' : 'border-slate-200 bg-slate-50 text-zinc-700' }}"
+            >
+                {{ ($total_pendientes ?? 0) > 0 ? 'Pendiente' : 'Sin precarga activa' }}
+            </span>
         </div>
         <div class="mt-4">
             <p id="contador-precarga-beneficios" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_pendientes ?? 0 }}</p>
@@ -141,6 +144,7 @@
                     <th>Nombre y Apellido</th>
                     <th>Beneficio</th>
                     <th>Edad</th>
+                    <th class="text-center">Estatus</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-zinc-700"></tbody>
@@ -151,28 +155,25 @@
             <button
                 type="button"
                 id="btn-actualizar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="refresh-cw" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Actualizar cambios</span>
+                Actualizar cambios
             </button>
 
             <button
                 type="button"
                 id="btn-aceptar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="check-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Aceptar</span>
+                Aceptar
             </button>
 
             <button
                 type="button"
                 id="btn-cancelar-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="trash-2" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Cancelar</span>
+                Cancelar
             </button>
         </footer>
     @endcomponent
@@ -182,13 +183,16 @@
 @component('components.modal', [
     'id' => 'modal-agregar-persona-precarga',
     'titulo' => 'Agregar persona a la precarga',
-    'subtitulo' => 'Selecciona un empleado o familiar y el beneficio a incluir.',
+    'subtitulo' => 'Selecciona un empleado o familiar y el beneficio aplicable.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
-    'textoConfirmar' => 'Agregar a precarga',
-    'varianteConfirmar' => 'marca',
+    'textoConfirmar' => 'Asignar beneficio',
+    'varianteConfirmar' => 'green',
 ])
-    <form id="form-agregar-persona-precarga" class="space-y-4" novalidate>
+    <form id="form-agregar-persona-precarga"
+        data-beneficios-meta="{{ json_encode($tipos_beneficio_meta ?? [], JSON_UNESCAPED_UNICODE) }}"
+        class="space-y-4"
+        novalidate>
         @component('components.alerta_formulario')
         @endcomponent
 
@@ -208,10 +212,11 @@
             'label' => 'Tipo de beneficio',
             'id' => 'precarga_beneficio_id',
             'name' => 'beneficio_id',
-            'placeholder' => 'Seleccionar beneficio...',
+            'placeholder' => 'Selecciona primero empleado o familiar...',
             'required' => true,
             'search' => true,
-            'options' => $tipos_beneficio ?? [],
+            'disabled' => true,
+            'options' => [],
         ])
         @endcomponent
     </form>
@@ -236,7 +241,7 @@
     'titulo' => 'Cancelar precarga masiva',
     'mensaje' => 'Al cancelar estas asignaciones no hay vuelta atrás, se cancelarán en su totalidad y deberá generar otra.',
     'variante' => 'red',
-    'varianteCancelar' => 'neutro',
+    'varianteCancelar' => 'red',
     'textoCancelar' => 'Volver',
     'varianteAceptar' => 'red',
     'textoAceptar' => 'Cancelar totalidad',

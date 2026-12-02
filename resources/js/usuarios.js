@@ -16,6 +16,7 @@ import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaUsuarios } from '/js/templates/tabla_usuarios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const leerMapaSelect = (selectEl) => {
   const mapa = {};
@@ -115,7 +116,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const catalogoPermisos = leerJsonDataset(formCrear, 'catalogoPermisos', []);
   const rolesMapa = leerMapaSelect(selectCrearRol);
 
-  const inputBuscar = document.getElementById('buscar-usuarios');
   const botonesFiltro = document.querySelectorAll('.btn-filtro-usuario');
 
   const modalCrear = new Modal('#modal-crear-usuario');
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoNodo: renderMatrizPermisosModal(catalogoPermisos, idsActivos),
       mostrarConfirmar: true,
       textoConfirmar: 'Guardar permisos',
-      varianteConfirmar: 'marca',
+      varianteConfirmar: 'green',
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-permisos-usuario');
         const seleccionados = Array.from(form?.querySelectorAll('input[name="permiso_ids[]"]:checked') || []).map((casillaPermiso) =>
@@ -261,7 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoNodo: construirNodoEditarUsuario(usuario, rolesMapa),
       mostrarConfirmar: true,
       textoConfirmar: 'Actualizar cuenta',
-      varianteConfirmar: 'marca',
+      varianteConfirmar: 'green',
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-editar-usuario');
         const nombre = form?.elements?.nombre_usuario?.value?.trim() || '';
@@ -350,23 +350,29 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarFiltroEstado();
   };
 
-  inputBuscar?.addEventListener('input', () => {
-    const filtros = leerFiltros({ busqueda: inputBuscar });
-    tabla.obtenerInstancia()?.search(filtros.busqueda || '').draw();
-  });
+  const actualizarPillsEstadoUsuario = (valorActivo) => {
+    filtroEstadoActual = valorActivo;
+    botonesFiltro.forEach((btn) => {
+      const activo = (btn.dataset.filtroEstado || 'todos') === valorActivo;
+      btn.classList.toggle('bg-marca', activo);
+      btn.classList.toggle('text-white', activo);
+      btn.classList.toggle('text-zinc-500', !activo);
+    });
+  };
 
   botonesFiltro.forEach((boton) => {
     boton.addEventListener('click', () => {
       const filtros = leerFiltros({ estadoUsuario: boton });
-      filtroEstadoActual = filtros.estado_usuario || 'todos';
-      botonesFiltro.forEach((btn) => {
-        const activo = btn === boton;
-        btn.classList.toggle('bg-marca', activo);
-        btn.classList.toggle('text-white', activo);
-        btn.classList.toggle('text-zinc-500', !activo);
-      });
+      actualizarPillsEstadoUsuario(filtros.estado_usuario || 'todos');
       aplicarFiltroEstado();
     });
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [],
+    alLimpiar: () => actualizarPillsEstadoUsuario('todos'),
+    recargar: cargarUsuarios,
   });
 
   const manejarCrearUsuario = async () => {
@@ -429,7 +435,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalCrear.abrir({
       mostrarConfirmar: true,
       textoConfirmar: 'Crear usuario',
-      varianteConfirmar: 'marca',
+      varianteConfirmar: 'green',
       alConfirmar: manejarCrearUsuario,
     });
   });

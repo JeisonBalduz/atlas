@@ -108,28 +108,25 @@
             <button
                 type="button"
                 id="btn-actualizar-precarga-vac"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="refresh-cw" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Actualizar cambios</span>
+                Actualizar cambios
             </button>
 
             <button
                 type="button"
                 id="btn-aceptar-precarga-vac"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="check-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Aceptar</span>
+                Aceptar
             </button>
 
             <button
                 type="button"
                 id="btn-cancelar-precarga-vac"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="trash-2" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Cancelar</span>
+                Cancelar
             </button>
         </footer>
     @endcomponent
@@ -143,7 +140,7 @@
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Agregar a precarga',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
     <form id="form-agregar-empleado-precarga-vac" class="space-y-4" novalidate>
         @component('components.alerta_formulario')
@@ -192,7 +189,7 @@
     'titulo' => 'Cancelar precarga colectiva',
     'mensaje' => 'Al cancelar estas asignaciones no hay vuelta atrás, se cancelarán en su totalidad y deberá generar otra.',
     'variante' => 'red',
-    'varianteCancelar' => 'neutro',
+    'varianteCancelar' => 'red',
     'textoCancelar' => 'Volver',
     'varianteAceptar' => 'red',
     'textoAceptar' => 'Cancelar totalidad',

@@ -6,22 +6,27 @@ import {
   notificarErrorFormulario,
   notificarExitoFormulario,
 } from '/js/components/alerta/alerta.js';
+import { renderHistorialAusencia } from '/js/components/ausencias/renderHistorialAusencia.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { validarRangoFechas } from '/js/components/calendario/calendario.js';
 import { crearListaDetalle, Modal } from '/js/components/modal/Modal.js';
+import { pintarPerfilTrabajador } from '/js/components/perfil/pintarPerfilTrabajador.js';
 import {
+  actualizarOpcionesSelect,
   crearMarkupSelectPersonalizado,
   inicializarSelectsPersonalizados,
+  reiniciarSelectPersonalizado,
 } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAusencias } from '/js/templates/tabla_ausencias.js';
 import { calcularDiasEntreFechas } from '/js/utils/calcularDiasEntreFechas.js';
 import { leerMapaOpcionesSelect } from '/js/utils/domHelpers.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { escaparHtml } from '/js/utils/html.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 import {
   fechaIsoAVisual,
   formatearFecha,
-  inicializarCampoFechaDobleFormato,
   inicializarRangoFechasDobleFormato,
   parsearFechaFlexible,
 } from '/js/utils/formatearFecha.js';
@@ -33,58 +38,6 @@ const sumarUnDiaIso = (fechaCruda) => {
   const [anio, mes, dia] = iso.split('-').map(Number);
   const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia + 1));
   return fechaUtc.toISOString().slice(0, 10);
-};
-
-// Renderiza la línea de tiempo cronológica del historial de permisos/reposos con enlaces a documentos.
-const renderHistorialAusencia = (historial = []) => {
-  if (!Array.isArray(historial) || historial.length === 0) {
-    return '<p class="text-xs text-zinc-500">Sin eventos registrados en historial.</p>';
-  }
-
-  const mapaVariantesEvento = {
-    REGISTRO: 'sky',
-    EXTENSION: 'yellow',
-    CONVALIDACION: 'green',
-    MODIFICACION: 'neutro',
-  };
-
-  const elementosHtml = historial
-    .map((eventoHistorial) => {
-      const tipoEvento = eventoHistorial.tipo_evento || 'REGISTRO';
-      const variante = mapaVariantesEvento[tipoEvento] || 'neutro';
-      const enlaceDocumento = eventoHistorial.url_documento
-        ? `
-          <div class="pt-1">
-            <a
-              href="${eventoHistorial.url_documento}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800 transition-colors hover:bg-marca-100"
-            >
-              <i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i>
-              <span>${eventoHistorial.documento_nombre || 'Ver documento adjunto'}</span>
-              <i data-lucide="external-link" class="h-3 w-3" aria-hidden="true"></i>
-            </a>
-          </div>`
-        : '';
-
-      return `
-        <li class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            ${crearBadge(tipoEvento, variante)}
-            <span class="text-[11px] font-medium text-zinc-500">${eventoHistorial.fecha_registro_visual || '—'}</span>
-          </div>
-          <p class="text-xs font-semibold text-zinc-900">
-            ${eventoHistorial.fecha_inicio_visual || '—'} al ${eventoHistorial.fecha_fin_visual || '—'} · ${eventoHistorial.dias_ausencia ?? 0} días
-          </p>
-          ${eventoHistorial.observacion ? `<p class="text-xs text-zinc-600">${eventoHistorial.observacion}</p>` : ''}
-          ${enlaceDocumento}
-        </li>
-      `;
-    })
-    .join('');
-
-  return `<ul class="space-y-2 max-h-60 overflow-y-auto pr-1">${elementosHtml}</ul>`;
 };
 
 const renderDetalleAusencia = (detalle) => {
@@ -153,15 +106,22 @@ const renderDetalleAusencia = (detalle) => {
       <form id="form-extender-reposo" class="hidden space-y-3 pt-2 border-t border-slate-200" enctype="multipart/form-data" novalidate>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="ext-reposo-fecha-fin" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha fin *</label>
+            <label for="ext-reposo-fecha-inicio" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha inicio *</label>
             <div class="relative">
-              <input id="ext-reposo-fecha-fin" type="text" placeholder="dd-mm-yyyy" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-              <input type="hidden" id="ext-reposo-fecha-fin-iso" name="nueva_fecha_fin" />
+              <input id="ext-reposo-fecha-inicio" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+              <input type="hidden" id="ext-reposo-fecha-inicio-iso" name="nueva_fecha_inicio" />
             </div>
           </div>
           <div>
+            <label for="ext-reposo-fecha-fin" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha fin *</label>
+            <div class="relative">
+              <input id="ext-reposo-fecha-fin" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+              <input type="hidden" id="ext-reposo-fecha-fin-iso" name="nueva_fecha_fin" />
+            </div>
+          </div>
+          <div class="sm:col-span-2">
             <label for="ext-reposo-observacion" class="block text-xs font-medium text-zinc-900 mb-1">Motivo de prórroga *</label>
-            <input id="ext-reposo-observacion" name="observacion" type="text" maxlength="255" required placeholder="Ej. Extensión por orden médica" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+            <input id="ext-reposo-observacion" name="observacion" type="text" maxlength="255" required placeholder="Observación de la prórroga" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
           </div>
         </div>
         <div>
@@ -174,10 +134,9 @@ const renderDetalleAusencia = (detalle) => {
           <button
             type="button"
             id="btn-confirmar-extension-reposo"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            class="inline-flex items-center rounded-xl bg-green-600 px-4 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
           >
-            <i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>
-            <span>Confirmar extensión</span>
+            Confirmar extensión
           </button>
         </div>
       </form>
@@ -295,11 +254,33 @@ const construirHtmlConfirmacionCruceVacaciones = (nombreTrabajador, vacacionesAf
   `;
 };
 
+/**
+ * Genera el bloque HTML compartido con advertencia 409 de cruce de vacaciones y checkbox de confirmación.
+ *
+ * @param {Object} opciones
+ * @returns {string}
+ */
+const construirBloqueConfirmacionCruceHtml = ({
+  nombreTrabajador,
+  vacacionesAfectadas = [],
+  checkboxId,
+  textoCheckbox,
+}) => `
+  ${construirHtmlConfirmacionCruceVacaciones(nombreTrabajador || 'El trabajador', vacacionesAfectadas)}
+  <label class="flex items-start gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-xs font-medium text-yellow-800 cursor-pointer">
+    <input id="${checkboxId}" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
+    <span>${escaparHtml(textoCheckbox)}</span>
+  </label>
+`;
+
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
   const modalDetalle = new Modal('#modal-detalle-ausencia');
   const modalAccion = new Modal('#modal-accion-ausencia');
+  const modalHistorialEmpleado = new Modal('#modal-historial-ausencias-empleado');
+  const filtroFechaInicio = document.getElementById('filtro-aus-fecha-inicio');
+  const filtroFechaFin = document.getElementById('filtro-aus-fecha-fin');
   const bloquePermiso = document.getElementById('bloque-campos-permiso');
   const bloqueReposo = document.getElementById('bloque-campos-reposo');
   const inputInicio = document.getElementById('fecha_inicio');
@@ -345,17 +326,37 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectFamiliar = document.getElementById('familia_id');
   const ayudaFamiliar = document.getElementById('ayuda-familiar-ausencia');
 
-  // Carga los familiares del empleado seleccionado para vincular opcionalmente la ausencia a un familiar.
+  /**
+   * Habilita o deshabilita el select personalizado de familiar y sincroniza su estado visual.
+   * @param {boolean} deshabilitado
+   */
+  const alternarEstadoSelectFamiliar = (deshabilitado) => {
+    if (!selectFamiliar) return;
+    selectFamiliar.disabled = deshabilitado;
+    const triggerFamiliar = document.getElementById('familia_id-trigger');
+    if (triggerFamiliar) {
+      triggerFamiliar.disabled = deshabilitado;
+      triggerFamiliar.classList.toggle('opacity-60', deshabilitado);
+      triggerFamiliar.classList.toggle('cursor-not-allowed', deshabilitado);
+    }
+  };
+
+  /**
+   * Carga los familiares del empleado seleccionado para vincular opcionalmente la ausencia a un familiar.
+   * @param {number} empleadoId
+   */
   const cargarFamiliaresEmpleado = async (empleadoId) => {
     if (!selectFamiliar) return;
     if (!empleadoId) {
-      selectFamiliar.innerHTML = '<option value="">Selecciona primero un trabajador...</option>';
-      selectFamiliar.disabled = true;
+      selectFamiliar.setAttribute('data-placeholder', 'Selecciona primero un trabajador...');
+      actualizarOpcionesSelect(selectFamiliar, [], '');
+      alternarEstadoSelectFamiliar(true);
       return;
     }
 
-    selectFamiliar.innerHTML = '<option value="">Cargando familiares...</option>';
-    selectFamiliar.disabled = true;
+    selectFamiliar.setAttribute('data-placeholder', 'Cargando familiares...');
+    actualizarOpcionesSelect(selectFamiliar, [], '');
+    alternarEstadoSelectFamiliar(true);
 
     const respuesta = await Solicitud.get(`/api/ausencias/familiares-empleado/${empleadoId}`, {
       claveCancelacion: 'familiares-ausencia',
@@ -364,18 +365,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const listaFamiliares = respuesta.ok && Array.isArray(respuesta.data?.data) ? respuesta.data.data : [];
     if (listaFamiliares.length === 0) {
-      selectFamiliar.innerHTML = '<option value="">Sin familiares registrados para este trabajador</option>';
+      selectFamiliar.setAttribute('data-placeholder', 'Sin familiares registrados para este trabajador');
+      actualizarOpcionesSelect(selectFamiliar, [], '');
+      alternarEstadoSelectFamiliar(true);
       if (ayudaFamiliar) {
         ayudaFamiliar.textContent = 'Este trabajador no posee familiares registrados en su expediente.';
       }
       return;
     }
 
-    const opcionesHtml = listaFamiliares
-      .map((familiar) => `<option value="${familiar.familia_id}">${familiar.etiqueta}</option>`)
-      .join('');
-    selectFamiliar.innerHTML = `<option value="">Seleccionar familiar...</option>${opcionesHtml}`;
-    selectFamiliar.disabled = false;
+    const opciones = listaFamiliares.map((familiar) => ({
+      valor: familiar.familia_id,
+      etiqueta: familiar.etiqueta,
+    }));
+    selectFamiliar.setAttribute('data-placeholder', 'Seleccionar familiar...');
+    actualizarOpcionesSelect(selectFamiliar, opciones, '');
+    alternarEstadoSelectFamiliar(false);
     if (ayudaFamiliar) {
       ayudaFamiliar.textContent = 'El documento de soporte se archivará automáticamente en la carpeta del familiar seleccionado.';
     }
@@ -385,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const activo = Boolean(checkPorFamiliar.checked);
     contenedorFamiliar?.classList.toggle('hidden', !activo);
     if (!activo && selectFamiliar) {
-      selectFamiliar.value = '';
+      reiniciarSelectPersonalizado(selectFamiliar, { dispararCambio: false });
     }
   });
 
@@ -429,16 +434,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (detalle.tipo_texto === 'Reposo' && modalDetalle.dialogo) {
       const botonToggleExtender = modalDetalle.dialogo.querySelector('#btn-toggle-extender-reposo');
       const formExtender = modalDetalle.dialogo.querySelector('#form-extender-reposo');
+      const inputNuevaFechaInicio = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-inicio');
       const inputNuevaFechaFin = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-fin');
-      const inputNuevaFechaFinIso = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-fin-iso');
       const botonConfirmarExtender = modalDetalle.dialogo.querySelector('#btn-confirmar-extension-reposo');
       const slotCruceExtender = modalDetalle.dialogo.querySelector('[data-slot-cruce-extender]');
       const fechaMinimaExtension = sumarUnDiaIso(detalle.fecha_fin);
 
-      inicializarCampoFechaDobleFormato(inputNuevaFechaFin, {
-        inputIso: inputNuevaFechaFinIso,
+      const rangoExtension = inicializarRangoFechasDobleFormato(inputNuevaFechaInicio, inputNuevaFechaFin, {
         minDate: fechaMinimaExtension || undefined,
       });
+      if (fechaMinimaExtension) {
+        rangoExtension?.inicio?.establecerIso(fechaMinimaExtension);
+      }
 
       botonToggleExtender?.addEventListener('click', () => {
         formExtender?.classList.toggle('hidden');
@@ -446,13 +453,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
       botonConfirmarExtender?.addEventListener('click', async () => {
         if (!formExtender) return;
-        const nuevaFechaFinIso = inputNuevaFechaFinIso?.value?.trim() || '';
+        const nuevaFechaInicioIso = rangoExtension?.inicio?.obtenerIso() || '';
+        const nuevaFechaFinIso = rangoExtension?.fin?.obtenerIso() || '';
         const observacionExt = modalDetalle.dialogo.querySelector('#ext-reposo-observacion')?.value?.trim() || '';
         const inputArchivoIvss = modalDetalle.dialogo.querySelector('#ext-reposo-documento-ivss');
         const archivoIvss = inputArchivoIvss?.files?.[0] || null;
         const confirmarCruceExt = Boolean(modalDetalle.dialogo.querySelector('#confirmar-cruce-extender')?.checked);
+        const fechaFinActualIso = parsearFechaFlexible(detalle.fecha_fin)?.iso || '';
 
-        if (!nuevaFechaFinIso || nuevaFechaFinIso <= (parsearFechaFlexible(detalle.fecha_fin)?.iso || '')) {
+        if (!nuevaFechaInicioIso || !nuevaFechaFinIso || !validarRangoFechas(nuevaFechaInicioIso, nuevaFechaFinIso)) {
+          notificarErrorFormulario(formExtender, 'Indica una nueva fecha inicio y fecha fin válidas (fin >= inicio).');
+          return;
+        }
+        if (nuevaFechaFinIso <= fechaFinActualIso) {
           notificarErrorFormulario(formExtender, 'La nueva fecha fin debe ser posterior a la culminación actual del reposo.');
           return;
         }
@@ -470,6 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const datosExtension = new FormData();
+        datosExtension.append('nueva_fecha_inicio', nuevaFechaInicioIso);
         datosExtension.append('nueva_fecha_fin', nuevaFechaFinIso);
         datosExtension.append('observacion', observacionExt);
         datosExtension.append('documento_ivss', archivoIvss);
@@ -482,13 +496,12 @@ document.addEventListener('DOMContentLoaded', () => {
           const respuestaExt = await Solicitud.post(`/api/ausencias/extender/${detalle.ausencia_id}`, datosExtension);
 
           if (respuestaExt.status === 409 && respuestaExt.data?.requiere_confirmacion && slotCruceExtender) {
-            slotCruceExtender.innerHTML = `
-              ${construirHtmlConfirmacionCruceVacaciones(detalle.nombre_completo || 'El trabajador', respuestaExt.data.vacaciones_afectadas || [])}
-              <label class="flex items-start gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-xs font-medium text-yellow-800 cursor-pointer">
-                <input id="confirmar-cruce-extender" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-                <span>Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y extender este reposo médico.</span>
-              </label>
-            `;
+            slotCruceExtender.innerHTML = construirBloqueConfirmacionCruceHtml({
+              nombreTrabajador: detalle.nombre_completo,
+              vacacionesAfectadas: respuestaExt.data.vacaciones_afectadas || [],
+              checkboxId: 'confirmar-cruce-extender',
+              textoCheckbox: 'Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y extender este reposo médico.',
+            });
             slotCruceExtender.classList.remove('hidden');
             window.lucide?.createIcons();
             notificarErrorFormulario(formExtender, 'Confirma la interrupción de vacaciones activas antes de aplicar la extensión.');
@@ -504,6 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
           await cargarAusencias();
           await verDetalleAusencia({
             ...registro,
+            fecha_inicio: nuevaFechaInicioIso,
             fecha_fin: nuevaFechaFinIso,
             dias_ausencia: respuestaExt.data?.data?.dias_ausencia ?? registro.dias_ausencia,
           });
@@ -514,7 +528,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const abrirModalEditarAusencia = async (registro) => {
+  const abrirModalEditarAusencia = async (registro, opcionesEdicion = {}) => {
     const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`, {
       claveCancelacion: 'ausencia-editar',
     });
@@ -531,7 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoNodo: construirNodoEditarAusencia(detalle, permisosMapa, repososMapa),
       mostrarConfirmar: true,
       textoConfirmar: 'Guardar cambios',
-      varianteConfirmar: 'marca',
+      varianteConfirmar: 'green',
       alAbrir: (dlg) => {
         const editIni = dlg.querySelector('#edit-aus-inicio');
         const editFin = dlg.querySelector('#edit-aus-fin');
@@ -576,13 +590,12 @@ document.addEventListener('DOMContentLoaded', () => {
             form?.appendChild(bloqueConfirmacion);
           }
 
-          bloqueConfirmacion.innerHTML = `
-            ${construirHtmlConfirmacionCruceVacaciones(detalle.nombre_completo || 'El trabajador', resUpd.data.vacaciones_afectadas || [])}
-            <label class="flex items-start gap-2.5 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-xs font-medium text-yellow-800 cursor-pointer">
-              <input id="confirmar-cruce-editar" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
-              <span>Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y guardar este reposo médico.</span>
-            </label>
-          `;
+          bloqueConfirmacion.innerHTML = construirBloqueConfirmacionCruceHtml({
+            nombreTrabajador: detalle.nombre_completo,
+            vacacionesAfectadas: resUpd.data.vacaciones_afectadas || [],
+            checkboxId: 'confirmar-cruce-editar',
+            textoCheckbox: 'Confirmo suspender las vacaciones activas afectadas, devolver los días no disfrutados y guardar este reposo médico.',
+          });
           window.lucide?.createIcons();
           notificarErrorFormulario(form, 'Confirma la interrupción de vacaciones activas en la casilla inferior antes de guardar.');
           return false;
@@ -595,6 +608,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         notificarExitoFormulario(form, resUpd.data.message || 'Ausencia actualizada correctamente.');
         await cargarAusencias();
+        if (typeof opcionesEdicion.alGuardar === 'function') {
+          await opcionesEdicion.alGuardar();
+        }
         return true;
       },
     });
@@ -620,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mostrarConfirmar: true,
         textoCancelar: 'Cancelar',
         textoConfirmar: 'Confirmar, suspender y registrar',
-        varianteConfirmar: 'marca',
+        varianteConfirmar: 'green',
         alConfirmar: () => {
           fueConfirmado = true;
           resolver(true);
@@ -629,6 +645,124 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+  let empleadoIdHistorialActivo = 0;
+  let nombreHistorialActivo = '';
+  let registrosHistorialCache = [];
+
+  /**
+   * Consulta y renderiza el historial completo de permisos y reposos de un trabajador,
+   * permitiendo editar individualmente cualquier registro pasado o vigente.
+   *
+   * @param {number} empleadoId
+   * @param {string} [nombreTrabajador='Trabajador']
+   * @returns {Promise<void>}
+   */
+  const abrirHistorialEmpleadoAusencias = async (empleadoId, nombreTrabajador = 'Trabajador') => {
+    if (!empleadoId) return;
+    empleadoIdHistorialActivo = empleadoId;
+    nombreHistorialActivo = nombreTrabajador;
+
+    const nodoCargando = document.getElementById('hist-aus-estado-cargando');
+    const nodoContenido = document.getElementById('hist-aus-contenido');
+    const nodoLista = document.getElementById('lista-historial-ausencias-empleado');
+    const nodoConteo = document.getElementById('hist-aus-resumen-conteo');
+
+    modalHistorialEmpleado.abrir({
+      titulo: `Historial de Ausencias · ${nombreTrabajador}`,
+      subtitulo: 'Consulta completa de permisos y reposos históricos con opción de edición por registro.',
+      mostrarConfirmar: false,
+    });
+
+    nodoContenido?.classList.add('hidden');
+    nodoCargando?.classList.remove('hidden');
+
+    const res = await Solicitud.get(`/api/ausencias/historial-empleado/${empleadoId}`, {
+      claveCancelacion: 'ausencias-historial-empleado',
+    });
+
+    if (res.aborted) return;
+    nodoCargando?.classList.add('hidden');
+
+    if (!res.ok || !res.data?.ok) {
+      if (nodoLista) {
+        nodoLista.innerHTML = '<li class="rounded-xl border border-red-200 bg-red-50 p-4 text-center text-xs text-red-700">No se pudo cargar el historial del trabajador.</li>';
+      }
+      nodoContenido?.classList.remove('hidden');
+      return;
+    }
+
+    const payload = res.data.data || {};
+    if (payload.perfil) {
+      pintarPerfilTrabajador(payload.perfil, { prefijo: 'hist-aus' });
+    }
+
+    const registros = Array.isArray(payload.registros) ? payload.registros : [];
+    registrosHistorialCache = registros;
+    if (nodoConteo) {
+      nodoConteo.textContent = `${registros.length} registro(s) en historial`;
+    }
+
+    if (nodoLista) {
+      if (registros.length === 0) {
+        nodoLista.innerHTML = '<li class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">El trabajador no posee permisos ni reposos registrados.</li>';
+      } else {
+        nodoLista.innerHTML = registros
+          .map((itemHistorial) => {
+            const esPermiso = itemHistorial.tipo_texto === 'Permiso';
+            const badgeFamiliar = itemHistorial.es_familiar && itemHistorial.familiar
+              ? crearBadge(`Familiar: ${escaparHtml(itemHistorial.familiar.nombre_completo || 'Familiar')}`, 'yellow')
+              : '';
+            return `
+              <li class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${crearBadge(escaparHtml(itemHistorial.tipo_texto || 'Permiso'), esPermiso ? 'sky' : 'yellow')}
+                    ${badgeFamiliar}
+                    <span class="text-sm font-semibold text-zinc-900">${escaparHtml(itemHistorial.tipo_catalogo || itemHistorial.detalle || '')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    data-editar-ausencia-id="${Number(itemHistorial.ausencia_id || 0)}"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 transition cursor-pointer"
+                  >
+                    <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>Editar</span>
+                  </button>
+                </div>
+                <p class="text-xs text-zinc-600">
+                  Período: <strong class="text-zinc-900">${formatearFecha(itemHistorial.fecha_inicio)} al ${formatearFecha(itemHistorial.fecha_fin)}</strong> ·
+                  Duración: <strong class="text-zinc-900">${Number(itemHistorial.dias_ausencia ?? 0)} días</strong>
+                </p>
+                ${itemHistorial.detalle ? `<p class="text-xs text-zinc-500">${escaparHtml(itemHistorial.detalle)}</p>` : ''}
+                ${renderHistorialAusencia(itemHistorial.historial || [])}
+              </li>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    nodoContenido?.classList.remove('hidden');
+    window.lucide?.createIcons();
+  };
+
+  document.getElementById('lista-historial-ausencias-empleado')?.addEventListener('click', (evento) => {
+    const botonEditar = evento.target.closest('button[data-editar-ausencia-id]');
+    if (!botonEditar) return;
+    const ausenciaId = Number(botonEditar.dataset.editarAusenciaId || 0);
+    const registroObjetivo = registrosHistorialCache.find((item) => Number(item.ausencia_id) === ausenciaId);
+    if (!registroObjetivo) return;
+
+    abrirModalEditarAusencia(registroObjetivo, {
+      alGuardar: () => abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo),
+    });
+  });
+
+  vincularBotonRefrescarTabla({
+    boton: '#btn-refrescar-historial-ausencias',
+    recargar: () => abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo),
+  });
+
   const tabla = new GestorDataTable('#tabla-ausencias', {
     datos: [],
     ordenInicial: [[3, 'desc']],
@@ -636,11 +770,30 @@ document.addEventListener('DOMContentLoaded', () => {
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return verDetalleAusencia(registro);
       if (accion === 'editar') return abrirModalEditarAusencia(registro);
+      if (accion === 'historial') {
+        return abrirHistorialEmpleadoAusencias(Number(registro.empleado_id || 0), registro.nombre_completo || 'Trabajador');
+      }
     },
   });
 
+  const rangoFiltroFechas = inicializarRangoFechasDobleFormato(filtroFechaInicio, filtroFechaFin, {
+    alCambiarRango: () => cargarAusencias(),
+  });
+
+  /**
+   * Consulta el registro vigente más actual por trabajador filtrando por tipo y rango de fechas.
+   *
+   * @returns {Promise<void>}
+   */
   const cargarAusencias = async () => {
+    const params = leerFiltros({
+      tipoAusencia: filtroTipoActual,
+      fechaInicio: rangoFiltroFechas?.inicio,
+      fechaFin: rangoFiltroFechas?.fin,
+    });
+
     const res = await Solicitud.get('/api/ausencias', {
+      params,
       claveCancelacion: 'lista-ausencias',
     });
     if (res.aborted) return;
@@ -652,24 +805,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const lista = Array.isArray(res.data.data) ? res.data.data : [];
     actualizarResumenCards(res.data.resumen);
     tabla.actualizarDatos(lista);
-    if (filtroTipoActual !== 'todos') {
-      tabla.filtrarColumna(2, filtroTipoActual);
-    }
   };
 
   const botonesFiltro = document.querySelectorAll('.btn-filtro-ausencia');
+  const actualizarPillsTipoAusencia = (valorActivo) => {
+    filtroTipoActual = valorActivo;
+    botonesFiltro.forEach((btn) => {
+      const activo = (btn.dataset.filtroTipo || 'todos') === valorActivo;
+      btn.classList.toggle('bg-marca', activo);
+      btn.classList.toggle('text-white', activo);
+      btn.classList.toggle('text-zinc-500', !activo);
+    });
+  };
+
   botonesFiltro.forEach((boton) => {
     boton.addEventListener('click', () => {
       const filtros = leerFiltros({ tipoAusencia: boton });
-      filtroTipoActual = filtros.tipo_ausencia || 'todos';
-      botonesFiltro.forEach((btn) => {
-        const activo = btn === boton;
-        btn.classList.toggle('bg-marca', activo);
-        btn.classList.toggle('text-white', activo);
-        btn.classList.toggle('text-zinc-500', !activo);
-      });
-      tabla.filtrarColumna(2, filtroTipoActual);
+      actualizarPillsTipoAusencia(filtros.tipo_ausencia || 'todos');
+      cargarAusencias();
     });
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [filtroFechaInicio, filtroFechaFin],
+    alLimpiar: () => {
+      actualizarPillsTipoAusencia('todos');
+      rangoFiltroFechas?.inicio?.limpiar();
+      rangoFiltroFechas?.fin?.limpiar();
+      rangoFiltroFechas?.fin?.cal?.set?.('minDate', '1930-01-01');
+    },
+    recargar: cargarAusencias,
   });
 
   const formulario = document.getElementById('formulario-ausencia');

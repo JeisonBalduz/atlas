@@ -121,7 +121,7 @@
                     'label' => 'Cédula del familiar',
                     'id' => 'cedula',
                     'name' => 'cedula',
-                    'placeholder' => 'Ej: 31245678',
+                    'placeholder' => 'Número de cédula',
                     'maxlength' => 9,
                     'leftIcon' => 'id-card',
                     'required' => true,
@@ -137,7 +137,7 @@
                 'label' => 'Primer nombre',
                 'id' => 'primer_nombre',
                 'name' => 'primer_nombre',
-                'placeholder' => 'Ej: Sofía',
+                'placeholder' => 'Primer nombre',
                 'maxlength' => 100,
                 'required' => true,
             ])
@@ -147,7 +147,7 @@
                 'label' => 'Segundo nombre',
                 'id' => 'segundo_nombre',
                 'name' => 'segundo_nombre',
-                'placeholder' => 'Ej: Valentina',
+                'placeholder' => 'Segundo nombre',
                 'maxlength' => 100,
                 'required' => true,
             ])
@@ -157,7 +157,7 @@
                 'label' => 'Primer apellido',
                 'id' => 'primer_apellido',
                 'name' => 'primer_apellido',
-                'placeholder' => 'Ej: Mendoza',
+                'placeholder' => 'Primer apellido',
                 'maxlength' => 100,
                 'required' => true,
             ])
@@ -167,7 +167,7 @@
                 'label' => 'Segundo apellido',
                 'id' => 'segundo_apellido',
                 'name' => 'segundo_apellido',
-                'placeholder' => 'Ej: Herrera',
+                'placeholder' => 'Segundo apellido',
                 'maxlength' => 100,
                 'required' => true,
             ])
@@ -183,7 +183,7 @@
                     <input
                         id="fecha_nacimiento"
                         type="text"
-                        placeholder="dd-mm-yyyy"
+                        placeholder="Fecha"
                         autocomplete="off"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -251,7 +251,7 @@
                     'label' => 'Tomo del Acta',
                     'id' => 'tomo',
                     'name' => 'tomo',
-                    'placeholder' => 'Ej: 4',
+                    'placeholder' => 'Número de tomo',
                     'maxlength' => 6,
                     'leftIcon' => 'book-open',
                     'required' => true,
@@ -264,7 +264,7 @@
                     'label' => 'Folio del Acta',
                     'id' => 'folio',
                     'name' => 'folio',
-                    'placeholder' => 'Ej: 128',
+                    'placeholder' => 'Número de folio',
                     'maxlength' => 6,
                     'leftIcon' => 'file-text',
                     'required' => true,
@@ -282,8 +282,7 @@
                 </div>
                 <button type="button"
                     id="btn-toggle-discapacidad-familiar"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
-                    <i data-lucide="accessibility" class="h-4 w-4" aria-hidden="true"></i>
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <span data-texto-toggle-disc>Asignar discapacidad</span>
                 </button>
             </div>
@@ -311,7 +310,7 @@
                     'label' => 'N.° de Carnet CONAPDIS',
                     'id' => 'numero_carnet',
                     'name' => 'numero_carnet',
-                    'placeholder' => 'Ej. CONAPDIS-123456',
+                    'placeholder' => 'Número de carnet CONAPDIS',
                     'maxlength' => 30,
                 ])
                 @endcomponent
@@ -333,7 +332,7 @@
                         <input
                             id="fecha_emision_carnet"
                             type="text"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -359,7 +358,7 @@
                         <input
                             id="fecha_vencimiento_carnet"
                             type="text"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                         />
@@ -398,10 +397,9 @@
             </button>
             <button
                 type="submit"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Guardar Familiar</span>
+                Guardar Familiar
             </button>
         </footer>
     </section>

@@ -83,7 +83,7 @@ export const sincronizarReglaCedulaMenor = ({ inputFecha, inputCedula, avisoCedu
       InputUI.establecerNeutral(inputCedula);
     }
   } else {
-    inputCedula.placeholder = "Ej: 31245678";
+    inputCedula.placeholder = "Número de cédula";
   }
 
   avisoCedula?.classList.toggle("hidden", !esMenorDeNueve);
@@ -99,7 +99,10 @@ export const sincronizarVisibilidadTomoFolio = ({
 }) => {
   const mostrar = esParentescoHijo(selectParentesco);
 
-  bloquesTomoFolio.forEach((nodo) => nodo?.classList.toggle("hidden", !mostrar));
+  bloquesTomoFolio.forEach((nodo) => {
+    nodo?.classList.toggle("grid", mostrar);
+    nodo?.classList.toggle("hidden", !mostrar);
+  });
   [inputTomo, inputFolio].forEach((campo) => {
     if (!campo) return;
     campo.required = mostrar;
@@ -121,6 +124,7 @@ export const sincronizarPanelDiscapacidad = ({
 }) => {
   const estaActivo = Boolean(activo);
   if (inputHiddenActivo) inputHiddenActivo.value = estaActivo ? "1" : "0";
+  panelDiscapacidad?.classList.toggle("grid", estaActivo);
   panelDiscapacidad?.classList.toggle("hidden", !estaActivo);
 
   if (botonToggle) {

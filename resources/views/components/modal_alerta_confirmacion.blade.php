@@ -10,10 +10,7 @@
         ? 'bg-red-50 border border-red-200 text-red-800'
         : 'bg-yellow-50 border border-yellow-200 text-yellow-900';
 
-    $varianteCancelar = $varianteCancelar ?? 'red';
-    $clasesCancelar = $varianteCancelar === 'neutro'
-        ? 'bg-slate-200 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] hover:bg-slate-300 focus:ring-marca-500'
-        : 'bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:ring-red-500';
+    $clasesCancelar = 'bg-red-600 hover:bg-red-700 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:ring-red-500';
 
     $varianteAceptar = $varianteAceptar ?? 'green';
     $clasesAceptar = $varianteAceptar === 'red'
@@ -28,7 +25,7 @@
     aria-labelledby="{{ $dialogId }}-titulo"
     aria-describedby="{{ $dialogId }}-descripcion"
     closedby="any"
-    class="z-60 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
 >
     <section class="p-6 space-y-4">
         <header class="flex items-center justify-between gap-3">

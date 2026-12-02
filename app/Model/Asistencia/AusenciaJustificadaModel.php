@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Model\Asistencia;
 
 use App\Model\Personas\EmpleadosModel;
+use App\Model\Personas\FamiliaresModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -67,6 +68,14 @@ class AusenciaJustificadaModel extends Model
     public function empleado(): BelongsTo
     {
         return $this->belongsTo(EmpleadosModel::class, 'empleado_id', 'empleado_id');
+    }
+
+    /**
+     * @return BelongsTo<FamiliaresModel, $this>
+     */
+    public function familiar(): BelongsTo
+    {
+        return $this->belongsTo(FamiliaresModel::class, 'familia_id', 'familia_id');
     }
 
     /**

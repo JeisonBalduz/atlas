@@ -1,4 +1,6 @@
 import { columnasTablaPrecargaBeneficios } from '/js/templates/tabla_precarga_beneficios.js';
+import { leerJsonDataset } from '/js/utils/domHelpers.js';
+import { aplicarFiltroDestinatarioASelect } from '/js/utils/filtroBeneficiosDestinatario.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { inicializarGestorPrecarga } from '/js/utils/gestorPrecarga.js';
 
@@ -7,6 +9,50 @@ document.addEventListener('DOMContentLoaded', () => {
   const filtroBeneficio = document.getElementById('filtro-beneficio-precarga');
   const filtroDepartamento = document.getElementById('filtro-departamento-precarga');
   const filtroDependencia = document.getElementById('filtro-dependencia-precarga');
+  const formAgregarPersona = document.getElementById('form-agregar-persona-precarga');
+  const selectPersonaPrecarga = document.getElementById('precarga_persona_id');
+  const selectBeneficioPrecarga = document.getElementById('precarga_beneficio_id');
+  const badgeEstatusPrecarga = document.getElementById('badge-estatus-precarga-beneficios');
+  const catalogoBeneficiosMeta = leerJsonDataset(formAgregarPersona, 'beneficiosMeta', []);
+
+  /**
+   * Sincroniza la etiqueta visual del estatus de la precarga en la tarjeta superior.
+   *
+   * @param {number} _activos
+   * @param {number} totalPendientes
+   * @returns {void}
+   */
+  const actualizarBadgeEstatusPrecarga = (_activos, totalPendientes) => {
+    if (!badgeEstatusPrecarga) return;
+    const tienePendientes = Number(totalPendientes || 0) > 0;
+    badgeEstatusPrecarga.textContent = tienePendientes ? 'Pendiente' : 'Sin precarga activa';
+    badgeEstatusPrecarga.className = tienePendientes
+      ? 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-yellow-200 bg-yellow-50 text-yellow-800'
+      : 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-slate-200 bg-slate-50 text-zinc-700';
+  };
+
+  /**
+   * Actualiza los beneficios disponibles en el modal de precarga según el tipo de persona elegida.
+   *
+   * @returns {void}
+   */
+  const sincronizarBeneficiosPorPersona = () => {
+    const opcionSeleccionada = selectPersonaPrecarga?.options[selectPersonaPrecarga.selectedIndex];
+    const tipoPersona = opcionSeleccionada?.dataset?.tipoPersona || '';
+    const destinatario = tipoPersona === 'familiar' ? 'familiar' : tipoPersona === 'empleado' ? 'empleado' : '';
+
+    aplicarFiltroDestinatarioASelect({
+      select: selectBeneficioPrecarga,
+      catalogo: catalogoBeneficiosMeta,
+      destinatario,
+      placeholder: destinatario
+        ? 'Seleccionar beneficio...'
+        : 'Selecciona primero empleado o familiar...',
+    });
+  };
+
+  selectPersonaPrecarga?.addEventListener('change', sincronizarBeneficiosPorPersona);
+  sincronizarBeneficiosPorPersona();
 
   inicializarGestorPrecarga({
     idContador: 'contador-precarga-beneficios',
@@ -31,6 +77,11 @@ document.addEventListener('DOMContentLoaded', () => {
     claveCancelacion: 'listar-precarga-beneficios',
     campoIdFila: 'dtbeneficio_id',
     resetearAlAbrirAgregar: true,
+    alAbrirAgregar: () => {
+      sincronizarBeneficiosPorPersona();
+    },
+    alActualizarContador: actualizarBadgeEstatusPrecarga,
+    filtros: [filtroTipoPersona, filtroBeneficio, filtroDepartamento, filtroDependencia],
     obtenerParamsFiltro: () =>
       leerFiltros({
         tipoPersona: filtroTipoPersona,

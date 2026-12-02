@@ -12,7 +12,7 @@ const resolverInput = (selectorOElemento) => {
 };
 
 // Recibe el input de fecha y placeholder; prepara sus atributos visuales e ícono sin romper el layout.
-const prepararInputCalendario = (input, placeholder = 'Seleccionar fecha...') => {
+const prepararInputCalendario = (input, placeholder = 'Fecha') => {
   if (!input) return;
   if (input.type === 'date') {
     input.type = 'text';
@@ -182,7 +182,7 @@ export const inicializarCalendario = (selectorOElemento, opciones = {}) => {
     instanciasPorInput.delete(input);
   }
 
-  prepararInputCalendario(input, opciones.placeholder || 'Seleccionar fecha...');
+  prepararInputCalendario(input, opciones.placeholder || 'Fecha');
 
   const valorInicial = REGEX_FECHA_ISO.test(input.value) ? input.value : '';
   const dialogoPadre = input.closest('dialog');

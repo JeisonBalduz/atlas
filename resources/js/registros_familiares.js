@@ -9,6 +9,7 @@ import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaFamiliares } from '/js/templates/tabla_familiares.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const abrirDetalleFamiliar = (modalDetalle, registro) => {
   const edadTexto =
@@ -133,5 +134,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   [filtroEmpleado, filtroParentesco, filtroGenero, filtroEdad, filtroDiscapacidad].forEach((selectorFiltro) => {
     selectorFiltro?.addEventListener('change', () => tabla.recargar(false));
+  });
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [filtroEmpleado, filtroParentesco, filtroGenero, filtroEdad, filtroDiscapacidad],
   });
 });

@@ -165,7 +165,7 @@
         'subtitulo' => 'Los encabezados y el formulario se adaptan automáticamente a la Tabla Maestra seleccionada.',
         'atributosSeccion' => 'data-estados="' . htmlspecialchars(json_encode($estados ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"',
     ])
-        <div id="filtros-tabla-catalogo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4 hidden">
+        <div id="filtros-tabla-catalogo" class="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4 hidden">
             <div id="envoltura-filtro-estado" class="w-full hidden">
                 @component('components.select', [
                     'id' => 'filtro-catalogo-estado',
@@ -221,7 +221,7 @@
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 

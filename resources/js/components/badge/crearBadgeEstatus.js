@@ -32,7 +32,7 @@ export const resolverVarianteEstatus = (estatusTexto, opciones = {}) => {
     return 'neutro';
   }
   if (texto.includes('terminad')) {
-    return 'marca';
+    return 'red';
   }
   return 'green';
 };

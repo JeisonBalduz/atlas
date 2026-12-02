@@ -11,7 +11,7 @@
     - mostrarPie (bool, opcional): Muestra el pie con botones (default: true).
     - textoCancelar (string, opcional): Etiqueta del botón de cierre/cancelación (default: 'Cerrar').
     - textoConfirmar (string, opcional): Si se define, renderiza el botón de acción principal.
-    - varianteConfirmar (string, opcional): 'marca' | 'red' | 'green' (default: 'marca').
+    - varianteConfirmar (string, opcional): 'green' | 'red' | 'marca' | 'negro' (default: 'green').
 --}}
 @php
     $modalId = $id ?? 'modal-sistema';
@@ -29,7 +29,7 @@
         'red' => 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
         'green' => 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
     ];
-    $claseConfirmar = $variantesConfirmar[$varianteConfirmar ?? 'marca'] ?? $variantesConfirmar['marca'];
+    $claseConfirmar = $variantesConfirmar[$varianteConfirmar ?? 'green'] ?? $variantesConfirmar['green'];
     $mostrarPieModal = $mostrarPie ?? true;
 @endphp
 
@@ -71,7 +71,7 @@
             <button
                 type="button"
                 data-modal-cerrar
-                class="w-full sm:w-auto rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="w-full sm:w-auto rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
             >
                 {{ $textoCancelar ?? 'Cerrar' }}
             </button>

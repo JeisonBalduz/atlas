@@ -92,16 +92,8 @@
         'titulo' => 'Usuarios del Sistema <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Busca por trabajador, cédula o usuario y filtra por estado.',
     ])
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-4">
-            <input
-                id="buscar-usuarios"
-                type="search"
-                placeholder="Buscar por trabajador, cédula o usuario..."
-                aria-label="Buscar usuarios por trabajador, cédula o usuario"
-                class="w-full sm:w-72 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
-            />
-
-            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 self-start sm:self-auto" role="group" aria-label="Filtrar por estado">
+        <div class="flex flex-wrap items-center justify-end gap-2.5 mb-4">
+            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por estado">
                 <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
                 <button type="button" data-filtro-estado="Activo" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Activos</button>
                 <button type="button" data-filtro-estado="Desactivado" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Desactivados</button>
@@ -133,7 +125,7 @@
     'tamano' => 'xl',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Crear usuario',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
     <form id="form-crear-usuario"
         class="grid grid-cols-1 md:grid-cols-12 gap-6"
@@ -160,7 +152,7 @@
                 'id' => 'crear_nombre_usuario',
                 'name' => 'nombre_usuario',
                 'label' => 'Nombre de usuario',
-                'placeholder' => 'Ej: jperez',
+                'placeholder' => 'Nombre de usuario',
                 'maxlength' => 30,
                 'leftIcon' => 'at-sign',
                 'required' => true,
@@ -223,7 +215,7 @@
     'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar',
-    'varianteConfirmar' => 'marca',
+    'varianteConfirmar' => 'green',
 ])
 @endcomponent
 
@@ -285,7 +277,7 @@
                     id="edit-usr-pin"
                     name="pin"
                     type="number"
-                    placeholder="Ej: 1234"
+                    placeholder="PIN de 4 dígitos"
                     class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
                 />
             </div>

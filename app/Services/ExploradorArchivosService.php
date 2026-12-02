@@ -123,7 +123,7 @@ final class ExploradorArchivosService
                 (string) ($fila->segundo_apellido ?? '')
             );
             $cedulaNum = (int) ($fila->cedula ?? 0);
-            $cedula = strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . (string) $cedulaNum;
+            $cedula = CatalogosService::formatearCedula($fila->nacionalidad ?? 'V', $cedulaNum);
             $totalDocs = (int) ($conteosPropios[$personaId] ?? 0) + (int) ($conteosFamiliares[$empleadoId] ?? 0);
 
             $salida[] = [
@@ -201,7 +201,7 @@ final class ExploradorArchivosService
             (string) $persona->segundo_apellido
         );
         $cedulaNumero = (int) $persona->cedula;
-        $cedula = strtoupper((string) ($persona->nacionalidad ?: 'V')) . '-' . (string) $cedulaNumero;
+        $cedula = CatalogosService::formatearCedula($persona->nacionalidad ?: 'V', $cedulaNumero);
 
         return [
             'empleado_id' => (int) $empleado->empleado_id,

@@ -13,9 +13,13 @@ import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAsistencia } from '/js/templates/tabla_asistencia.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import {
+  convertirHora12hA24h,
   formatearFecha,
+  formatearHora12h,
   inicializarCampoFechaDobleFormato,
+  inicializarRangoFechasDobleFormato,
 } from '/js/utils/formatearFecha.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 /**
  * Captura la hora actual del reloj del sistema en formato HH:MM:SS.
@@ -38,7 +42,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectEmpleado = document.getElementById('empleado_id');
   const inputFecha = document.getElementById('fecha_asistencia');
   const inputFechaIso = document.getElementById('fecha_asistencia_iso');
-  const inputHora = document.getElementById('hora_asistencia');
+  const inputHora12 = document.getElementById('hora_asistencia_hora');
+  const inputMinuto12 = document.getElementById('hora_asistencia_minuto');
+  const selectPeriodo12 = document.getElementById('hora_asistencia_periodo');
+  const inputHoraHidden = document.getElementById('hora_asistencia');
   const selectTurno = document.getElementById('turno');
   const btnEntrada = document.getElementById('btn-marcar-entrada');
   const btnSalida = document.getElementById('btn-marcar-salida');
@@ -49,21 +56,35 @@ document.addEventListener('DOMContentLoaded', () => {
   const nodoMeta = document.getElementById('asis-emp-meta');
   const nodoAviso = document.getElementById('asis-emp-aviso');
 
-  const inputFiltroFecha = document.getElementById('filtro-fecha-asistencia');
+  const filtroDepartamento = document.getElementById('filtro-asistencia-departamento');
+  const filtroTurno = document.getElementById('filtro-asistencia-turno');
+  const inputFiltroFechaInicio = document.getElementById('filtro-asistencia-fecha-inicio');
+  const inputFiltroFechaFin = document.getElementById('filtro-asistencia-fecha-fin');
 
   let estadoActualTrabajador = null;
   let procesando = false;
 
+  /**
+   * Lee los campos de captura 12 horas (hora, minuto, AM/PM) y devuelve la cadena `HH:MM:SS`
+   * sincronizando el campo oculto `#hora_asistencia`.
+   *
+   * @returns {string}
+   */
+  const obtenerHoraDesdeFormulario24h = () => {
+    const horaStr = convertirHora12hA24h(
+      inputHora12?.value || '',
+      inputMinuto12?.value || '0',
+      selectPeriodo12?.value || 'AM'
+    );
+    if (inputHoraHidden) inputHoraHidden.value = horaStr;
+    return horaStr;
+  };
+
   const ctrlFechaJornada = inicializarCampoFechaDobleFormato(inputFecha, {
     inputIso: inputFechaIso,
   });
-  const ctrlFiltroFecha = inicializarCampoFechaDobleFormato(inputFiltroFecha, {
-    alSeleccionar: () => cargarAsistencias(),
-  });
-  inputFiltroFecha?.addEventListener('input', () => {
-    if (!inputFiltroFecha.value.trim()) {
-      cargarAsistencias();
-    }
+  const rangoFechasFiltro = inicializarRangoFechasDobleFormato(inputFiltroFechaInicio, inputFiltroFechaFin, {
+    alCambiarRango: () => cargarAsistencias(),
   });
 
   const actualizarResumenCards = (resumen) => {
@@ -131,18 +152,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const asis = info.asistencia_hoy;
 
     if (asis && !asis.hora_salida) {
+      const entradaMostrar = asis.hora_entrada_12h || formatearHora12h(asis.hora_entrada);
       if (nodoBadge) nodoBadge.innerHTML = crearBadge('En jornada', 'yellow');
       if (nodoAviso) {
         nodoAviso.className = 'font-medium text-zinc-700';
-        nodoAviso.textContent = `Entrada marcada a las ${asis.hora_entrada} · ${asis.turno}. Listo para marcar salida.`;
+        nodoAviso.textContent = `Entrada marcada a las ${entradaMostrar} · ${asis.turno}. Listo para marcar salida.`;
       }
       if (btnEntrada) btnEntrada.disabled = true;
       if (btnSalida) btnSalida.disabled = false;
     } else if (asis && asis.hora_salida) {
+      const entradaMostrar = asis.hora_entrada_12h || formatearHora12h(asis.hora_entrada);
+      const salidaMostrar = asis.hora_salida_12h || formatearHora12h(asis.hora_salida);
       if (nodoBadge) nodoBadge.innerHTML = crearBadge('Jornada completada', 'green');
       if (nodoAviso) {
         nodoAviso.className = 'font-medium text-green-800';
-        nodoAviso.textContent = `Entrada: ${asis.hora_entrada} · Salida: ${asis.hora_salida}.`;
+        nodoAviso.textContent = `Inicio: ${asis.fecha_inicio || formatearFecha(info.fecha)} · ${entradaMostrar} — Fin: ${asis.fecha_fin || formatearFecha(info.fecha)} · ${salidaMostrar}.`;
       }
       if (btnEntrada) btnEntrada.disabled = false;
       if (btnSalida) btnSalida.disabled = true;
@@ -160,24 +184,37 @@ document.addEventListener('DOMContentLoaded', () => {
   selectEmpleado?.addEventListener('change', consultarEstadoEmpleado);
   inputFecha?.addEventListener('change', consultarEstadoEmpleado);
 
+  /**
+   * Abre el modal con el detalle completo (Inicio / Fin en formato 12h AM/PM) de una jornada laboral.
+   *
+   * @param {Object} registro
+   * @returns {void}
+   */
   const verDetalleJornada = (registro) => {
+    const inicioTexto = registro.inicio_completo || `${registro.fecha_inicio || formatearFecha(registro.fecha)} · ${registro.hora_entrada_12h || formatearHora12h(registro.hora_entrada)}`;
+    const finTexto = registro.hora_salida
+      ? (registro.fin_completo || `${registro.fecha_fin || formatearFecha(registro.fecha_salida || registro.fecha)} · ${registro.hora_salida_12h || formatearHora12h(registro.hora_salida)}`)
+      : 'Pendiente por marcar';
+
     modalDetalle.abrir({
       titulo: `${registro.nombre_completo || 'Trabajador'}`,
       subtitulo: `${registro.codigo_empleado || ''} · ${registro.cedula || ''}`,
       contenidoHtml: crearListaDetalle([
         { etiqueta: 'Cargo', valorHtml: registro.cargo || '—' },
         { etiqueta: 'Departamento', valorHtml: registro.departamento || '—' },
-        { etiqueta: 'Fecha de jornada', valorHtml: formatearFecha(registro.fecha) },
         { etiqueta: 'Turno', valorHtml: crearBadge(registro.turno || 'Diurno', 'sky') },
-        { etiqueta: 'Hora de entrada', valorHtml: `<span class="font-semibold">${registro.hora_entrada || '—'}</span>` },
-        { etiqueta: 'Hora de salida', valorHtml: registro.hora_salida || 'Pendiente por marcar' },
+        { etiqueta: 'Estado', valorHtml: crearBadge(registro.estado_jornada || 'En jornada', registro.hora_salida ? 'green' : 'yellow') },
+        { etiqueta: 'Inicio (Entrada)', valorHtml: `<span class="font-semibold">${inicioTexto}</span>` },
+        { etiqueta: 'Fin (Salida)', valorHtml: `<span class="font-semibold">${finTexto}</span>` },
       ]),
     });
   };
 
   /**
    * Captura la hora actual en tiempo real y registra la salida del registro de asistencia indicado.
+   *
    * @param {object} registroAsistencia
+   * @returns {Promise<void>}
    */
   const finalizarJornadaDesdeTabla = async (registroAsistencia) => {
     if (!registroAsistencia?.dtasistencia_id || String(registroAsistencia.hora_salida || '').trim()) {
@@ -194,8 +231,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const horaRegistrada = respuesta.data?.data?.hora_salida || horaActual.slice(0, 5);
-    mostrarToast('success', `Jornada finalizada a las ${horaRegistrada}.`);
+    const hora12 = respuesta.data?.data?.hora_salida_12h || formatearHora12h(respuesta.data?.data?.hora_salida || horaActual);
+    mostrarToast('success', `Jornada finalizada a las ${hora12}.`);
     await Promise.all([cargarAsistencias(), consultarEstadoEmpleado()]);
   };
 
@@ -210,7 +247,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const cargarAsistencias = async () => {
-    const params = leerFiltros({ fecha: ctrlFiltroFecha });
+    const params = leerFiltros({
+      departamento: filtroDepartamento,
+      turno: filtroTurno,
+      fechaInicio: rangoFechasFiltro?.inicio,
+      fechaFin: rangoFechasFiltro?.fin,
+    });
 
     const res = await Solicitud.get('/api/asistencia', {
       params,
@@ -228,16 +270,28 @@ document.addEventListener('DOMContentLoaded', () => {
     tabla.actualizarDatos(lista);
   };
 
+  filtroDepartamento?.addEventListener('change', cargarAsistencias);
+  filtroTurno?.addEventListener('change', cargarAsistencias);
+
+  /**
+   * Ejecuta el registro de Entrada o Salida enviando la hora normalizada desde el selector 12h AM/PM.
+   *
+   * @param {'entrada'|'salida'} tipoMarcaje
+   * @returns {Promise<void>}
+   */
   const ejecutarMarcaje = async (tipoMarcaje) => {
     if (procesando) return;
 
     const empleadoId = Number(selectEmpleado?.value || 0);
     const fecha = ctrlFechaJornada?.obtenerIso() || '';
-    const hora = inputHora?.value ? `${inputHora.value}:00` : '';
+    const hora = obtenerHoraDesdeFormulario24h();
     const turno = selectTurno?.value || 'Diurno';
 
-    if (!empleadoId || !fecha) {
-      notificarErrorFormulario(formulario, 'Selecciona el trabajador y la fecha de la jornada.');
+    if (!empleadoId || !fecha || !hora) {
+      notificarErrorFormulario(
+        formulario,
+        'Selecciona el trabajador, la fecha e indica una hora válida en formato 12 horas (01-12).'
+      );
       return;
     }
 
@@ -281,6 +335,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnEntrada?.addEventListener('click', () => ejecutarMarcaje('entrada'));
   btnSalida?.addEventListener('click', () => ejecutarMarcaje('salida'));
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [
+      filtroDepartamento,
+      filtroTurno,
+      inputFiltroFechaInicio,
+      inputFiltroFechaFin,
+    ],
+    alLimpiar: () => {
+      rangoFechasFiltro?.inicio?.limpiar();
+      rangoFechasFiltro?.fin?.limpiar();
+      rangoFechasFiltro?.fin?.cal?.set?.('minDate', '1930-01-01');
+    },
+    recargar: cargarAsistencias,
+  });
 
   cargarAsistencias();
 });

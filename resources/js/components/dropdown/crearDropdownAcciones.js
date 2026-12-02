@@ -66,7 +66,11 @@ const posicionarMenuDropdown = (boton, menu) => {
   return rect.bottom > 0 && rect.top < window.innerHeight;
 };
 
-// Recibe un descriptor de opción; construye el HTML de un botón o enlace dentro del menú desplegable.
+/**
+ * Construye el HTML de un botón o enlace dentro del menú desplegable de tabla.
+ * @param {Object} opcion
+ * @returns {string}
+ */
 const renderItemDropdown = ({
   accion = '',
   etiqueta,
@@ -77,8 +81,11 @@ const renderItemDropdown = ({
   titulo = '',
   contador = null,
   separadorSuperior = false,
+  deshabilitado = false,
 }) => {
-  const claseVariante = VARIANTES_ITEM_DROPDOWN[variante] || VARIANTES_ITEM_DROPDOWN.zinc;
+  const claseVariante = deshabilitado
+    ? 'text-zinc-400 cursor-not-allowed opacity-50'
+    : `${VARIANTES_ITEM_DROPDOWN[variante] || VARIANTES_ITEM_DROPDOWN.zinc} cursor-pointer`;
   const claseBadge = BADGE_ITEM_DROPDOWN[variante] || BADGE_ITEM_DROPDOWN.zinc;
   const separador = separadorSuperior ? '<div class="my-1 border-t border-slate-100"></div>' : '';
   const iconoHtml = icono
@@ -88,14 +95,15 @@ const renderItemDropdown = ({
     contador !== null && contador !== undefined
       ? `<span class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${claseBadge}">${contador}</span>`
       : '';
-  const clasesBase = `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${claseVariante}`;
+  const clasesBase = `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${claseVariante}`;
   const titleAttr = titulo ? `title="${titulo}"` : '';
 
-  if (href) {
+  if (href && !deshabilitado) {
     return `${separador}<a href="${href}" data-dropdown-item class="${clasesBase}" ${titleAttr}>${iconoHtml}<span>${etiqueta}</span>${badgeHtml}</a>`;
   }
 
-  return `${separador}<button type="button" data-dropdown-item data-accion="${accion}" data-id="${id}" class="${clasesBase}" ${titleAttr}>${iconoHtml}<span>${etiqueta}</span>${badgeHtml}</button>`;
+  const disabledAttr = deshabilitado ? 'disabled aria-disabled="true"' : '';
+  return `${separador}<button type="button" data-dropdown-item data-accion="${accion}" data-id="${id}" class="${clasesBase}" ${titleAttr} ${disabledAttr}>${iconoHtml}<span>${etiqueta}</span>${badgeHtml}</button>`;
 };
 
 // Recibe etiqueta, icono y lista de opciones; retorna el HTML del nuevo Dropdown de acciones para tablas.

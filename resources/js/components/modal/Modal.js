@@ -1,5 +1,8 @@
 import { inicializarCalendariosContenedor } from "/js/components/calendario/calendario.js";
-import { inicializarSelectsPersonalizados } from "/js/components/select/selectPersonalizado.js";
+import {
+  inicializarSelectsPersonalizados,
+  reiniciarSelectPersonalizado,
+} from "/js/components/select/selectPersonalizado.js";
 import { VARIANTES_BOTON_MODAL } from "/js/components/variantes.js";
 
 /**
@@ -54,13 +57,22 @@ export class Modal {
     this.nodoCuerpo = this.dialogo.querySelector("[data-modal-cuerpo]");
     this.botonCancelar = this.dialogo.querySelector("[data-modal-pie] [data-modal-cerrar]");
     this.botonConfirmar = this.dialogo.querySelector("[data-modal-confirmar]");
+    this.textoCancelarDefecto = this.botonCancelar?.textContent?.trim() || "Cerrar";
+    this.textoConfirmarDefecto = this.botonConfirmar?.textContent?.trim() || "";
     this.accionConfirmarActual = null;
     this.textoCargandoActual = "Procesando...";
+    this.reiniciarAlCerrar = true;
 
     this.vincularEventos();
   }
 
+  /**
+   * Abre el modal configurando contenido, tamaño, botones y callbacks.
+   * @param {Object} [opciones={}]
+   */
   abrir(opciones = {}) {
+    this.reiniciarAlCerrar = opciones.reiniciarAlCerrar !== false;
+
     if (opciones.tamano && TAMANOS_MODAL[opciones.tamano]) {
       Object.values(TAMANOS_MODAL).forEach((clase) => {
         this.dialogo.classList.remove(clase);
@@ -77,8 +89,9 @@ export class Modal {
       this.nodoSubtitulo.classList.toggle("hidden", !opciones.subtitulo);
     }
 
-    if (opciones.textoCancelar && this.botonCancelar) {
-      this.botonCancelar.textContent = opciones.textoCancelar;
+    if (this.botonCancelar) {
+      this.botonCancelar.textContent =
+        opciones.textoCancelar || this.textoCancelarDefecto;
     }
 
     if (opciones.contenidoNodo instanceof Node) {
@@ -100,10 +113,78 @@ export class Modal {
     window.lucide?.createIcons();
   }
 
+  /**
+   * Cierra el modal si se encuentra abierto.
+   */
   cerrar() {
     if (this.dialogo.open) {
       this.dialogo.close();
     }
+  }
+
+  /**
+   * Limpia formularios, inputs ocultos, selects personalizados, calendarios, alertas y validaciones del modal.
+   */
+  limpiarEstadoInterno() {
+    const formularios = this.dialogo.querySelectorAll("form");
+    formularios.forEach((formulario) => formulario.reset());
+
+    this.dialogo
+      .querySelectorAll("input, textarea, select")
+      .forEach((campo) => {
+        if (campo.dataset.conservarAlCerrar === "1") return;
+        if (campo._flatpickr) {
+          campo._flatpickr.clear(false);
+        }
+        if (campo.type === "checkbox" || campo.type === "radio") {
+          campo.checked = false;
+        } else if (campo.tagName === "SELECT") {
+          campo.value = "";
+          if (campo.options.length > 0) {
+            campo.selectedIndex = 0;
+          }
+        } else if (campo.type !== "button" && campo.type !== "submit" && campo.type !== "reset") {
+          campo.value = "";
+        }
+      });
+
+    this.dialogo
+      .querySelectorAll("[data-custom-select]")
+      .forEach((contenedorSelect) => {
+        reiniciarSelectPersonalizado(contenedorSelect, {
+          dispararCambio: false,
+          limpiarBuscador: true,
+        });
+      });
+
+    this.dialogo
+      .querySelectorAll(".input-error-msg")
+      .forEach((nodoError) => {
+        nodoError.textContent = "";
+        nodoError.classList.add("hidden");
+      });
+
+    this.dialogo
+      .querySelectorAll("[data-alerta-formulario]")
+      .forEach((nodoAlerta) => {
+        nodoAlerta.classList.add("hidden");
+      });
+
+    this.dialogo
+      .querySelectorAll(".border-red-500, .ring-red-500, .focus\\:border-red-500, .focus\\:ring-red-500")
+      .forEach((nodoCampo) => {
+        nodoCampo.classList.remove(
+          "border-red-500",
+          "ring-red-500",
+          "focus:border-red-500",
+          "focus:ring-red-500",
+        );
+      });
+
+    if (this.botonConfirmar) {
+      this.botonConfirmar.disabled = false;
+    }
+    this.accionConfirmarActual = null;
   }
 
   establecerContenido(contenido) {
@@ -142,6 +223,8 @@ export class Modal {
 
     if (opciones.textoConfirmar) {
       this.botonConfirmar.textContent = opciones.textoConfirmar;
+    } else if (this.textoConfirmarDefecto) {
+      this.botonConfirmar.textContent = this.textoConfirmarDefecto;
     }
 
     this.textoCargandoActual = opciones.textoCargando || "Procesando...";
@@ -173,7 +256,17 @@ export class Modal {
     }
   }
 
+  /**
+   * Registra los eventos de cierre, confirmación, respaldo de backdrop y limpieza automática al cerrar.
+   */
   vincularEventos() {
+    this.dialogo.addEventListener("close", () => {
+      if (this.reiniciarAlCerrar) {
+        this.limpiarEstadoInterno();
+      }
+      this.reiniciarAlCerrar = true;
+    });
+
     this.dialogo.addEventListener("click", (evento) => {
       if (evento.target.closest("[data-modal-cerrar]")) {
         this.cerrar();

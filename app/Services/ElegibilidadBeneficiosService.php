@@ -557,7 +557,7 @@ final class ElegibilidadBeneficiosService
             'codigo_empleado' => (string) ($fila->codigo_empleado ?? ''),
             'foto_url' => ExploradorArchivosService::resolverFotoPorCedula($cedulaNum),
             'nombre_completo' => $nombreCompleto,
-            'cedula' => strtoupper((string) ($fila->nacionalidad ?? 'V')) . '-' . $cedulaNum,
+            'cedula' => CatalogosService::formatearCedula($fila->nacionalidad ?? 'V', $cedulaNum),
             'cargo' => (string) ($fila->cargo ?? 'Sin cargo'),
             'estatus_id' => $estatusId,
             'estatus' => $estatusNombre,
@@ -638,7 +638,7 @@ final class ElegibilidadBeneficiosService
                     (string) ($filaFamiliar->segundo_apellido ?? '')
                 ),
                 'cedula' => $cedulaNum !== '' && $cedulaNum !== '0'
-                    ? strtoupper((string) ($filaFamiliar->nacionalidad ?? 'V')) . '-' . $cedulaNum
+                    ? CatalogosService::formatearCedula($filaFamiliar->nacionalidad ?? 'V', $cedulaNum)
                     : 'Sin cédula',
                 'edad' => $this->calcularEdadExacta($fechaNacimiento),
                 'tiene_discapacidad' => !empty($filaFamiliar->dt_discapacidad_id),
@@ -701,11 +701,7 @@ final class ElegibilidadBeneficiosService
             $personaId = (int) $filaAsignado->persona_id;
             $beneficioId = (int) $filaAsignado->beneficio_id;
             $estatusCodigo = (int) ($filaAsignado->estatus ?? DetalleBeneficioModel::ESTATUS_PENDIENTE);
-            $estatusTexto = match ($estatusCodigo) {
-                DetalleBeneficioModel::ESTATUS_APROBADO => 'Aprobado',
-                DetalleBeneficioModel::ESTATUS_NEGADO => 'Negado',
-                default => 'Pendiente',
-            };
+            $estatusTexto = DetalleBeneficioModel::etiquetaEstatus($estatusCodigo);
 
             $agrupados[$personaId][] = [
                 'dtbeneficio_id' => (int) $filaAsignado->dtbeneficio_id,

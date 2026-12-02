@@ -129,7 +129,7 @@
                 <div class="flex items-center gap-4">
                     <i data-lucide="bookmark" class="w-5 h-5 shrink-0"></i>
                     <span
-                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Usuarios</span>
+                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Tablas Maestras</span>
                 </div>
                 <i data-lucide="chevron-down"
                     class="hidden w-4 h-4 transition-all duration-300 opacity-0 shrink-0 sidebar-text chevron"></i>
@@ -139,9 +139,9 @@
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-1 py-2 ml-6">
                         <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
-                        <a href="/asistencia"
+                        <a href="/tablasmaestras"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">
-                            Tablas Maestras    
+                            Tablas Maestras
                         </a>
                     </div>
                 </div>
@@ -182,8 +182,9 @@
                         <a href="/beneficios"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Asignar
                             beneficio</a>
-                        {{-- <a href="#"
-                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Hcm</a> --}}
+                        <a href="/beneficios/detalles"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Detalles
+                            generales</a>
                     </div>
                 </div>
             </div>
@@ -237,6 +238,9 @@
                         <a href="/ausencia"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Permisos y
                             reposos</a>
+                        <a href="/ausencia/detalles"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Detalles
+                            generales</a>
                     </div>
                 </div>
             </div>
@@ -249,7 +253,7 @@
                 <div class="flex items-center gap-4">
                     <i data-lucide="calendar-check-2" class="w-5 h-5 shrink-0"></i>
                     <span
-                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Usuarios</span>
+                        class="hidden font-medium transition-opacity duration-300 opacity-0 whitespace-nowrap sidebar-text">Asistencias</span>
                 </div>
                 <i data-lucide="chevron-down"
                     class="hidden w-4 h-4 transition-all duration-300 opacity-0 shrink-0 sidebar-text chevron"></i>
@@ -314,7 +318,7 @@
                         <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
                         <a href="/ficha-tecnica" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Ficha
                             técnica</a>
-                        <a href="#" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Cargar
+                        <a href="/archivos/cargar" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Cargar
                             archivos</a>
                         <a href="/archivos"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Archivos</a>

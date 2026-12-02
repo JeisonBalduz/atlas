@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
+use App\Controller\DetallesAusenciasController;
+use App\Controller\DetallesBeneficiosController;
 use App\Controller\DetallesVacacionesController;
 use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
@@ -87,12 +89,20 @@ $router->get('/vacaciones/colectivas/precarga', [RegistroVacacionesController::c
 $router->get('/ausencia', [RegistroAusenciaController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
+// Ruta general de detalles de ausencias justificadas (permisos, reposos y cargas familiares)
+$router->get('/ausencia/detalles', [DetallesAusenciasController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
 // Ruta para control diario de asistencia (entrada y salida)
 $router->get('/asistencia', [AsistenciaController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
 // Ruta para asignar un beneficio a un trabajador o familiar
 $router->get('/beneficios', [RegistroBeneficiosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
+// Ruta general de detalles de beneficios por trabajador y carga familiar
+$router->get('/beneficios/detalles', [DetallesBeneficiosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
 // Ruta de revisión y aprobación de precarga masiva de beneficios
@@ -110,7 +120,9 @@ $router->get('/usuarios', [UsuariosController::class, 'render'])
 $router->get('/roles-permisos', [RolesPermisosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
-// Explorador de archivos, Ficha Técnica y descarga / vista previa segura de documentos en DocumentosInces
+// Explorador de archivos, Ficha Técnica, carga de expedientes y descarga segura de documentos
+$router->get('/archivos/cargar', [ArchivosController::class, 'renderCarga'])
+    ->addMiddleware(SesionMiddleware::class);
 $router->get('/ficha-tecnica', [FichaTecnicaController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 

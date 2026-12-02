@@ -79,6 +79,7 @@
         <form id="formulario-beneficios"
             enctype="multipart/form-data"
             data-reglas="{{ json_encode($reglas_beneficios ?? [], JSON_UNESCAPED_UNICODE) }}"
+            data-beneficios-meta="{{ json_encode($tipos_beneficio_meta ?? [], JSON_UNESCAPED_UNICODE) }}"
             class="space-y-4"
             novalidate>
             <input type="hidden" id="dtbeneficio_id" name="dtbeneficio_id" value="">
@@ -178,7 +179,7 @@
                     <input
                         id="fecha_solicitud"
                         type="text"
-                        placeholder="dd-mm-yyyy"
+                        placeholder="Fecha"
                         autocomplete="off"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -206,7 +207,7 @@
                     <input
                         id="fecha_aprobada"
                         type="text"
-                        placeholder="dd-mm-yyyy"
+                        placeholder="Fecha"
                         autocomplete="off"
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
                     />
@@ -239,19 +240,17 @@
             <div class="flex flex-col gap-2">
                 <button
                     type="submit"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
-                    <i data-lucide="gift" class="h-4 w-4" aria-hidden="true"></i>
                     <span id="texto-btn-submit-beneficio">Registrar Beneficio</span>
                 </button>
 
                 <button
                     type="button"
                     id="btn-cancelar-edicion-beneficio"
-                    class="hidden w-full items-center justify-center gap-2 rounded-xl bg-slate-200 px-5 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="hidden w-full items-center justify-center rounded-xl bg-slate-200 px-5 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
-                    <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Cancelar edición</span>
+                    Cancelar edición
                 </button>
             </div>
         </form>
@@ -285,7 +284,54 @@
             </button>
         @endslot
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4">
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-parentesco-beneficio',
+                    'name' => 'filtro_parentesco_beneficio',
+                    'placeholder' => 'Todos los parentescos',
+                    'selected' => 'todos',
+                    'options' => ['todos' => 'Todos los parentescos', 'titular' => 'Empleado Titular'] + ($tipos_parentesco ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-tipo-beneficio',
+                    'name' => 'filtro_tipo_beneficio',
+                    'placeholder' => 'Todos los beneficios',
+                    'search' => true,
+                    'selected' => 'todos',
+                    'options' => ['todos' => 'Todos los beneficios'] + ($tipos_beneficio ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div class="relative">
+                <input
+                    id="filtro-fecha-inicio-beneficio"
+                    type="text"
+                    placeholder="Fecha"
+                    aria-label="Filtrar beneficios desde fecha"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="filtro-fecha-inicio-beneficio-iso" />
+            </div>
+
+            <div class="relative">
+                <input
+                    id="filtro-fecha-fin-beneficio"
+                    type="text"
+                    placeholder="Fecha"
+                    aria-label="Filtrar beneficios hasta fecha"
+                    autocomplete="off"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+                <input type="hidden" id="filtro-fecha-fin-beneficio-iso" />
+            </div>
+
             <div>
                 @component('components.select', [
                     'id' => 'filtro-estatus-beneficio',
@@ -336,29 +382,18 @@
 @component('components.modal', [
     'id' => 'modal-carga-masiva-beneficio',
     'titulo' => 'Carga masiva de beneficio en precarga',
-    'subtitulo' => 'Genera una precarga pendiente para todos los empleados activos o sus familiares.',
+    'subtitulo' => 'Selecciona primero el destinatario y luego el beneficio aplicable.',
     'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
-    'textoConfirmar' => 'Generar precarga',
-    'varianteConfirmar' => 'marca',
+    'textoConfirmar' => 'Asignar beneficio',
+    'varianteConfirmar' => 'green',
 ])
     <form id="form-carga-masiva-beneficio" class="space-y-4" novalidate>
         @component('components.alerta_formulario')
         @endcomponent
 
-        @component('components.select', [
-            'label' => 'Tipo de beneficio',
-            'id' => 'masivo_beneficio_id',
-            'name' => 'beneficio_id',
-            'placeholder' => 'Seleccionar beneficio...',
-            'required' => true,
-            'search' => true,
-            'options' => $tipos_beneficio ?? [],
-        ])
-        @endcomponent
-
         <fieldset class="space-y-2">
-            <legend class="mb-1.5 block text-sm font-medium text-zinc-900">Destinatarios</legend>
+            <legend class="mb-1.5 block text-sm font-medium text-zinc-900">1. Destinatario *</legend>
             <label class="flex items-center gap-2 text-sm text-zinc-700 cursor-pointer">
                 <input type="checkbox" id="masivo_empleados" name="tipo_asignacion" value="empleado" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />
                 <span>Asignar a empleados</span>
@@ -368,6 +403,18 @@
                 <span>Asignar a familiar</span>
             </label>
         </fieldset>
+
+        @component('components.select', [
+            'label' => '2. Tipo de beneficio *',
+            'id' => 'masivo_beneficio_id',
+            'name' => 'beneficio_id',
+            'placeholder' => 'Selecciona primero un destinatario...',
+            'required' => true,
+            'search' => true,
+            'disabled' => true,
+            'options' => [],
+        ])
+        @endcomponent
     </form>
 @endcomponent
 

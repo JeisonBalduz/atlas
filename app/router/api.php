@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
+use App\Controller\DetallesAusenciasController;
+use App\Controller\DetallesBeneficiosController;
 use App\Controller\DetallesVacacionesController;
 use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
@@ -70,6 +72,8 @@ $router->group('/api', function (Router $router): void {
 
     // --- Ausencias Justificadas (Permisos y Reposos Médicos) ---
     $router->get('/ausencias', [RegistroAusenciaController::class, 'listar']);
+    $router->get('/ausencias/detalles', [DetallesAusenciasController::class, 'listar']);
+    $router->get('/ausencias/historial-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'historialEmpleado']);
     $router->get('/ausencias/verificar-cruce-vacaciones', [RegistroAusenciaController::class, 'verificarCruceVacaciones']);
     $router->get('/ausencias/familiares-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'familiaresEmpleado']);
     $router->post('/ausencias/extender/@id:[0-9]+', [RegistroAusenciaController::class, 'extenderReposo']);
@@ -84,6 +88,8 @@ $router->group('/api', function (Router $router): void {
     $router->get('/vacaciones/feriados', [RegistroVacacionesController::class, 'feriados']);
     $router->get('/vacaciones/colectivas/info', [RegistroVacacionesController::class, 'infoColectivas']);
     $router->post('/vacaciones/colectivas/generar', [RegistroVacacionesController::class, 'generarColectivas']);
+    $router->get('/vacaciones/semana-santa/info', [RegistroVacacionesController::class, 'infoSemanaSanta']);
+    $router->post('/vacaciones/semana-santa/generar', [RegistroVacacionesController::class, 'generarSemanaSanta']);
     $router->get('/vacaciones/colectivas/precarga', [RegistroVacacionesController::class, 'listarPrecargaColectivas']);
     $router->post('/vacaciones/colectivas/precarga/agregar', [RegistroVacacionesController::class, 'agregarPrecargaColectivas']);
     $router->post('/vacaciones/colectivas/precarga/actualizar', [RegistroVacacionesController::class, 'actualizarPrecargaColectivas']);
@@ -104,6 +110,7 @@ $router->group('/api', function (Router $router): void {
 
     // --- Beneficios Socioeconómicos y Precarga Masiva ---
     $router->get('/beneficios', [RegistroBeneficiosController::class, 'listar']);
+    $router->get('/beneficios/detalles', [DetallesBeneficiosController::class, 'listar']);
     $router->post('/beneficios/datatable', [RegistroBeneficiosController::class, 'datatable']);
     $router->get('/beneficios/elegibilidad/@empleadoId:[0-9]+', [RegistroBeneficiosController::class, 'elegibilidadEmpleado']);
     $router->get('/beneficios/estado-documental', [RegistroBeneficiosController::class, 'estadoDocumental']);
@@ -136,6 +143,7 @@ $router->group('/api', function (Router $router): void {
     $router->get('/ficha-tecnica/datatable', [FichaTecnicaController::class, 'datatable']);
     $router->get('/ficha-tecnica/empleado/@id:[0-9]+', [FichaTecnicaController::class, 'obtenerDatosFicha']);
     $router->get('/archivos/raices', [ArchivosController::class, 'raices']);
+    $router->get('/archivos/expediente/@id:[0-9]+', [ArchivosController::class, 'expedienteEmpleado']);
     $router->get('/archivos/empleado/@id:[0-9]+', [ArchivosController::class, 'empleado']);
     $router->post('/documentos', [DocumentosController::class, 'subirDocumento']);
     $router->post('/documentos/reemplazar/@id:[0-9]+', [DocumentosController::class, 'reemplazarDocumento']);

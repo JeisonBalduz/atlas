@@ -8,6 +8,7 @@ import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js
 import { Modal } from '/js/components/modal/Modal.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
+import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 /**
  * Orquestador compartido DRY para las vistas de Precarga Masiva (Beneficios y Vacaciones Colectivas).
@@ -33,9 +34,11 @@ export const inicializarGestorPrecarga = (config) => {
   let totalGlobalPendientes = Number(nodoContador?.textContent || 0);
 
   const actualizarContador = () => {
-    if (!nodoContador) return;
     const activos = Math.max(0, totalGlobalPendientes - idsExcluidos.size);
-    nodoContador.textContent = String(activos);
+    if (nodoContador) {
+      nodoContador.textContent = String(activos);
+    }
+    config.alActualizarContador?.(activos, totalGlobalPendientes);
   };
 
   const sincronizarEstadoFilas = () => {
@@ -116,11 +119,19 @@ export const inicializarGestorPrecarga = (config) => {
     config.registrarFiltros(cargarPrecarga);
   }
 
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: config.filtros || [],
+    alLimpiar: config.alLimpiarFiltros || null,
+    recargar: cargarPrecarga,
+  });
+
   btnAgregar?.addEventListener('click', () => {
     limpiarAlertaFormulario(formAgregar);
     if (config.resetearAlAbrirAgregar) {
       formAgregar?.reset();
     }
+    config.alAbrirAgregar?.(formAgregar);
     modalAgregar.abrir({
       alConfirmar: async () => {
         const validacion = config.validarAgregar(formAgregar);

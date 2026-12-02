@@ -101,6 +101,7 @@ export const construirNodoFormularioDiscapacidad = (catalogos, existente = null)
   const slotDoc = fragmento.querySelector('[data-slot-documento]');
   if (slotDoc && existente?.documento?.url_descarga) {
     slotDoc.classList.remove('hidden');
+    slotDoc.classList.add('flex');
     const nodoNombre = slotDoc.querySelector('[data-doc-nombre]');
     const nodoEnlace = slotDoc.querySelector('[data-doc-enlace]');
     if (nodoNombre) {

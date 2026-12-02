@@ -193,7 +193,7 @@ final class UsuariosService extends BaseVistaService
             };
             $cedulaNumero = isset($filaUsuario->cedula) ? (int) $filaUsuario->cedula : null;
             $cedula = $cedulaNumero !== null
-                ? strtoupper((string) ($filaUsuario->nacionalidad ?? 'V')) . '-' . (string) $cedulaNumero
+                ? CatalogosService::formatearCedula($filaUsuario->nacionalidad ?? 'V', $cedulaNumero)
                 : '—';
 
             $salida[] = [

@@ -121,7 +121,7 @@
                             id="fecha_asistencia"
                             type="text"
                             value="{{ $fechaJornadaVisual }}"
-                            placeholder="dd-mm-yyyy"
+                            placeholder="Fecha"
                             autocomplete="off"
                             required
                             class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
@@ -139,15 +139,50 @@
                     </p>
                 </div>
 
-                @component('components.input', [
-                    'label' => 'Hora en formato 24 horas',
-                    'id' => 'hora_asistencia',
-                    'name' => 'hora',
-                    'type' => 'time',
-                    'value' => date('H:i'),
-                    'required' => true,
-                ])
-                @endcomponent
+                <div class="space-y-1.5">
+                    <label for="hora_asistencia_hora" class="block text-sm font-medium text-zinc-900">
+                        Hora (12h AM / PM) *
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input
+                            id="hora_asistencia_hora"
+                            type="number"
+                            min="1"
+                            max="12"
+                            step="1"
+                            value="{{ date('h') }}"
+                            aria-label="Hora en formato 12 horas"
+                            placeholder="08"
+                            required
+                            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-center text-sm font-medium text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
+                        />
+                        <input
+                            id="hora_asistencia_minuto"
+                            type="number"
+                            min="0"
+                            max="59"
+                            step="1"
+                            value="{{ date('i') }}"
+                            aria-label="Minutos"
+                            placeholder="00"
+                            required
+                            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-center text-sm font-medium text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
+                        />
+                        <div>
+                            @component('components.select', [
+                                'id' => 'hora_asistencia_periodo',
+                                'name' => 'hora_periodo',
+                                'selected' => date('A'),
+                                'options' => [
+                                    'AM' => 'AM',
+                                    'PM' => 'PM',
+                                ],
+                            ])
+                            @endcomponent
+                        </div>
+                    </div>
+                    <input type="hidden" id="hora_asistencia" name="hora" value="{{ date('H:i:s') }}" />
+                </div>
             </div>
 
             @component('components.select', [
@@ -169,19 +204,17 @@
                 <button
                     type="button"
                     id="btn-marcar-entrada"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
-                    <i data-lucide="log-in" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Entrada</span>
+                    Entrada
                 </button>
 
                 <button
                     type="button"
                     id="btn-marcar-salida"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
-                    <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Salida</span>
+                    Salida
                 </button>
             </div>
         </form>
@@ -195,16 +228,66 @@
         'titulo' => 'Registros de Asistencia <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta las entradas y salidas registradas en la base de datos.',
     ])
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 mb-4">
-            <div class="relative">
-                <input
-                    id="filtro-fecha-asistencia"
-                    type="text"
-                    placeholder="Filtrar fecha (dd-mm-yyyy)"
-                    aria-label="Filtrar asistencia por fecha"
-                    autocomplete="off"
-                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
-                />
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 mb-4">
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-asistencia-departamento',
+                    'name' => 'filtro_asistencia_departamento',
+                    'label' => 'Departamento',
+                    'placeholder' => 'Todos los departamentos',
+                    'selected' => 'todos',
+                    'search' => true,
+                    'options' => ['todos' => 'Todos los departamentos'] + ($departamentos ?? []),
+                ])
+                @endcomponent
+            </div>
+
+            <div>
+                @component('components.select', [
+                    'id' => 'filtro-asistencia-turno',
+                    'name' => 'filtro_asistencia_turno',
+                    'label' => 'Turno',
+                    'placeholder' => 'Todos los turnos',
+                    'selected' => 'todos',
+                    'options' => [
+                        'todos' => 'Todos los turnos',
+                        'Diurno' => 'Diurno',
+                        'Mañana' => 'Mañana',
+                        'Tarde' => 'Tarde',
+                        'Especial' => 'Especial / Guardia',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="filtro-asistencia-fecha-inicio" class="block text-sm font-medium text-zinc-900">Fecha inicio</label>
+                <div class="relative">
+                    <input
+                        id="filtro-asistencia-fecha-inicio"
+                        type="text"
+                        placeholder="Fecha"
+                        aria-label="Filtrar asistencia desde fecha inicio"
+                        autocomplete="off"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="filtro-asistencia-fecha-inicio-iso" />
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="filtro-asistencia-fecha-fin" class="block text-sm font-medium text-zinc-900">Fecha fin</label>
+                <div class="relative">
+                    <input
+                        id="filtro-asistencia-fecha-fin"
+                        type="text"
+                        placeholder="Fecha"
+                        aria-label="Filtrar asistencia hasta fecha fin"
+                        autocomplete="off"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="filtro-asistencia-fecha-fin-iso" />
+                </div>
             </div>
         </div>
 
@@ -215,9 +298,8 @@
                     <th>Trabajador</th>
                     <th>Departamento</th>
                     <th class="text-center">Turno</th>
-                    <th>Fecha</th>
-                    <th class="text-center">Entrada</th>
-                    <th class="text-center">Salida</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
                     <th class="text-center">Estado</th>
                     <th class="text-right">Acciones</th>
                 </tr>

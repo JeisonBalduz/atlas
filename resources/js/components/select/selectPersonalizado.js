@@ -12,9 +12,10 @@ const normalizarOpciones = (opciones) => {
           etiqueta: String(item.etiqueta ?? item.label ?? item.nombre ?? item.name ?? item.texto ?? item.text ?? item.valor ?? item.value ?? ''),
           subetiqueta: String(item.subetiqueta || item.sublabel || ''),
           icono: String(item.icono || item.icon || item.flag || ''),
+          tipoPersona: String(item.tipo_persona || item.tipoPersona || ''),
         };
       }
-      return { valor: String(item), etiqueta: String(item), subetiqueta: '', icono: '' };
+      return { valor: String(item), etiqueta: String(item), subetiqueta: '', icono: '', tipoPersona: '' };
     });
   }
 
@@ -26,9 +27,10 @@ const normalizarOpciones = (opciones) => {
           etiqueta: String(valor.etiqueta ?? valor.label ?? valor.nombre ?? valor.name ?? clave),
           subetiqueta: String(valor.subetiqueta || valor.sublabel || ''),
           icono: String(valor.icono || valor.icon || ''),
+          tipoPersona: String(valor.tipo_persona || valor.tipoPersona || ''),
         };
       }
-      return { valor: String(clave), etiqueta: String(valor), subetiqueta: '', icono: '' };
+      return { valor: String(clave), etiqueta: String(valor), subetiqueta: '', icono: '', tipoPersona: '' };
     });
   }
 
@@ -48,6 +50,7 @@ const construirHtmlOpciones = (normalizadas, valorFinal) => {
              data-label="${opcion.etiqueta}"
              data-sublabel="${opcion.subetiqueta}"
              data-icon="${opcion.icono}"
+             data-tipo-persona="${opcion.tipoPersona || ''}"
              data-search="${metaBusqueda}"
              class="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-zinc-100 cursor-pointer text-xs transition-colors ${esCoincidencia ? 'bg-zinc-100' : ''}">
           <div class="flex items-center gap-2.5 truncate">
@@ -126,7 +129,7 @@ const filtrarElementosLocales = (menuDesplegable, consulta) => {
   mensajeVacio?.classList.toggle('hidden', visibles > 0);
 };
 
-const asegurarOpcionNativa = (selectNativo, { valor, etiqueta, subetiqueta, icono }) => {
+const asegurarOpcionNativa = (selectNativo, { valor, etiqueta, subetiqueta, icono, tipoPersona = '' }) => {
   const existente = Array.from(selectNativo.options).find((opcionItem) => opcionItem.value === valor);
   if (existente || valor === '') return;
 
@@ -135,6 +138,7 @@ const asegurarOpcionNativa = (selectNativo, { valor, etiqueta, subetiqueta, icon
   nueva.textContent = etiqueta;
   if (subetiqueta) nueva.dataset.sublabel = subetiqueta;
   if (icono) nueva.dataset.icon = icono;
+  if (tipoPersona) nueva.dataset.tipoPersona = tipoPersona;
   selectNativo.appendChild(nueva);
 };
 
@@ -350,6 +354,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
       etiqueta: opcion.dataset.label || '',
       subetiqueta: opcion.dataset.sublabel || '',
       icono: opcion.dataset.icon || '',
+      tipoPersona: opcion.dataset.tipoPersona || '',
     };
 
     asegurarOpcionNativa(selectNativo, datos);
@@ -372,12 +377,55 @@ const vincularSelectIndividual = (contenedor, indice) => {
   });
 
   selectNativo.form?.addEventListener('reset', () => {
-    setTimeout(() => actualizarInterfaz('', ''), 0);
+    setTimeout(() => reiniciarSelectPersonalizado(selectNativo, { limpiarBuscador: true }), 0);
   });
 
   const inicial = selectNativo.options[selectNativo.selectedIndex];
   if (inicial?.value) {
     actualizarInterfaz(inicial.value, inicial.text, inicial.dataset.sublabel || '', inicial.dataset.icon || '');
+  }
+};
+
+/**
+ * Reinicia visualmente y en valor nativo un select personalizado a su estado inicial (placeholder).
+ * @param {string|HTMLElement} objetivo Selector, elemento `<select>` nativo o contenedor `[data-custom-select]`.
+ * @param {{ dispararCambio?: boolean, limpiarBuscador?: boolean }} [opciones={}]
+ */
+export const reiniciarSelectPersonalizado = (objetivo, { dispararCambio = false, limpiarBuscador = true } = {}) => {
+  const elemento = typeof objetivo === 'string' ? document.querySelector(objetivo) : objetivo;
+  const contenedor = elemento?.matches?.('[data-custom-select]')
+    ? elemento
+    : elemento?.closest?.('[data-custom-select]') || elemento?.querySelector?.('[data-custom-select]');
+  if (!contenedor) return;
+
+  const selectNativo = contenedor.querySelector('.custom-select-native');
+  const botonDisparador = contenedor.querySelector('.custom-select-trigger');
+  const visualizador = botonDisparador?.querySelector('.custom-select-display');
+  const menuDesplegable = contenedor.querySelector('.custom-select-dropdown');
+  const campoBusqueda = contenedor.querySelector('.custom-select-search');
+
+  if (!selectNativo || !visualizador) return;
+
+  selectNativo.value = '';
+  if (selectNativo.options.length > 0) {
+    selectNativo.selectedIndex = 0;
+  }
+
+  if (limpiarBuscador && campoBusqueda) {
+    campoBusqueda.value = '';
+    if (menuDesplegable) {
+      filtrarElementosLocales(menuDesplegable, '');
+    }
+  }
+
+  renderDisplaySeleccionado({ visualizador, selectNativo, valor: '', etiqueta: '' });
+  menuDesplegable?.querySelectorAll('[data-select-item]').forEach((elementoOpcion) => {
+    elementoOpcion.querySelector('.custom-select-check')?.classList.add('hidden');
+    elementoOpcion.classList.remove('bg-zinc-100');
+  });
+
+  if (dispararCambio) {
+    selectNativo.dispatchEvent(new Event('change', { bubbles: true }));
   }
 };
 

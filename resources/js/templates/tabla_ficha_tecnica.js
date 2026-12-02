@@ -1,5 +1,5 @@
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
+import { crearDropdownAcciones } from '/js/components/dropdown/crearDropdownAcciones.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 
 /**
@@ -69,14 +69,19 @@ export const columnasTablaFichaTecnica = () => [
     orderable: false,
     searchable: false,
     className: 'text-right',
-    render: (valorCelda, tipoRender, filaRegistro) =>
-      crearBotonAccion({
-        accion: 'descargar-ficha',
-        id: Number(filaRegistro.empleado_id || 0),
-        etiqueta: 'Descargar Ficha Técnica',
-        icono: 'file-down',
-        variante: 'marca',
-        titulo: `Descargar Ficha Técnica de ${filaRegistro.nombre_completo || 'trabajador'}`,
+    render: (_valorCelda, _tipoRender, filaRegistro) =>
+      crearDropdownAcciones({
+        etiqueta: 'Acciones',
+        items: [
+          {
+            accion: 'descargar-ficha',
+            id: Number(filaRegistro.empleado_id || 0),
+            etiqueta: 'Descargar Ficha Técnica',
+            icono: 'file-down',
+            variante: 'marca',
+            titulo: `Descargar Ficha Técnica de ${filaRegistro.nombre_completo || 'trabajador'}`,
+          },
+        ],
       }),
   },
 ];

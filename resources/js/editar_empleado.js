@@ -8,6 +8,10 @@ import {
 import { crearBadge } from "/js/components/badge/crearBadge.js";
 import { abrirModalFamiliaresEmpleado } from "/js/components/modal/abrirModalFamiliaresEmpleado.js";
 import { Modal } from "/js/components/modal/Modal.js";
+import {
+  actualizarBadgesContadoresRecaudos,
+  vincularGestorRecaudosDirectos,
+} from "/js/components/recaudos/gestorRecaudosDirectos.js";
 import { renderTarjetaRecaudo } from "/js/components/recaudos/renderTarjetaRecaudo.js";
 import {
   actualizarOpcionesSelect,
@@ -112,27 +116,12 @@ const renderTarjetaRecaudoEmpleado = (recaudo) =>
   });
 
 const actualizarBadgesContadores = (resumen) => {
-  if (!resumen) return;
-
-  const badgeOblig = document.getElementById("badge-contador-obligatorios");
-  const textoOblig = document.getElementById("texto-contador-obligatorios");
-  const textoTotal = document.getElementById("texto-contador-totales");
-  const completos = Boolean(resumen.completos);
-
-  if (textoOblig) {
-    textoOblig.textContent = `Obligatorios vigentes: ${resumen.obligatorios_cargados} / ${resumen.obligatorios_total}`;
-  }
-  if (textoTotal) {
-    textoTotal.textContent = `Cargados totales: ${resumen.cargados_total} / ${resumen.total}`;
-  }
-  if (badgeOblig) {
-    badgeOblig.classList.toggle("border-green-200", completos);
-    badgeOblig.classList.toggle("bg-green-50", completos);
-    badgeOblig.classList.toggle("text-green-800", completos);
-    badgeOblig.classList.toggle("border-yellow-200", !completos);
-    badgeOblig.classList.toggle("bg-yellow-50", !completos);
-    badgeOblig.classList.toggle("text-yellow-900", !completos);
-  }
+  actualizarBadgesContadoresRecaudos({
+    resumen,
+    badgeObligatoriosEl: document.getElementById("badge-contador-obligatorios"),
+    textoObligatoriosEl: document.getElementById("texto-contador-obligatorios"),
+    textoTotalesEl: document.getElementById("texto-contador-totales"),
+  });
 };
 
 // Recibe un input de dígitos telefónicos; restringe la entrada a máximo 7 dígitos numéricos.
@@ -561,48 +550,11 @@ document.addEventListener("DOMContentLoaded", () => {
   selectNivelAcademico?.addEventListener("change", refrescarRecaudosEmpleado);
   selectCargo?.addEventListener("change", refrescarRecaudosEmpleado);
 
-  contenedorRecaudos?.addEventListener("change", (evento) => {
-    const inputDoc = evento.target.closest(".atlas-doc-input");
-    if (!inputDoc) return;
-    const card = inputDoc.closest("[data-recaudo-card]");
-    const btnDirecto = card?.querySelector("[data-subir-documento-directo]");
-    if (!btnDirecto) return;
-    const tieneArchivo = Boolean(inputDoc.files && inputDoc.files.length > 0);
-    btnDirecto.classList.toggle("hidden", !tieneArchivo);
-    btnDirecto.classList.toggle("inline-flex", tieneArchivo);
-  });
-
-  contenedorRecaudos?.addEventListener("click", async (evento) => {
-    const btnDirecto = evento.target.closest("[data-subir-documento-directo]");
-    if (!btnDirecto || !empleadoId) return;
-
-    const tipoId = btnDirecto.dataset.subirDocumentoDirecto;
-    const card = btnDirecto.closest("[data-recaudo-card]");
-    const inputDoc = card?.querySelector(".atlas-doc-input");
-    const archivo = inputDoc?.files?.[0];
-    if (!archivo || !tipoId) return;
-
-    btnDirecto.disabled = true;
-    const formData = new FormData();
-    formData.append("empleado_id", empleadoId);
-    formData.append("tipo_documento_id", tipoId);
-    formData.append("archivo", archivo);
-
-    try {
-      const res = await Solicitud.post("/api/documentos", formData);
-      if (!res.ok || !res.data?.ok) {
-        mostrarToast("error", res.message || "No se pudo cargar el documento.");
-        return;
-      }
-
-      mostrarToast(
-        "success",
-        "Documento actualizado como Vigente; el anterior pasó a No vigente.",
-      );
-      await refrescarRecaudosEmpleado();
-    } finally {
-      btnDirecto.disabled = false;
-    }
+  vincularGestorRecaudosDirectos({
+    contenedor: contenedorRecaudos,
+    obtenerEmpleadoId: () => empleadoId,
+    claseInput: ".atlas-doc-input",
+    alCompletar: () => refrescarRecaudosEmpleado(),
   });
 
   // --- Envío general del formulario ---
