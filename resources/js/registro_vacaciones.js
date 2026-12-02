@@ -484,6 +484,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = registro.solicitud_vacaciones_id;
     const etiquetaNivel = porGerencia ? 'Gerencia' : 'Recursos Humanos';
     const nuevoEstatus = porGerencia ? 4 : 2;
+    const requiereGerencia = Boolean(registro.requiere_gerencia ?? registro.gerencia);
+    const notaDescuento = !porGerencia && requiereGerencia
+      ? 'Tras esta aprobación de Recursos Humanos, se habilitará la aprobación final por Gerencia para descontar los días.'
+      : 'Los días se descontarán desde los períodos abiertos más antiguos.';
 
     modalAccion.abrir({
       titulo: `Aprobar por ${etiquetaNivel}`,
@@ -491,7 +495,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contenidoHtml: crearAlertaConfirmacion({
         variante: 'green',
         icono: 'check-circle',
-        mensajeHtml: `¿Confirmas aprobar por <strong>${etiquetaNivel}</strong> los <strong>${registro.dias_solicitado} días hábiles</strong> del ${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)}? Los días se descontarán desde los períodos abiertos más antiguos.`,
+        mensajeHtml: `¿Confirmas aprobar por <strong>${etiquetaNivel}</strong> los <strong>${registro.dias_solicitado} días hábiles</strong> del ${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_final)}? ${notaDescuento}`,
       }),
       mostrarConfirmar: true,
       textoConfirmar: `Aprobar por ${etiquetaNivel}`,
@@ -699,7 +703,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (resSaldo.aborted || !resSaldo.ok || !resSaldo.data?.ok) return;
             const disponibles = Number(resSaldo.data.data?.dias_pendientes || 0);
             const estatusNum = Number(registro.estatus);
-            const yaDescontada = estatusNum === 2 || estatusNum === 4;
+            const requiereGerencia = Boolean(registro.requiere_gerencia ?? registro.gerencia);
+            const yaDescontada = estatusNum === 4 || (estatusNum === 2 && !requiereGerencia);
             saldoEditMaximo = yaDescontada
               ? disponibles + Number(registro.dias_solicitado || 0)
               : disponibles;
@@ -803,7 +808,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const detalle = res.data.data || {};
-    const esPendiente = Number(registro.estatus) === 1 || registro.estatus_descripcion === 'Pendiente';
+    const estatusNum = Number(registro.estatus);
+    const requiereGerencia = Boolean(registro.requiere_gerencia ?? registro.gerencia);
+    const esPendiente = estatusNum === 1 || registro.estatus_descripcion === 'Pendiente';
+    const esperaGerencia = estatusNum === 2 && requiereGerencia;
+    const puedeAprobarEnDetalle = esAdmin && (esPendiente || esperaGerencia);
     const contenidoDetalle = renderDetalleVacaciones(detalle);
 
     modalDetalle.abrir({
@@ -812,11 +821,11 @@ document.addEventListener('DOMContentLoaded', () => {
       ...(contenidoDetalle instanceof Node
         ? { contenidoNodo: contenidoDetalle }
         : { contenidoHtml: contenidoDetalle }),
-      mostrarConfirmar: esPendiente,
-      textoConfirmar: registro.requiere_gerencia ? 'Aprobar por Gerencia' : 'Aprobar por RRHH',
+      mostrarConfirmar: puedeAprobarEnDetalle,
+      textoConfirmar: esperaGerencia ? 'Aprobar por Gerencia' : 'Aprobar por RRHH',
       varianteConfirmar: 'green',
-      alConfirmar: esPendiente
-        ? () => ejecutarCambioEstatus(id, { estatus: registro.requiere_gerencia ? 4 : 2 })
+      alConfirmar: puedeAprobarEnDetalle
+        ? () => ejecutarCambioEstatus(id, { estatus: esperaGerencia ? 4 : 2 })
         : null,
     });
   };

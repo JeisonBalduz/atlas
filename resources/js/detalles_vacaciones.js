@@ -54,22 +54,18 @@ const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes =
           : periodoItem.es_semana_santa
             ? crearBadge('Semana Santa', 'yellow')
             : crearBadge('Vacación Individual', 'marca');
-        const fechasTexto = (periodoItem.fecha_inicio || periodoItem.fecha_fin)
-          ? `<p class="text-xs text-zinc-500">Inicio: <strong class="text-zinc-900">${escaparHtml(periodoItem.fecha_inicio ? formatearFecha(periodoItem.fecha_inicio) : '—')}</strong> · Fin: <strong class="text-zinc-900">${escaparHtml(periodoItem.fecha_fin ? formatearFecha(periodoItem.fecha_fin) : '—')}</strong></p>`
-          : '';
         return `
           <li class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-base font-bold text-zinc-900">Año ${escaparHtml(String(periodoItem.periodo ?? '—'))}</span>
                 ${badgeModalidad}
-                ${crearBadgeEstatus(periodoItem.estatus_disfrute || periodoItem.estado_vacaciones || 'Abiertas')}
+                ${crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Abiertas')}
               </div>
               <p class="text-xs text-zinc-500">
                 Disfrutados: <strong class="text-zinc-900">${Number(periodoItem.dias_disfrutados ?? 0)} días</strong> ·
                 Pendientes: <strong class="text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</strong>
               </p>
-              ${fechasTexto}
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-left sm:text-right shrink-0">
@@ -137,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const tabla = new GestorDataTable('#tabla-detalles-vacaciones', {
     datos: [],
-    ordenInicial: [[1, 'asc']],
+    ordenInicial: [],
     columnas: columnasTablaDetallesVacaciones(),
   });
 

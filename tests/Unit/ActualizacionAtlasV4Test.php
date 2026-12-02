@@ -371,7 +371,7 @@ final class ActualizacionAtlasV4Test extends TestCase
 
         self::assertSame(0, $servicio->sincronizarVacacionesTerminadas());
 
-        // Periodo Abiertas agotado sin solicitud activa futura + solicitud vencida -> pasan a Terminadas / 0
+        // Periodo Abiertas agotado (dias_pendientes = 0) + solicitud vencida -> Cerrado / 0
         $periodoAgotado = PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2024,
@@ -379,6 +379,15 @@ final class ActualizacionAtlasV4Test extends TestCase
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 30,
             'dias_pendientes' => 0,
+        ]);
+        // Periodo erróneamente marcado Terminadas con saldo pendiente > 0 -> se corrige a Abiertas
+        $periodoMalTerminado = PeriodoVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'periodo' => 2023,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADAS,
+            'dias_correspondientes' => 30,
+            'dias_disfrutados' => 15,
+            'dias_pendientes' => 15,
         ]);
         $solicitudVencida = SolicitudVacacionesModel::query()->create([
             'empleado_id' => 1,
@@ -391,11 +400,13 @@ final class ActualizacionAtlasV4Test extends TestCase
         ]);
 
         $actualizados = $servicio->sincronizarVacacionesTerminadas('2026-12-02');
-        self::assertSame(2, $actualizados);
+        self::assertSame(3, $actualizados);
 
         $periodoAgotado->refresh();
+        $periodoMalTerminado->refresh();
         $solicitudVencida->refresh();
-        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADAS, $periodoAgotado->estado_vacaciones);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $periodoAgotado->estado_vacaciones);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $periodoMalTerminado->estado_vacaciones);
         self::assertSame(0, $solicitudVencida->estatus);
 
         // Solicitud con fecha_final >= fechaReferencia permanece abierta/aprobada
@@ -648,5 +659,158 @@ final class ActualizacionAtlasV4Test extends TestCase
         self::assertCount(0, $servicio->listarRegistrosDetallados(null, 250, [
             'departamento_id' => 999,
         ]));
+    }
+
+    public function testDetallesVacacionesSinFechasEnPeriodosYEstatusSegunDiasPendientes(): void
+    {
+        $db = $this->capsule->getConnection();
+        $db->statement("ATTACH DATABASE ':memory:' AS public");
+        $db->statement(<<<'SQL'
+            CREATE TABLE public.vw_solicitudes_vacaciones (
+                solicitud_vacaciones_id INTEGER,
+                empleado_id INTEGER,
+                cedula TEXT,
+                nombre_completo TEXT,
+                dias_solicitado INTEGER,
+                dias_afectados INTEGER,
+                fecha_inicio TEXT,
+                fecha_final TEXT,
+                estatus_descripcion TEXT
+            )
+        SQL);
+
+        // Empleado 1: tiene período 2026 con fecha_inicio/fecha_fin pasadas pero 27 días pendientes -> debe ser Abiertas
+        PeriodoVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'periodo' => 2026,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'dias_correspondientes' => 30,
+            'dias_disfrutados' => 3,
+            'dias_pendientes' => 27,
+            'es_semana_santa' => true,
+            'fecha_inicio' => '2026-04-06',
+            'fecha_fin' => '2026-04-08',
+        ]);
+
+        $db->table('empleados')->insert([
+            'empleado_id' => 2,
+            'persona_id' => 2,
+            'codigo_empleado' => 'EMP-002',
+            'estatus_id' => 1,
+            'estatus_actual' => 1,
+            'cargo_id' => 1,
+            'departamento_id' => 1,
+            'dependencia_id' => 1,
+            'nivel_academico_id' => 1,
+        ]);
+
+        // Empleado 2: período agotado, días pendientes = 0 -> debe ser Cerrado
+        PeriodoVacacionesModel::query()->create([
+            'empleado_id' => 2,
+            'periodo' => 2025,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO,
+            'dias_correspondientes' => 30,
+            'dias_disfrutados' => 30,
+            'dias_pendientes' => 0,
+        ]);
+
+        $servicio = new VacacionesService();
+        $detalles = $servicio->listarDetallesGenerales();
+
+        self::assertCount(2, $detalles['registros']);
+        // Orden descendente: primero el último registro creado (empleado 2), de último el primero (empleado 1)
+        self::assertSame(2, (int) $detalles['registros'][0]['empleado_id']);
+        self::assertSame(1, (int) $detalles['registros'][1]['empleado_id']);
+
+        $porEmpleado = [];
+        foreach ($detalles['registros'] as $filaEmp) {
+            $porEmpleado[(int) $filaEmp['empleado_id']] = $filaEmp;
+        }
+
+        // Empleado 1 con 27 días pendientes debe figurar Abiertas y su período no expone fecha_inicio/fecha_fin
+        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['estado_vacaciones']);
+        self::assertSame(27, $porEmpleado[1]['dias_pendientes']);
+        self::assertCount(1, $porEmpleado[1]['historial']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['historial'][0]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['historial'][0]['estatus_disfrute']);
+        self::assertArrayNotHasKey('fecha_inicio', $porEmpleado[1]['historial'][0]);
+        self::assertArrayNotHasKey('fecha_fin', $porEmpleado[1]['historial'][0]);
+
+        // Empleado 2 con 0 días pendientes debe figurar Cerrado
+        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $porEmpleado[2]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $porEmpleado[2]['historial'][0]['estado_vacaciones']);
+
+        // Historial individual también omite fechas en períodos y respeta Abiertas con saldo > 0
+        $hist1 = $servicio->historialIndividualEmpleado(1);
+        self::assertCount(1, $hist1['periodos']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $hist1['periodos'][0]['estado_vacaciones']);
+        self::assertArrayNotHasKey('fecha_inicio', $hist1['periodos'][0]);
+        self::assertArrayNotHasKey('fecha_fin', $hist1['periodos'][0]);
+    }
+
+    public function testFlujoAprobacionSecuencialRrhhLuegoGerencia(): void
+    {
+        $servicio = new VacacionesService();
+
+        PeriodoVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'periodo' => 2026,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'dias_correspondientes' => 30,
+            'dias_disfrutados' => 0,
+            'dias_pendientes' => 30,
+        ]);
+
+        // Solicitud con gerencia = true: no puede ser aprobada ni negada por Gerencia sin pasar primero por RRHH
+        $solGerencia = SolicitudVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'dias_solicitado' => 5,
+            'dias_afectados' => 5,
+            'fecha_inicio' => '2026-12-10',
+            'fecha_final' => '2026-12-16',
+            'estatus' => SolicitudVacacionesModel::ESTATUS_PENDIENTE,
+            'gerencia' => true,
+        ]);
+
+        try {
+            $servicio->procesarCambioEstatus($solGerencia, SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA);
+            self::fail('No debe aprobar por Gerencia antes de RRHH.');
+        } catch (InvalidArgumentException $excepcion) {
+            self::assertSame(422, $excepcion->getCode());
+        }
+
+        try {
+            $servicio->procesarCambioEstatus($solGerencia, SolicitudVacacionesModel::ESTATUS_NEGADA_GERENCIA);
+            self::fail('No debe negar por Gerencia antes de pasar por RRHH.');
+        } catch (InvalidArgumentException $excepcion) {
+            self::assertSame(422, $excepcion->getCode());
+        }
+
+        // Paso 1: Aprueba RRHH (2), preservando `gerencia = true` para habilitar después a Gerencia
+        $servicio->procesarCambioEstatus($solGerencia, SolicitudVacacionesModel::ESTATUS_APROBADA_TH);
+        $solGerencia->refresh();
+        self::assertSame(SolicitudVacacionesModel::ESTATUS_APROBADA_TH, (int) $solGerencia->estatus);
+        self::assertTrue((bool) $solGerencia->gerencia);
+
+        // Paso 2: Ahora sí puede aprobar Gerencia (4)
+        $servicio->procesarCambioEstatus($solGerencia, SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA);
+        $solGerencia->refresh();
+        self::assertSame(SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA, (int) $solGerencia->estatus);
+        self::assertTrue((bool) $solGerencia->gerencia);
+
+        // Solicitud sin gerencia = false rechaza aprobación por Gerencia
+        $solSoloRrhh = SolicitudVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'dias_solicitado' => 3,
+            'dias_afectados' => 3,
+            'fecha_inicio' => '2026-12-18',
+            'fecha_final' => '2026-12-22',
+            'estatus' => SolicitudVacacionesModel::ESTATUS_APROBADA_TH,
+            'gerencia' => false,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(422);
+        $servicio->procesarCambioEstatus($solSoloRrhh, SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA);
     }
 }

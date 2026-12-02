@@ -31,7 +31,7 @@ export const resolverVarianteEstatus = (estatusTexto, opciones = {}) => {
   if (texto.includes('sin contratar')) {
     return 'neutro';
   }
-  if (texto.includes('terminad')) {
+  if (texto.includes('terminad') || texto.includes('cerrad')) {
     return 'red';
   }
   return 'green';

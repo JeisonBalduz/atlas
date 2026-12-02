@@ -44,51 +44,55 @@ const renderAccionesVacaciones = (fila, esAdmin = false) => {
     titulo: `Editar solicitud #${id}`,
   });
 
+  items.push({
+    accion: 'aprobar-rrhh',
+    id,
+    etiqueta: 'Aprobar (Recursos Humanos)',
+    icono: 'check',
+    variante: 'green',
+    separadorSuperior: true,
+    deshabilitado: estatusNum === 2 || estatusNum === 4 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+    titulo: 'Aprobar solicitud por Recursos Humanos',
+  });
+
   if (requiereGerencia) {
+    const habilitadoGerencia = estatusNum === 2;
     items.push({
       accion: 'aprobar-gerencia',
       id,
       etiqueta: 'Aprobar (Gerencia)',
       icono: 'shield-check',
       variante: 'sky',
-      separadorSuperior: true,
-      deshabilitado: estatusNum === 4 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
-      titulo: 'Aprobar solicitud por Gerencia',
+      deshabilitado: !habilitadoGerencia,
+      titulo: habilitadoGerencia
+        ? 'Aprobar solicitud por Gerencia'
+        : 'Disponible después de la aprobación de Recursos Humanos',
     });
   }
 
-  items.push(
-    {
-      accion: 'aprobar-rrhh',
-      id,
-      etiqueta: 'Aprobar (Recursos Humanos)',
-      icono: 'check',
-      variante: 'green',
-      separadorSuperior: !requiereGerencia,
-      deshabilitado: estatusNum === 2 || estatusNum === 4 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
-      titulo: 'Aprobar solicitud por Recursos Humanos',
-    },
-    {
-      accion: 'negar-rrhh',
-      id,
-      etiqueta: 'Negar (Recursos Humanos)',
-      icono: 'x',
-      variante: 'red',
-      separadorSuperior: true,
-      deshabilitado: estatusNum === 3 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
-      titulo: 'Negar solicitud por Recursos Humanos',
-    }
-  );
+  items.push({
+    accion: 'negar-rrhh',
+    id,
+    etiqueta: 'Negar (Recursos Humanos)',
+    icono: 'x',
+    variante: 'red',
+    separadorSuperior: true,
+    deshabilitado: estatusNum === 3 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
+    titulo: 'Negar solicitud por Recursos Humanos',
+  });
 
   if (requiereGerencia) {
+    const puedeNegarGerencia = estatusNum === 2 || estatusNum === 4;
     items.push({
       accion: 'negar-gerencia',
       id,
       etiqueta: 'Negar (Gerencia)',
       icono: 'shield-x',
       variante: 'red',
-      deshabilitado: estatusNum === 5 || estatusNum === 0 || estatusNum === 6 || estatusNum === 7,
-      titulo: 'Negar solicitud por Gerencia',
+      deshabilitado: !puedeNegarGerencia,
+      titulo: puedeNegarGerencia
+        ? 'Negar solicitud por Gerencia'
+        : 'Disponible después de la aprobación de Recursos Humanos',
     });
   }
 

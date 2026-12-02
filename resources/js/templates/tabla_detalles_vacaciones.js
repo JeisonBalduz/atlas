@@ -87,17 +87,13 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
   const filasPeriodos = periodos.map((periodoItem) => {
     const modalidad = periodoItem.modalidad || (periodoItem.es_colectiva ? 'Colectiva' : periodoItem.es_semana_santa ? 'Semana Santa' : 'Individual');
     const varianteModalidad = modalidad === 'Colectiva' ? 'sky' : modalidad === 'Semana Santa' ? 'yellow' : 'marca';
-    const fechaInicioTexto = periodoItem.fecha_inicio ? formatearFecha(periodoItem.fecha_inicio) : '—';
-    const fechaFinTexto = periodoItem.fecha_fin ? formatearFecha(periodoItem.fecha_fin) : '—';
     return [
       `<span class="font-bold text-zinc-900">${escaparHtml(String(periodoItem.periodo ?? '—'))}</span>`,
       crearBadge(modalidad, varianteModalidad),
-      `<span class="whitespace-nowrap text-zinc-700">${escaparHtml(fechaInicioTexto)}</span>`,
-      `<span class="whitespace-nowrap text-zinc-700">${escaparHtml(fechaFinTexto)}</span>`,
       `<span class="font-semibold text-zinc-900">${Number(periodoItem.dias_correspondientes ?? 0)} días</span>`,
       `<span>${Number(periodoItem.dias_disfrutados ?? 0)} días</span>`,
       `<span class="font-semibold text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</span>`,
-      crearBadgeEstatus(periodoItem.estatus_disfrute || periodoItem.estado_vacaciones || 'Abiertas'),
+      crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Abiertas'),
     ];
   });
 
@@ -118,8 +114,6 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
     columnas: [
       { etiqueta: 'Año', clase: 'text-center' },
       { etiqueta: 'Modalidad', clase: 'text-center' },
-      { etiqueta: 'Fecha inicio' },
-      { etiqueta: 'Fecha fin' },
       { etiqueta: 'Correspondientes', clase: 'text-center' },
       { etiqueta: 'Disfrutados', clase: 'text-center' },
       { etiqueta: 'Pendientes', clase: 'text-center' },
