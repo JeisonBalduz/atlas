@@ -28,24 +28,6 @@
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registros de Familiares</h1>
             <p class="text-sm text-zinc-400">Control centralizado de carga familiar, parentescos y datos de actas civiles asociados al personal del instituto</p>
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-            <a
-                href="/empleado/registros"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Directorio de Empleados</span>
-            </a>
-
-            <a
-                href="/empleado/registrar/familiar"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-                <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Registrar Familiar</span>
-            </a>
-        </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Vínculos de parentesco --}}
@@ -83,6 +65,23 @@
         'titulo' => 'Carga Familiar de los trabajadores <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Incluye vínculo con el titular, parentesco, cálculo automático de edad y datos de acta civil.',
     ])
+        @slot('acciones')
+            <a
+                href="/empleado/registros"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+            >
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Directorio de Empleados</span>
+            </a>
+
+            <a
+                href="/empleado/registrar/familiar"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
+            >
+                <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Registrar Familiar</span>
+            </a>
+        @endslot
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4">
             <div>
                 @component('components.select', [

@@ -182,6 +182,9 @@
                         <a href="/beneficios"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Asignar
                             beneficio</a>
+                        <a href="/beneficios/precarga"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Precarga de
+                            beneficios</a>
                         <a href="/beneficios/detalles"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Detalles
                             generales</a>
@@ -209,6 +212,9 @@
                         <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
                         <a href="/vacaciones"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Gestionar
+                            vacaciones</a>
+                        <a href="/vacaciones/colectivas/precarga"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Precarga de
                             vacaciones</a>
                         <a href="/vacaciones/detalles"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Detalles

@@ -242,6 +242,15 @@ final class RegistroAusenciaController extends BaseController
                 if ($tpPermisoIdValid <= 0 || $motivoValid === '') {
                     throw new InvalidArgumentException('Debe indicar el tipo de permiso y el motivo.', 422);
                 }
+
+                // Regla de negocio: si el trabajador está de vacaciones vigentes, no se puede emitir un permiso aunque sean fechas distintas
+                if ($this->vacacionesService->empleadoEstaDeVacaciones($empleadoId)) {
+                    $vacacionVigente = $this->vacacionesService->obtenerVacacionVigenteBloqueante($empleadoId) ?? [];
+                    throw new InvalidArgumentException(
+                        $this->vacacionesService->construirMensajeBloqueoPermisoPorVacaciones($vacacionVigente),
+                        422
+                    );
+                }
             }
 
             if (

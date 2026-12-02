@@ -17,15 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resAsis = $resumen_asistencia ?? [
-        'presentes_hoy' => 0,
-        'en_jornada_hoy' => 0,
-        'cerradas_hoy' => 0,
-        'en_reposo_hoy' => 0,
-        'nomina_activa' => 0,
-    ];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de asistencia --}}
@@ -48,9 +39,9 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-asistencia-presentes" class="text-4xl font-bold tracking-tight text-white">{{ $resAsis['presentes_hoy'] ?? 0 }}</p>
+            <p id="resumen-asistencia-presentes" class="text-4xl font-bold tracking-tight text-white">{{ $resumen_asistencia['presentes_hoy'] ?? 0 }}</p>
             <p id="resumen-asistencia-jornada" class="mt-2 text-xs font-medium text-marca-100">
-                {{ $resAsis['en_jornada_hoy'] ?? 0 }} en jornada · {{ $resAsis['cerradas_hoy'] ?? 0 }} salidas marcadas
+                {{ $resumen_asistencia['en_jornada_hoy'] ?? 0 }} en jornada · {{ $resumen_asistencia['cerradas_hoy'] ?? 0 }} salidas marcadas
             </p>
         </div>
     </article>
@@ -64,9 +55,9 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-asistencia-reposos" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resAsis['en_reposo_hoy'] ?? 0 }}</p>
+            <p id="resumen-asistencia-reposos" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_asistencia['en_reposo_hoy'] ?? 0 }}</p>
             <p id="resumen-asistencia-nomina" class="mt-2 text-xs font-medium text-zinc-500">
-                Bloqueados para marcar entrada · {{ $resAsis['nomina_activa'] ?? 0 }} activos en nómina
+                Bloqueados para marcar entrada · {{ $resumen_asistencia['nomina_activa'] ?? 0 }} activos en nómina
             </p>
         </div>
     </article>

@@ -17,16 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resBen = $resumen_beneficios ?? [
-        'total_empleados' => 0,
-        'total_beneficios' => 0,
-        'total_propios' => 0,
-        'total_familiares' => 0,
-        'total_aprobados' => 0,
-        'total_pendientes' => 0,
-    ];
-@endphp
 <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera Detalles de Beneficios --}}
@@ -40,14 +30,6 @@
                 Supervisa los beneficios otorgados por trabajador titular y su carga familiar, filtrados por tipo, parentesco, estatus y unidad
             </p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="/beneficios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-100 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950">
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Asignar Beneficios</span>
-            </a>
-        </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Trabajadores y Beneficios --}}
@@ -59,9 +41,9 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-ben-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resBen['total_empleados'] ?? 0 }}</p>
+            <p id="resumen-ben-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resumen_beneficios['total_empleados'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-marca-100">
-                <span id="resumen-ben-det-total">{{ $resBen['total_beneficios'] ?? 0 }}</span> asignaciones totales
+                <span id="resumen-ben-det-total">{{ $resumen_beneficios['total_beneficios'] ?? 0 }}</span> asignaciones totales
             </p>
         </div>
     </article>
@@ -75,10 +57,10 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-ben-det-aprobados" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resBen['total_aprobados'] ?? 0 }}</p>
+            <p id="resumen-ben-det-aprobados" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumen_beneficios['total_aprobados'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-zinc-500">
-                aprobados · <span id="resumen-ben-det-propios">{{ $resBen['total_propios'] ?? 0 }}</span> propios ·
-                <span id="resumen-ben-det-familiares">{{ $resBen['total_familiares'] ?? 0 }}</span> familiares
+                aprobados · <span id="resumen-ben-det-propios">{{ $resumen_beneficios['total_propios'] ?? 0 }}</span> propios ·
+                <span id="resumen-ben-det-familiares">{{ $resumen_beneficios['total_familiares'] ?? 0 }}</span> familiares
             </p>
         </div>
     </article>
@@ -91,6 +73,13 @@
         'titulo' => 'Historial Detallado de Beneficios <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Despliega cada empleado titular para visualizar todos los beneficios asignados a su ficha y cargas familiares.',
     ])
+        @slot('acciones')
+            <a href="/beneficios"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Volver a Asignar Beneficios</span>
+            </a>
+        @endslot
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
             <div>
                 @component('components.select', [

@@ -17,15 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resAus = $resumen_ausencias ?? [
-        'total_empleados' => 0,
-        'total_ausencias' => 0,
-        'total_permisos' => 0,
-        'total_reposos' => 0,
-        'total_por_familiar' => 0,
-    ];
-@endphp
 <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera Detalle de Ausencias --}}
@@ -39,14 +30,6 @@
                 Consulta detallada por trabajador, criterios organizativos, cargas familiares y trazabilidad completa de prórrogas
             </p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="/ausencia"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-100 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950">
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Permisos y Reposos</span>
-            </a>
-        </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Trabajadores y Ausencias --}}
@@ -58,9 +41,9 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-aus-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resAus['total_empleados'] ?? 0 }}</p>
+            <p id="resumen-aus-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resumen_ausencias['total_empleados'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-marca-100">
-                <span id="resumen-aus-det-total">{{ $resAus['total_ausencias'] ?? 0 }}</span> registros históricos totales
+                <span id="resumen-aus-det-total">{{ $resumen_ausencias['total_ausencias'] ?? 0 }}</span> registros históricos totales
             </p>
         </div>
     </article>
@@ -74,10 +57,10 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-aus-det-familiar" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resAus['total_por_familiar'] ?? 0 }}</p>
+            <p id="resumen-aus-det-familiar" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumen_ausencias['total_por_familiar'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-zinc-500">
-                <span id="resumen-aus-det-permisos">{{ $resAus['total_permisos'] ?? 0 }}</span> permisos ·
-                <span id="resumen-aus-det-reposos">{{ $resAus['total_reposos'] ?? 0 }}</span> reposos
+                <span id="resumen-aus-det-permisos">{{ $resumen_ausencias['total_permisos'] ?? 0 }}</span> permisos ·
+                <span id="resumen-aus-det-reposos">{{ $resumen_ausencias['total_reposos'] ?? 0 }}</span> reposos
             </p>
         </div>
     </article>
@@ -90,6 +73,13 @@
         'titulo' => 'Historial Detallado de Ausencias <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Despliega cada trabajador para revisar todos sus permisos, reposos, prórrogas y vinculación con familiares.',
     ])
+        @slot('acciones')
+            <a href="/ausencia"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Volver a Permisos y Reposos</span>
+            </a>
+        @endslot
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div>
                 @component('components.select', [

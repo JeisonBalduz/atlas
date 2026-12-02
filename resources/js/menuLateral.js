@@ -9,10 +9,12 @@ const menusData = {
   tablasmaestras: [{ label: 'Tablas maestras', url: '/tablasmaestras' }],
   beneficios: [
     { label: 'Asignar beneficio', url: '/beneficios' },
+    { label: 'Precarga de beneficios', url: '/beneficios/precarga' },
     { label: 'Detalles generales', url: '/beneficios/detalles' },
   ],
   vacaciones: [
     { label: 'Gestionar vacaciones', url: '/vacaciones' },
+    { label: 'Precarga de vacaciones', url: '/vacaciones/colectivas/precarga' },
     { label: 'Detalles generales', url: '/vacaciones/detalles' },
   ],
   ausencias: [

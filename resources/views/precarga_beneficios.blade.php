@@ -29,16 +29,6 @@
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de beneficios masivos</h1>
             <p class="text-sm text-marca-100">Revisa, depura o agrega beneficiarios pendientes antes de confirmar la asignación definitiva y su fecha de aprobación.</p>
         </div>
-
-        <nav aria-label="Navegación de precarga" class="flex flex-wrap items-center gap-3 pt-1">
-            <a
-                href="/beneficios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-marca"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Regresar a Beneficios</span>
-            </a>
-        </nav>
     </header>
 
     {{-- Card 2 (Bento Blanca): Contador en tiempo real y estatus de la precarga --}}
@@ -66,6 +56,13 @@
         'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
     ])
         @slot('acciones')
+            <a
+                href="/beneficios"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+            >
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Regresar a Beneficios</span>
+            </a>
             <button
                 type="button"
                 id="btn-agregar-persona-precarga"

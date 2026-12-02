@@ -17,9 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resAus = $resumen_ausencias ?? ['permisos_total' => 0, 'reposos_total' => 0, 'reposos_vigentes_hoy' => 0];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de ausencias justificadas --}}
@@ -44,7 +41,7 @@
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-white">{{ count($tipos_permiso ?? []) }}</p>
             <p id="resumen-permisos-registrados" class="mt-2 text-xs font-medium text-marca-100">
-                {{ $resAus['permisos_total'] ?? 0 }} permisos registrados en BD
+                {{ $resumen_ausencias['permisos_total'] ?? 0 }} permisos registrados en BD
             </p>
         </div>
     </article>
@@ -58,9 +55,9 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-reposos-registrados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resAus['reposos_total'] ?? 0 }}</p>
+            <p id="resumen-reposos-registrados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_ausencias['reposos_total'] ?? 0 }}</p>
             <p id="resumen-reposos-vigentes" class="mt-2 text-xs font-medium text-zinc-500">
-                {{ $resAus['reposos_vigentes_hoy'] ?? 0 }} activos hoy · {{ count($tipos_reposo ?? []) }} tipos habilitados
+                {{ $resumen_ausencias['reposos_vigentes_hoy'] ?? 0 }} activos hoy · {{ count($tipos_reposo ?? []) }} tipos habilitados
             </p>
         </div>
     </article>
@@ -101,6 +98,21 @@
                 'options' => $empleados ?? [],
             ])
             @endcomponent
+
+            {{-- Alerta de bloqueo de permiso cuando el trabajador está de vacaciones --}}
+            <article
+                id="alerta-permiso-vacacion-vigente"
+                role="alert"
+                class="hidden rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+            >
+                <div class="flex items-start gap-3">
+                    <i data-lucide="calendar-off" class="mt-0.5 h-5 w-5 shrink-0 text-yellow-700" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        <p class="font-semibold text-yellow-800">Permiso bloqueado por vacaciones vigentes</p>
+                        <p id="texto-alerta-permiso-vacacion" class="text-xs leading-relaxed text-yellow-800"></p>
+                    </div>
+                </div>
+            </article>
 
             {{-- Asignación opcional a un familiar del trabajador --}}
             <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -202,6 +214,7 @@
                     'id' => 'tppermiso_id',
                     'name' => 'tppermiso_id',
                     'placeholder' => 'Seleccionar tipo de permiso...',
+                    'search' => true,
                     'options' => $tipos_permiso ?? [],
                 ])
                 @endcomponent
@@ -225,6 +238,7 @@
                     'id' => 'tipo_documento_soporte_id',
                     'name' => 'tipo_documento_soporte_id',
                     'placeholder' => 'Seleccionar tipo de documento...',
+                    'search' => true,
                     'options' => $tipos_documentos ?? [],
                     'selected' => 15,
                 ])
@@ -249,6 +263,7 @@
                     'id' => 'tpreposo_id',
                     'name' => 'tpreposo_id',
                     'placeholder' => 'Seleccionar tipo de reposo...',
+                    'search' => true,
                     'options' => $tipos_reposo ?? [],
                 ])
                 @endcomponent
@@ -258,6 +273,7 @@
                     'id' => 'tipo_institucion_emisora_id',
                     'name' => 'tipo_institucion_emisora_id',
                     'placeholder' => 'Seleccionar institución...',
+                    'search' => true,
                     'options' => $tipos_institucion ?? [],
                 ])
                 @endcomponent

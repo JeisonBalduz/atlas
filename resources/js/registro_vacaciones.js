@@ -306,6 +306,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const tarjetaSaldo = document.getElementById('tarjeta-saldo-vacaciones');
   const alertaReposoActivo = document.getElementById('alerta-reposo-activo-vacaciones');
   const textoAlertaReposo = document.getElementById('texto-alerta-reposo-vacaciones');
+  const alertaVacacionVigente = document.getElementById('alerta-vacacion-vigente');
+  const textoAlertaVacacion = document.getElementById('texto-alerta-vacacion-vigente');
   const nodoDiasPendientes = document.getElementById('saldo-dias-pendientes');
   const nodoPeriodosActivos = document.getElementById('saldo-periodos-activos');
   const inputInicio = document.getElementById('fecha_inicio');
@@ -326,6 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let saldoActualEmpleado = null;
   let reposoActivoEmpleado = null;
+  let vacacionVigenteEmpleado = null;
   let calEditInicioActivo = null;
   let recalcularEditActivo = null;
 
@@ -363,40 +366,69 @@ document.addEventListener('DOMContentLoaded', () => {
       saldoMaximo: saldoActualEmpleado,
     });
 
-  // Muestra u oculta la alerta de reposo médico activo y bloquea el envío del formulario de vacaciones hasta su culminación.
-  const actualizarEstadoBloqueoReposo = (reposoActivo, mensajeBloqueo = '') => {
+  /**
+   * Sincroniza las alertas de bloqueo (reposo médico activo y/o vacaciones vigentes en curso)
+   * y habilita o deshabilita el botón de envío del formulario principal.
+   *
+   * @param {{
+   *   reposoActivo?: Object|null,
+   *   mensajeReposo?: string,
+   *   vacacionVigente?: Object|null,
+   *   mensajeVacacion?: string
+   * }} [estado]
+   * @returns {void}
+   */
+  const actualizarBloqueosSolicitud = ({
+    reposoActivo = null,
+    mensajeReposo = '',
+    vacacionVigente = null,
+    mensajeVacacion = '',
+  } = {}) => {
     reposoActivoEmpleado = reposoActivo || null;
+    vacacionVigenteEmpleado = vacacionVigente || null;
     const formularioVacaciones = document.getElementById('formulario-vacaciones');
     const botonSubmit = formularioVacaciones?.querySelector('button[type="submit"]');
 
     if (reposoActivoEmpleado) {
       const fechaCulminacion = reposoActivoEmpleado.fecha_fin_visual || formatearFecha(reposoActivoEmpleado.fecha_fin);
-      const textoFinal =
-        mensajeBloqueo ||
+      const textoFinalReposo =
+        mensajeReposo ||
         `El trabajador posee un reposo médico activo (${reposoActivoEmpleado.tipo_reposo || 'Reposo médico'}) vigente hasta el ${fechaCulminacion}. No puede solicitar vacaciones hasta que culmine.`;
 
-      if (textoAlertaReposo) textoAlertaReposo.textContent = textoFinal;
+      if (textoAlertaReposo) textoAlertaReposo.textContent = textoFinalReposo;
       alertaReposoActivo?.classList.remove('hidden');
-      window.lucide?.createIcons();
-
-      if (botonSubmit) {
-        botonSubmit.disabled = true;
-        botonSubmit.classList.add('opacity-60', 'cursor-not-allowed');
-      }
-      return;
+    } else {
+      if (textoAlertaReposo) textoAlertaReposo.textContent = '';
+      alertaReposoActivo?.classList.add('hidden');
     }
 
-    if (textoAlertaReposo) textoAlertaReposo.textContent = '';
-    alertaReposoActivo?.classList.add('hidden');
+    if (vacacionVigenteEmpleado) {
+      const fechaFinVacacion = vacacionVigenteEmpleado.fecha_final_visual || formatearFecha(vacacionVigenteEmpleado.fecha_final);
+      const textoFinalVacacion =
+        mensajeVacacion ||
+        `El trabajador posee vacaciones vigentes en curso hasta el ${fechaFinVacacion}. No puede registrar una nueva solicitud hasta culminarlas (salvo suspensión o interrupción por reposo médico).`;
+
+      if (textoAlertaVacacion) textoAlertaVacacion.textContent = textoFinalVacacion;
+      alertaVacacionVigente?.classList.remove('hidden');
+    } else {
+      if (textoAlertaVacacion) textoAlertaVacacion.textContent = '';
+      alertaVacacionVigente?.classList.add('hidden');
+    }
+
+    const estaBloqueado = Boolean(reposoActivoEmpleado || vacacionVigenteEmpleado);
+    if (estaBloqueado) {
+      window.lucide?.createIcons();
+    }
     if (botonSubmit) {
-      botonSubmit.disabled = false;
-      botonSubmit.classList.remove('opacity-60', 'cursor-not-allowed');
+      botonSubmit.disabled = estaBloqueado;
+      botonSubmit.classList.toggle('opacity-60', estaBloqueado);
+      botonSubmit.classList.toggle('cursor-not-allowed', estaBloqueado);
     }
   };
 
   const consultarSaldoEmpleado = async (empleadoId) => {
     saldoActualEmpleado = null;
-    actualizarEstadoBloqueoReposo(null);
+    actualizarBloqueosSolicitud();
     if (inputDias) inputDias.removeAttribute('max');
 
     if (!empleadoId) {
@@ -430,7 +462,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (nodoPeriodosActivos) nodoPeriodosActivos.textContent = periodosTexto;
     tarjetaSaldo?.classList.remove('hidden');
-    actualizarEstadoBloqueoReposo(saldo.reposo_activo || null, saldo.mensaje_bloqueo_reposo || '');
+    actualizarBloqueosSolicitud({
+      reposoActivo: saldo.reposo_activo || null,
+      mensajeReposo: saldo.mensaje_bloqueo_reposo || '',
+      vacacionVigente: saldo.vacacion_vigente || null,
+      mensajeVacacion: saldo.mensaje_bloqueo_vacacion || '',
+    });
     recalcularPrincipal();
   };
 
@@ -461,10 +498,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     establecerFeriadosRemotos(fechas);
     refrescarReglasCalendario(calInicio);
+    if (ctrlInicioColectivas?.cal) {
+      refrescarReglasCalendario(ctrlInicioColectivas.cal);
+    }
     if (calEditInicioActivo) {
       refrescarReglasCalendario(calEditInicioActivo);
     }
     recalcularPrincipal();
+    recalcularColectivas();
     recalcularEditActivo?.();
   };
 
@@ -919,6 +960,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (vacacionVigenteEmpleado) {
+      notificarErrorFormulario(
+        formulario,
+        textoAlertaVacacion?.textContent ||
+          'El trabajador tiene vacaciones en curso y no puede solicitar nuevas hasta culminarlas.'
+      );
+      return;
+    }
+
     const calculo = recalcularPrincipal();
     if (!calculo.inicio) {
       notificarErrorFormulario(formulario, 'Selecciona una fecha de inicio válida.');
@@ -986,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
       limpiarAlertaFormulario(formulario);
       tarjetaSaldo?.classList.add('hidden');
       saldoActualEmpleado = null;
-      actualizarEstadoBloqueoReposo(null);
+      actualizarBloqueosSolicitud();
       await cargarSolicitudes();
     } finally {
       enviando = false;
@@ -1038,7 +1088,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const formColectivas = document.getElementById('form-vacaciones-colectivas');
   const inputDiasColectivas = document.getElementById('colectivas_dias');
   const inputInicioColectivas = document.getElementById('colectivas_fecha_inicio');
+  const inputInicioColectivasIso = document.getElementById('colectivas_fecha_inicio_iso');
   const inputFinColectivas = document.getElementById('colectivas_fecha_fin');
+  const inputFinColectivasIso = document.getElementById('colectivas_fecha_fin_iso');
   const nodoRemanenteColectivas = document.getElementById('colectivas-resumen-remanente');
   const nodoTotalElegibles = document.getElementById('colectivas-total-elegibles');
   const nodoAnioColectivas = document.getElementById('colectivas-anio');
@@ -1046,24 +1098,50 @@ document.addEventListener('DOMContentLoaded', () => {
   const nodoMensajeBloqueo = document.getElementById('colectivas-mensaje-bloqueo');
   const nodoEnlacePrecarga = document.getElementById('colectivas-enlace-precarga');
 
-  const rangoFechasColectivas = inicializarRangoFechasDobleFormato(
-    inputInicioColectivas,
-    inputFinColectivas,
-    {
-      soloHabiles: true,
-      alCambiarRango: (rangoActual) => {
-        if (rangoActual.inicioIso && !rangoActual.finIso) {
-          const dias = Number(inputDiasColectivas?.value || 0);
-          if (Number.isInteger(dias) && dias >= 1 && dias <= 30) {
-            const calculoFin = calcularFechaFinalHabiles(rangoActual.inicioIso, dias);
-            if (calculoFin?.fechaFinal) {
-              rangoFechasColectivas?.fin?.fijarIso?.(calculoFin.fechaFinal);
-            }
-          }
-        }
-      },
+  /**
+   * Calcula automáticamente la fecha fin de Vacaciones Colectivas a partir de la fecha de inicio
+   * hábil y los días ingresados, manteniendo el campo fecha fin de solo lectura.
+   *
+   * @returns {{ inicio: string, fin: string, dias: number }}
+   */
+  const recalcularColectivas = () => {
+    const inicioTexto = String(inputInicioColectivas?.value || '').trim();
+    const inicioIso =
+      ctrlInicioColectivas?.obtenerIso?.() ||
+      parsearFechaFlexible(inputInicioColectivasIso?.value || inicioTexto)?.iso ||
+      '';
+    const dias = Number(inputDiasColectivas?.value || 0);
+
+    if (
+      !inicioIso
+      || !esFechaIsoValida(inicioIso)
+      || !esDiaHabilInces(inicioIso)
+      || !Number.isInteger(dias)
+      || dias < 1
+      || dias > 30
+    ) {
+      if (inputFinColectivas) inputFinColectivas.value = '';
+      if (inputFinColectivasIso) inputFinColectivasIso.value = '';
+      return { inicio: inicioIso, fin: '', dias };
     }
-  );
+
+    const { fechaFinal } = calcularFechaFinalHabiles(inicioIso, dias);
+    if (!fechaFinal) {
+      if (inputFinColectivas) inputFinColectivas.value = '';
+      if (inputFinColectivasIso) inputFinColectivasIso.value = '';
+      return { inicio: inicioIso, fin: '', dias };
+    }
+
+    if (inputFinColectivas) inputFinColectivas.value = fechaIsoAVisual(fechaFinal);
+    if (inputFinColectivasIso) inputFinColectivasIso.value = fechaFinal;
+    return { inicio: inicioIso, fin: fechaFinal, dias };
+  };
+
+  const ctrlInicioColectivas = inicializarCampoFechaDobleFormato(inputInicioColectivas, {
+    inputIso: inputInicioColectivasIso,
+    soloHabiles: true,
+    alSeleccionar: recalcularColectivas,
+  });
 
   // Actualiza en vivo el resumen de días descontados vs días acumulados por año (30 - D).
   const actualizarResumenDiasColectivas = () => {
@@ -1080,7 +1158,16 @@ document.addEventListener('DOMContentLoaded', () => {
     nodoRemanenteColectivas.innerHTML = `De 30 días anuales, se descontarán <strong>${dias}</strong> días colectivos y cada trabajador acumulará <strong>${acumulados}</strong> días pendientes.`;
   };
 
-  inputDiasColectivas?.addEventListener('input', actualizarResumenDiasColectivas);
+  inputInicioColectivas?.addEventListener('input', recalcularColectivas);
+  inputInicioColectivas?.addEventListener('change', recalcularColectivas);
+  inputDiasColectivas?.addEventListener('input', () => {
+    actualizarResumenDiasColectivas();
+    recalcularColectivas();
+  });
+  inputDiasColectivas?.addEventListener('change', () => {
+    actualizarResumenDiasColectivas();
+    recalcularColectivas();
+  });
 
   opcionColectivas?.addEventListener('click', async () => {
     alternarDropdownColectivas(false);
@@ -1106,9 +1193,12 @@ document.addEventListener('DOMContentLoaded', () => {
       inputDiasColectivas.disabled = bloqueado;
     }
     if (inputInicioColectivas) inputInicioColectivas.disabled = bloqueado;
-    if (inputFinColectivas) inputFinColectivas.disabled = bloqueado;
-    rangoFechasColectivas?.inicio?.limpiar();
-    rangoFechasColectivas?.fin?.limpiar();
+    if (inputFinColectivas) {
+      inputFinColectivas.readOnly = true;
+      inputFinColectivas.value = '';
+    }
+    if (inputFinColectivasIso) inputFinColectivasIso.value = '';
+    ctrlInicioColectivas?.limpiar();
     actualizarResumenDiasColectivas();
 
     nodoAlertaBloqueo?.classList.toggle('hidden', !bloqueado);
@@ -1125,20 +1215,21 @@ document.addEventListener('DOMContentLoaded', () => {
       textoConfirmar: 'Generar precarga colectiva',
       varianteConfirmar: 'green',
       alConfirmar: async () => {
-        const dias = Number(inputDiasColectivas?.value || 0);
-        const fechaInicio = rangoFechasColectivas?.inicio?.obtenerIso() || '';
-        const fechaFin = rangoFechasColectivas?.fin?.obtenerIso() || '';
+        const calculo = recalcularColectivas();
+        const dias = calculo.dias;
+        const fechaInicio = calculo.inicio;
+        const fechaFin = calculo.fin;
 
-        if (!esFechaIsoValida(fechaInicio) || !esFechaIsoValida(fechaFin)) {
-          notificarErrorFormulario(formColectivas, 'Debes indicar la fecha de inicio y la fecha fin de las vacaciones colectivas.');
-          return false;
-        }
-        if (fechaFin < fechaInicio) {
-          notificarErrorFormulario(formColectivas, 'La fecha fin no puede ser menor que la fecha de inicio.');
+        if (!esFechaIsoValida(fechaInicio) || !esDiaHabilInces(fechaInicio)) {
+          notificarErrorFormulario(formColectivas, 'Debes indicar una fecha de inicio hábil válida.');
           return false;
         }
         if (!Number.isInteger(dias) || dias < 1 || dias > 30) {
           notificarErrorFormulario(formColectivas, 'Ingresa una cantidad entera válida entre 1 y 30 días.');
+          return false;
+        }
+        if (!esFechaIsoValida(fechaFin) || fechaFin < fechaInicio) {
+          notificarErrorFormulario(formColectivas, 'No se pudo calcular la fecha fin de las vacaciones colectivas.');
           return false;
         }
 

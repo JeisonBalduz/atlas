@@ -17,29 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resVac = $resumen_vacaciones ?? ['pendientes' => 0, 'aprobadas' => 0, 'suspendidas' => 0, 'total' => 0];
-    $infoCol = $info_colectivas ?? [
-        'anio' => (int) date('Y'),
-        'clausula' => 'Cláusula 29 — Convención Colectiva de Trabajo INCES',
-        'descripcion_clausula' => 'Base anual de 30 días hábiles: se descuentan los días colectivos configurados y se acumulan los días restantes.',
-        'dias_anuales' => 30,
-        'dias_defecto' => 17,
-        'total_elegibles' => $total_empleados_activos ?? 0,
-        'ya_generada_anio' => false,
-        'tiene_precarga_pendiente' => false,
-        'total_precarga_pendiente' => 0,
-    ];
-    $infoSS = $info_semana_santa ?? [
-        'anio' => (int) date('Y'),
-        'clausula' => 'Cláusula 29 — Convención Colectiva de Trabajo INCES',
-        'dias_min' => 1,
-        'dias_max' => 3,
-        'dias_defecto' => 3,
-        'total_elegibles' => $total_empleados_activos ?? 0,
-        'ya_generada_anio' => false,
-    ];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de vacaciones --}}
@@ -76,9 +53,9 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-vacaciones-aprobadas" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resVac['aprobadas'] ?? 0 }}</p>
+            <p id="resumen-vacaciones-aprobadas" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_vacaciones['aprobadas'] ?? 0 }}</p>
             <p id="resumen-vacaciones-pendientes" class="mt-2 text-xs font-medium text-zinc-500">
-                {{ $resVac['pendientes'] ?? 0 }} pendientes · {{ $resVac['suspendidas'] ?? 0 }} suspendidas / reposo
+                {{ $resumen_vacaciones['pendientes'] ?? 0 }} pendientes · {{ $resumen_vacaciones['suspendidas'] ?? 0 }} suspendidas / reposo
             </p>
         </div>
     </article>
@@ -130,6 +107,21 @@
                     <div class="space-y-1">
                         <p class="font-semibold text-red-800">Solicitud bloqueada por reposo médico activo</p>
                         <p id="texto-alerta-reposo-vacaciones" class="text-xs leading-relaxed text-red-800"></p>
+                    </div>
+                </div>
+            </article>
+
+            {{-- Alerta de bloqueo por vacaciones vigentes en curso --}}
+            <article
+                id="alerta-vacacion-vigente"
+                role="alert"
+                class="hidden rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+            >
+                <div class="flex items-start gap-3">
+                    <i data-lucide="calendar-off" class="mt-0.5 h-5 w-5 shrink-0 text-yellow-700" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        <p class="font-semibold text-yellow-800">Solicitud bloqueada por vacaciones en curso</p>
+                        <p id="texto-alerta-vacacion-vigente" class="text-xs leading-relaxed text-yellow-800"></p>
                     </div>
                 </div>
             </article>
@@ -238,7 +230,7 @@
         'subtitulo' => 'Consulta el estatus de aprobación y el desglose de períodos descontados.',
     ])
         @slot('acciones')
-            @if (!empty($infoCol['tiene_precarga_pendiente']))
+            @if (!empty($info_colectivas['tiene_precarga_pendiente']))
                 <a
                     href="/vacaciones/colectivas/precarga"
                     id="btn-revisar-precarga-colectivas"
@@ -246,7 +238,7 @@
                 >
                     <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Revisar Precarga Colectiva</span>
-                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $infoCol['total_precarga_pendiente'] ?? 0 }}</span>
+                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $info_colectivas['total_precarga_pendiente'] ?? 0 }}</span>
                 </a>
             @endif
 
@@ -400,23 +392,23 @@
 
         <article class="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-1.5">
             <span id="colectivas-clausula" class="inline-flex items-center rounded-full bg-white border border-sky-200 px-2.5 py-0.5 text-xs font-semibold text-sky-900">
-                {{ $infoCol['clausula'] }}
+                {{ $info_colectivas['clausula'] }}
             </span>
             <p id="colectivas-descripcion" class="text-xs text-sky-900 leading-relaxed">
-                {{ $infoCol['descripcion_clausula'] }}
+                {{ $info_colectivas['descripcion_clausula'] }}
             </p>
         </article>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p class="text-xs font-medium text-zinc-500">Trabajadores elegibles</p>
-                <p id="colectivas-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $infoCol['total_elegibles'] }}</p>
+                <p id="colectivas-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $info_colectivas['total_elegibles'] }}</p>
                 <p class="text-[11px] text-zinc-500">Solo nómina activa sin jubilados ni inactivos</p>
             </article>
 
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p class="text-xs font-medium text-zinc-500">Período anual</p>
-                <p id="colectivas-anio" class="mt-1 text-2xl font-bold text-marca">{{ $infoCol['anio'] }}</p>
+                <p id="colectivas-anio" class="mt-1 text-2xl font-bold text-marca">{{ $info_colectivas['anio'] }}</p>
                 <p class="text-[11px] text-zinc-500">Base contractual: 30 días/año</p>
             </article>
         </div>
@@ -446,15 +438,16 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="colectivas_fecha_fin" class="block text-sm font-medium text-zinc-900">Fecha fin *</label>
+                <label for="colectivas_fecha_fin" class="block text-sm font-medium text-zinc-900">Fecha fin (cálculo automático) *</label>
                 <div class="relative">
                     <input
                         id="colectivas_fecha_fin"
                         type="text"
                         placeholder="Fecha"
                         autocomplete="off"
+                        readonly
                         required
-                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-100 py-2.5 pl-3 pr-3 text-sm font-semibold text-zinc-700 outline-none cursor-not-allowed"
                     />
                     <input type="hidden" id="colectivas_fecha_fin_iso" name="fecha_fin" />
                 </div>
@@ -472,7 +465,7 @@
                 min="1"
                 max="30"
                 step="1"
-                value="{{ $infoCol['dias_defecto'] ?? 17 }}"
+                value="{{ $info_colectivas['dias_defecto'] ?? 17 }}"
                 required
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
             />
@@ -500,13 +493,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p class="text-xs font-medium text-zinc-500">Trabajadores elegibles</p>
-                <p id="semana-santa-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $infoSS['total_elegibles'] }}</p>
+                <p id="semana-santa-total-elegibles" class="mt-1 text-2xl font-bold text-zinc-900">{{ $info_semana_santa['total_elegibles'] }}</p>
                 <p class="text-[11px] text-zinc-500">Solo nómina activa sin jubilados ni inactivos</p>
             </article>
 
             <article class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p class="text-xs font-medium text-zinc-500">Período anual</p>
-                <p id="semana-santa-anio" class="mt-1 text-2xl font-bold text-marca">{{ $infoSS['anio'] }}</p>
+                <p id="semana-santa-anio" class="mt-1 text-2xl font-bold text-marca">{{ $info_semana_santa['anio'] }}</p>
                 <p class="text-[11px] text-zinc-500">Máximo permitido: 1 carga por año</p>
             </article>
         </div>
@@ -559,7 +552,7 @@
                 max="3"
                 step="1"
                 placeholder="1"
-                value="{{ $infoSS['dias_defecto'] ?? 3 }}"
+                value="{{ $info_semana_santa['dias_defecto'] ?? 3 }}"
                 required
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
             />

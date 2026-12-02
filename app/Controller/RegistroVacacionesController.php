@@ -346,6 +346,7 @@ final class RegistroVacacionesController extends BaseController
 
             $diasPendientes = (int) ($resumen['total_dias_pendientes'] ?? 0);
             $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones($id);
+            $vacacionVigente = $this->vacacionesService->obtenerVacacionVigenteBloqueante($id);
 
             $this->jsonOk([
                 'empleado_id' => $id,
@@ -357,6 +358,10 @@ final class RegistroVacacionesController extends BaseController
                 'reposo_activo' => $reposoActivo,
                 'mensaje_bloqueo_reposo' => $reposoActivo !== null
                     ? $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo)
+                    : null,
+                'vacacion_vigente' => $vacacionVigente,
+                'mensaje_bloqueo_vacacion' => $vacacionVigente !== null
+                    ? $this->vacacionesService->construirMensajeBloqueoVacacionVigente($vacacionVigente)
                     : null,
             ]);
         } catch (Throwable) {

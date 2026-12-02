@@ -205,6 +205,121 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
+     * Busca si el trabajador posee vacaciones aprobadas vigentes (`fecha_hoy <= fecha_final`)
+     * que bloqueen el registro de una nueva solicitud; excluye las suspendidas (7) o en reposo (6).
+     *
+     * @return array{
+     *     solicitud_vacaciones_id: int,
+     *     estatus: int,
+     *     estatus_texto: string,
+     *     fecha_inicio: string,
+     *     fecha_inicio_visual: string,
+     *     fecha_final: string,
+     *     fecha_final_visual: string,
+     *     dias_solicitado: int
+     * }|null
+     */
+    public function obtenerVacacionVigenteBloqueante(int $empleadoId, ?string $fechaReferencia = null): ?array
+    {
+        if ($empleadoId <= 0) {
+            return null;
+        }
+
+        $fechaHoy = $fechaReferencia !== null && trim($fechaReferencia) !== ''
+            ? substr(trim($fechaReferencia), 0, 10)
+            : date('Y-m-d');
+
+        $vacacionActiva = SolicitudVacacionesModel::query()
+            ->where('empleado_id', $empleadoId)
+            ->whereIn('estatus', [
+                SolicitudVacacionesModel::ESTATUS_APROBADA_TH,
+                SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA,
+            ])
+            ->whereDate('fecha_final', '>=', $fechaHoy)
+            ->orderByDesc('fecha_final')
+            ->orderByDesc('solicitud_vacaciones_id')
+            ->first([
+                'solicitud_vacaciones_id',
+                'estatus',
+                'fecha_inicio',
+                'fecha_final',
+                'dias_solicitado',
+            ]);
+
+        if (!$vacacionActiva instanceof SolicitudVacacionesModel) {
+            return null;
+        }
+
+        $fechaInicioIso = $vacacionActiva->fecha_inicio?->format('Y-m-d') ?? substr((string) $vacacionActiva->fecha_inicio, 0, 10);
+        $fechaFinalIso = $vacacionActiva->fecha_final?->format('Y-m-d') ?? substr((string) $vacacionActiva->fecha_final, 0, 10);
+        $estatusCodigo = (int) ($vacacionActiva->estatus ?? 0);
+
+        return [
+            'solicitud_vacaciones_id' => (int) $vacacionActiva->solicitud_vacaciones_id,
+            'estatus' => $estatusCodigo,
+            'estatus_texto' => SolicitudVacacionesModel::etiquetaEstatus($estatusCodigo),
+            'fecha_inicio' => $fechaInicioIso,
+            'fecha_inicio_visual' => $fechaInicioIso !== '' ? date('d-m-Y', strtotime($fechaInicioIso)) : '',
+            'fecha_final' => $fechaFinalIso,
+            'fecha_final_visual' => $fechaFinalIso !== '' ? date('d-m-Y', strtotime($fechaFinalIso)) : '',
+            'dias_solicitado' => (int) $vacacionActiva->dias_solicitado,
+        ];
+    }
+
+    /**
+     * Construye el mensaje estándar de bloqueo cuando el trabajador tiene vacaciones en curso.
+     *
+     * @param array{fecha_final_visual?: string, fecha_final?: string} $vacacionVigente
+     */
+    public function construirMensajeBloqueoVacacionVigente(array $vacacionVigente): string
+    {
+        $fechaFinVisual = (string) ($vacacionVigente['fecha_final_visual'] ?? $vacacionVigente['fecha_final'] ?? '');
+
+        return "El trabajador posee vacaciones vigentes en curso hasta el {$fechaFinVisual}. No puede registrar una nueva solicitud hasta culminarlas (salvo suspensión o interrupción por reposo médico).";
+    }
+
+    /**
+     * Indica si el trabajador se encuentra actualmente de vacaciones aprobadas vigentes
+     * (`estatus` 2 o 4 con `fecha_final >= fechaReferencia`), excluyendo Suspendida (7) y Reposo (6).
+     */
+    public function empleadoEstaDeVacaciones(int $empleadoId, ?string $fechaReferencia = null): bool
+    {
+        return $this->obtenerVacacionVigenteBloqueante($empleadoId, $fechaReferencia) !== null;
+    }
+
+    /**
+     * Indica si el trabajador posee vacaciones aprobadas activas (`estatus` 2 o 4)
+     * cuyo rango de disfrute se cruza entre las dos fechas indicadas.
+     */
+    public function empleadoEstaDeVacacionesEntreFechas(
+        int $empleadoId,
+        string $fechaInicio,
+        string $fechaFin,
+        ?int $detalleReposoIdExcluir = null
+    ): bool {
+        return $this->buscarVacacionesActivasSolapadas(
+            $empleadoId,
+            $fechaInicio,
+            $fechaFin,
+            $detalleReposoIdExcluir
+        ) !== [];
+    }
+
+    /**
+     * Construye el mensaje de bloqueo al intentar emitir un permiso mientras el trabajador está de vacaciones.
+     *
+     * @param array{fecha_final_visual?: string, fecha_final?: string} $vacacionVigente
+     */
+    public function construirMensajeBloqueoPermisoPorVacaciones(array $vacacionVigente): string
+    {
+        $fechaFinVisual = (string) ($vacacionVigente['fecha_final_visual'] ?? $vacacionVigente['fecha_final'] ?? '');
+
+        return $fechaFinVisual !== ''
+            ? "No se puede emitir un permiso porque el trabajador se encuentra de vacaciones hasta el {$fechaFinVisual}."
+            : 'No se puede emitir un permiso porque el trabajador se encuentra de vacaciones.';
+    }
+
+    /**
      * Resumen real de conteos de solicitudes de vacaciones para las cards de la vista.
      *
      * @return array{pendientes: int, aprobadas: int, suspendidas: int, total: int}
@@ -416,6 +531,16 @@ final class VacacionesService extends AbstractPrecargaService
         if ($reposoActivo !== null) {
             throw new InvalidArgumentException(
                 $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo),
+                422
+            );
+        }
+
+        // Regla de negocio: un trabajador con vacaciones vigentes (fecha_hoy <= fecha_final) no puede solicitar otras,
+        // salvo que las vigentes hayan sido suspendidas (7) o interrumpidas por reposo médico (6).
+        $vacacionVigente = $this->obtenerVacacionVigenteBloqueante($empleadoId);
+        if ($vacacionVigente !== null) {
+            throw new InvalidArgumentException(
+                $this->construirMensajeBloqueoVacacionVigente($vacacionVigente),
                 422
             );
         }

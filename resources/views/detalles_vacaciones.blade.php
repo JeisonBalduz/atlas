@@ -22,11 +22,6 @@
     foreach (($anios_disponibles ?? []) as $anioItem) {
         $aniosOpciones[(string) $anioItem] = (string) $anioItem;
     }
-    $resumenInicial = $resumen_detalles ?? [
-        'total_periodos' => 0,
-        'total_colectivas' => 0,
-        'total_pendientes' => 0,
-    ];
 @endphp
 <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
 
@@ -41,14 +36,6 @@
                 Supervisa todos los períodos vacacionales, vacaciones colectivas anuales y el historial individual por trabajador
             </p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="/vacaciones"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-100 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950">
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Solicitudes</span>
-            </a>
-        </div>
     </header>
 
     {{-- Métrica 1: Períodos Registrados --}}
@@ -60,7 +47,7 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-detalles-total" class="text-3xl font-bold tracking-tight">{{ $resumenInicial['total_periodos'] ?? 0 }}</p>
+            <p id="resumen-detalles-total" class="text-3xl font-bold tracking-tight">{{ $resumen_detalles['total_periodos'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-marca-100">Registros individuales y colectivos</p>
         </div>
     </article>
@@ -74,9 +61,9 @@
             </span>
         </div>
         <div class="mt-4">
-            <p id="resumen-detalles-colectivas" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumenInicial['total_colectivas'] ?? 0 }}</p>
+            <p id="resumen-detalles-colectivas" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumen_detalles['total_colectivas'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-zinc-500">
-                <span id="resumen-detalles-pendientes">{{ $resumenInicial['total_pendientes'] ?? 0 }}</span> períodos en estado pendiente
+                <span id="resumen-detalles-pendientes">{{ $resumen_detalles['total_pendientes'] ?? 0 }}</span> períodos en estado pendiente
             </p>
         </div>
     </article>
@@ -90,6 +77,11 @@
         'subtitulo' => 'Filtra por año, cédula o nombre y pulsa Ver para consultar el historial vertical individual',
     ])
         @slot('acciones')
+            <a href="/vacaciones"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Volver a Solicitudes</span>
+            </a>
             <button
                 type="button"
                 id="btn-abrir-historial-vacaciones"

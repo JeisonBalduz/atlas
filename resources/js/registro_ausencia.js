@@ -11,6 +11,7 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { validarRangoFechas } from '/js/components/calendario/calendario.js';
 import { crearListaDetalle, Modal } from '/js/components/modal/Modal.js';
 import { pintarPerfilTrabajador } from '/js/components/perfil/pintarPerfilTrabajador.js';
+import { CLASES_INPUT_ARCHIVO_ESTANDAR } from '/js/components/recaudos/renderTarjetaRecaudo.js';
 import {
   actualizarOpcionesSelect,
   crearMarkupSelectPersonalizado,
@@ -126,7 +127,7 @@ const renderDetalleAusencia = (detalle) => {
         </div>
         <div>
           <label for="ext-reposo-documento-ivss" class="block text-xs font-medium text-zinc-900 mb-1">Constancia del IVSS de la prórroga *</label>
-          <input id="ext-reposo-documento-ivss" name="documento_ivss" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-xs text-zinc-600 file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-slate-300 file:bg-slate-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-zinc-900 hover:file:bg-slate-100" />
+          <input id="ext-reposo-documento-ivss" name="documento_ivss" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="${CLASES_INPUT_ARCHIVO_ESTANDAR}" />
           <p class="mt-1 text-[11px] text-zinc-500">Obligatorio para registrar la extensión (PDF o imagen, máx. 5 MB).</p>
         </div>
         <div data-slot-cruce-extender class="hidden space-y-2"></div>
@@ -310,6 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const esPermiso = tipo === '1';
     bloquePermiso?.classList.toggle('hidden', !esPermiso);
     bloqueReposo?.classList.toggle('hidden', esPermiso);
+    sincronizarAlertaVacacionPermiso();
   };
   document.querySelectorAll('input[name="tipo_ausencia"]').forEach((radioTipo) => radioTipo.addEventListener('change', alternarBloques));
 
@@ -325,6 +327,62 @@ document.addEventListener('DOMContentLoaded', () => {
   const contenedorFamiliar = document.getElementById('contenedor-familiar-ausencia');
   const selectFamiliar = document.getElementById('familia_id');
   const ayudaFamiliar = document.getElementById('ayuda-familiar-ausencia');
+  const alertaPermisoVacacion = document.getElementById('alerta-permiso-vacacion-vigente');
+  const textoAlertaPermisoVacacion = document.getElementById('texto-alerta-permiso-vacacion');
+  let vacacionVigenteAusencia = null;
+
+  /**
+   * Muestra u oculta la alerta de vacaciones vigentes y bloquea el envío solo cuando
+   * la modalidad seleccionada es Permiso (tipo 1); los reposos médicos sí se permiten.
+   *
+   * @returns {void}
+   */
+  const sincronizarAlertaVacacionPermiso = () => {
+    const tipoActual = Number(document.querySelector('input[name="tipo_ausencia"]:checked')?.value || 1);
+    const formularioAusencia = document.getElementById('formulario-ausencia');
+    const botonSubmit = formularioAusencia?.querySelector('button[type="submit"]');
+    const bloquear = tipoActual === 1 && Boolean(vacacionVigenteAusencia);
+
+    if (bloquear) {
+      const fechaFinVisual = vacacionVigenteAusencia.fecha_final_visual || formatearFecha(vacacionVigenteAusencia.fecha_final);
+      if (textoAlertaPermisoVacacion) {
+        textoAlertaPermisoVacacion.textContent =
+          `El trabajador se encuentra de vacaciones hasta el ${fechaFinVisual}. No es posible emitir permisos hasta que culmine (solo reposos médicos).`;
+      }
+      alertaPermisoVacacion?.classList.remove('hidden');
+      window.lucide?.createIcons();
+    } else {
+      if (textoAlertaPermisoVacacion) textoAlertaPermisoVacacion.textContent = '';
+      alertaPermisoVacacion?.classList.add('hidden');
+    }
+
+    if (botonSubmit && !enviando) {
+      botonSubmit.disabled = bloquear;
+      botonSubmit.classList.toggle('opacity-60', bloquear);
+      botonSubmit.classList.toggle('cursor-not-allowed', bloquear);
+    }
+  };
+
+  /**
+   * Consulta si el trabajador seleccionado posee vacaciones vigentes para bloquear permisos en el UI.
+   *
+   * @param {number} empleadoId
+   * @returns {Promise<void>}
+   */
+  const consultarVacacionesVigentesEmpleado = async (empleadoId) => {
+    vacacionVigenteAusencia = null;
+    sincronizarAlertaVacacionPermiso();
+    if (!empleadoId) return;
+
+    const respuesta = await Solicitud.get(`/api/vacaciones/saldo/${empleadoId}`, {
+      claveCancelacion: 'vacaciones-vigentes-ausencia',
+    });
+    if (respuesta.aborted) return;
+
+    vacacionVigenteAusencia =
+      respuesta.ok && respuesta.data?.ok ? respuesta.data.data?.vacacion_vigente || null : null;
+    sincronizarAlertaVacacionPermiso();
+  };
 
   /**
    * Habilita o deshabilita el select personalizado de familiar y sincroniza su estado visual.
@@ -395,7 +453,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   selectEmpleadoPrincipal?.addEventListener('change', () => {
-    cargarFamiliaresEmpleado(Number(selectEmpleadoPrincipal.value || 0));
+    const empId = Number(selectEmpleadoPrincipal.value || 0);
+    cargarFamiliaresEmpleado(empId);
+    consultarVacacionesVigentesEmpleado(empId);
   });
 
   const rangoFechas = inicializarRangoFechasDobleFormato(inputInicio, inputFin, {
@@ -868,6 +928,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (tipo === 1 && vacacionVigenteAusencia) {
+      notificarErrorFormulario(
+        formulario,
+        textoAlertaPermisoVacacion?.textContent ||
+          'No se puede emitir un permiso porque el trabajador se encuentra de vacaciones.'
+      );
+      return;
+    }
+
     const datosFormulario = new FormData();
     datosFormulario.append('tipo_ausencia', String(tipo));
     datosFormulario.append('empleado_id', String(empleadoId));
@@ -1009,11 +1078,12 @@ document.addEventListener('DOMContentLoaded', () => {
         selectFamiliar.disabled = true;
       }
       limpiarAlertaFormulario(formulario);
+      vacacionVigenteAusencia = null;
       alternarBloques();
       await cargarAusencias();
     } finally {
       enviando = false;
-      if (btnSubmit) btnSubmit.disabled = false;
+      sincronizarAlertaVacacionPermiso();
     }
   });
 

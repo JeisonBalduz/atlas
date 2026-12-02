@@ -17,18 +17,9 @@
 @endsection
 
 @section('contenido')
-@php
-    $resSeg = $resumen_seguridad ?? [
-        'total_usuarios' => 0,
-        'activos' => 0,
-        'inactivos' => 0,
-        'total_roles' => 0,
-        'total_permisos' => 0,
-    ];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
-    {{-- Card 1 (Hero Oscura): Bienvenida al módulo y acción principal --}}
+    {{-- Card 1 (Hero Oscura): Bienvenida al módulo --}}
     <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
             <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
@@ -36,23 +27,6 @@
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Gestión de Usuarios</h1>
             <p class="text-sm text-zinc-400">Administra las cuentas de acceso del personal, asigna roles institucionales y personaliza los permisos por usuario</p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-            <a href="/roles-permisos"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
-                <i data-lucide="key-round" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Roles y Permisos</span>
-            </a>
-
-            <button
-                type="button"
-                id="btn-crear-usuario"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
-            >
-                <i data-lucide="user-plus" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Crear</span>
-            </button>
         </div>
     </header>
 
@@ -65,7 +39,7 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-usuarios-totales" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resSeg['total_usuarios'] ?? 0 }}</p>
+            <p id="resumen-usuarios-totales" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_usuarios'] ?? 0 }}</p>
             <p class="mt-2 text-xs font-medium text-zinc-500">Cuentas registradas en el sistema</p>
         </div>
     </article>
@@ -79,7 +53,7 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-usuarios-desactivados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resSeg['inactivos'] ?? 0 }}</p>
+            <p id="resumen-usuarios-desactivados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['inactivos'] ?? 0 }}</p>
             <p class="mt-2 text-xs font-medium text-zinc-500">Cuentas con acceso suspendido</p>
         </div>
     </article>
@@ -92,6 +66,22 @@
         'titulo' => 'Usuarios del Sistema <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Busca por trabajador, cédula o usuario y filtra por estado.',
     ])
+        @slot('acciones')
+            <a href="/roles-permisos"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                <i data-lucide="key-round" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Roles y Permisos</span>
+            </a>
+
+            <button
+                type="button"
+                id="btn-crear-usuario"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="user-plus" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Crear</span>
+            </button>
+        @endslot
         <div class="flex flex-wrap items-center justify-end gap-2.5 mb-4">
             <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por estado">
                 <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>

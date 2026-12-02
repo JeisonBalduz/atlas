@@ -17,37 +17,19 @@
 @endsection
 
 @section('contenido')
-@php
-    $infoCol = $info_colectivas ?? [
-        'anio' => (int) date('Y'),
-        'dias_precarga_aplicados' => 17,
-        'dias_precarga_acumulados' => 13,
-    ];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Marca): Título de Precarga de vacaciones colectivas --}}
     <header class="col-span-full lg:col-span-8 rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
             <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-                <i data-lucide="palmtree" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Cláusula 29 · Período <span id="precarga-vac-anio">{{ $infoCol['anio'] }}</span></span>
+                <span>Período <span id="precarga-vac-anio" class="font-bold text-red-600">{{ $info_colectivas['anio'] ?? date('Y') }}</span></span>
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">PRECARGA de vacaciones colectivas</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de vacaciones colectivas</h1>
             <p id="subtitulo-precarga-vacaciones" class="text-sm text-marca-100">
-                Revisa la nómina activa incluida con {{ $infoCol['dias_precarga_aplicados'] }} días colectivos descontados y {{ $infoCol['dias_precarga_acumulados'] }} días acumulados por trabajador.
+                Revisa la nómina activa incluida con {{ $info_colectivas['dias_precarga_aplicados'] ?? 0 }} días colectivos descontados y {{ $info_colectivas['dias_precarga_acumulados'] ?? 0 }} días acumulados por trabajador.
             </p>
         </div>
-
-        <nav aria-label="Navegación de precarga de vacaciones" class="flex flex-wrap items-center gap-3 pt-1">
-            <a
-                href="/vacaciones"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-marca"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Regresar a Vacaciones</span>
-            </a>
-        </nav>
     </header>
 
     {{-- Card 2 (Bento Blanca): Contador en tiempo real de trabajadores --}}
@@ -72,6 +54,13 @@
         'subtitulo' => 'Desmarca cualquier trabajador para excluirlo en tiempo real antes de aprobar el período.',
     ])
         @slot('acciones')
+            <a
+                href="/vacaciones"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+            >
+                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Regresar a Vacaciones</span>
+            </a>
             <button
                 type="button"
                 id="btn-agregar-empleado-precarga-vac"
@@ -163,7 +152,7 @@
             'id' => 'precarga_vac_dias_colectivos',
             'name' => 'dias_colectivos',
             'type' => 'number',
-            'value' => $infoCol['dias_precarga_aplicados'] ?? 17,
+            'value' => $info_colectivas['dias_precarga_aplicados'],
             'required' => true,
         ])
         @endcomponent

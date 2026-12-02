@@ -17,15 +17,6 @@
 @endsection
 
 @section('contenido')
-@php
-    $resSeg = $resumen_seguridad ?? [
-        'total_usuarios' => 0,
-        'activos' => 0,
-        'inactivos' => 0,
-        'total_roles' => 0,
-        'total_permisos' => 0,
-    ];
-@endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera de Roles y Permisos --}}
@@ -36,23 +27,6 @@
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Roles y Permisos</h1>
             <p class="text-sm text-zinc-400">Administra los roles institucionales y define qué permisos puede ejecutar cada perfil</p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-            <a href="/usuarios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
-                <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Ir a Usuarios</span>
-            </a>
-
-            <button
-                type="button"
-                id="btn-nuevo-rol"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
-            >
-                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Nuevo Rol</span>
-            </button>
         </div>
     </header>
 
@@ -65,8 +39,8 @@
             </div>
         </div>
         <div class="mt-4">
-            <p id="resumen-total-roles" class="text-4xl font-bold tracking-tight text-white">{{ $resSeg['total_roles'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">{{ $resSeg['total_usuarios'] ?? 0 }} cuentas vinculadas a roles</p>
+            <p id="resumen-total-roles" class="text-4xl font-bold tracking-tight text-white">{{ $resumen_seguridad['total_roles'] ?? 0 }}</p>
+            <p class="mt-2 text-xs font-medium text-marca-100">{{ $resumen_seguridad['total_usuarios'] ?? 0 }} cuentas vinculadas a roles</p>
         </div>
     </article>
 
@@ -79,7 +53,7 @@
             </div>
         </div>
         <div class="mt-4">
-            <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resSeg['total_permisos'] ?? 0 }}</p>
+            <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_permisos'] ?? 0 }}</p>
             <p class="mt-2 text-xs font-medium text-zinc-500">Acciones granulares registradas en BD</p>
         </div>
     </article>
@@ -92,6 +66,22 @@
         'titulo' => 'Roles del Sistema <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Selecciona un rol para configurar sus permisos.',
     ])
+        @slot('acciones')
+            <a href="/usuarios"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Ir a Usuarios</span>
+            </a>
+
+            <button
+                type="button"
+                id="btn-nuevo-rol"
+                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            >
+                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Nuevo Rol</span>
+            </button>
+        @endslot
         <table id="tabla-roles" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
                 <tr>

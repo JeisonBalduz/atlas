@@ -19,10 +19,10 @@ export const resolverVarianteEstatus = (estatusTexto, opciones = {}) => {
 
   const texto = String(estatusTexto || '').trim().toLowerCase();
   if (!texto) return 'neutro';
-  if (texto.includes('jubilad') || texto.includes('reposo') || texto.includes('permiso') || texto.includes('suspendid')) {
+  if (texto.includes('jubilad') || texto.includes('permiso') || texto.includes('suspendid')) {
     return 'sky';
   }
-  if (texto.includes('pendiente') || texto.includes('en jornada')) {
+  if (texto.includes('pendiente') || texto.includes('en jornada') || texto.includes('reposo')) {
     return 'yellow';
   }
   if (texto.includes('inactivo') || texto.includes('negad') || texto.includes('desactiv') || texto.includes('egres')) {

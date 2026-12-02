@@ -2,6 +2,13 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { escaparHtml } from '/js/utils/html.js';
 
 /**
+ * Clases Tailwind CSS v4 estándar para inputs de archivo (input blanco + botón negro),
+ * alineadas con `components/file.blade.php` y las vistas de Editar Trabajador / Carga de Archivos.
+ */
+export const CLASES_INPUT_ARCHIVO_ESTANDAR =
+  'w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 outline-none transition duration-200 focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-2 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer';
+
+/**
  * Renderiza de forma unificada una tarjeta de recaudo documental (empleado o familiar, creación o edición).
  *
  * @param {object} recaudo
@@ -74,7 +81,7 @@ export const renderTarjetaRecaudo = (recaudo, opciones = {}) => {
             data-tipo-documento="${tipoId}"
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp"
-            class="${claseInput} w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer" />
+            class="${claseInput} ${CLASES_INPUT_ARCHIVO_ESTANDAR}" />
         </div>
         ${botonDirectoHtml}
       </div>`;

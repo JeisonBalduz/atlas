@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Controller\RegistroAusenciaController;
 use App\Model\Asistencia\AusenciaJustificadaModel;
 use App\Model\Asistencia\DetalleAsistenciaModel;
 use App\Model\Beneficios\TipoBeneficiosModel;
@@ -13,7 +14,11 @@ use App\Services\AsistenciaService;
 use App\Services\AusenciasRepososService;
 use App\Services\BeneficiosService;
 use App\Services\CatalogosService;
+use App\Services\ExploradorArchivosService;
+use App\Services\GestorDocumentos;
 use App\Services\VacacionesService;
+use App\Utils\Config;
+use flight\Engine;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Schema\Blueprint;
 use InvalidArgumentException;
@@ -812,5 +817,138 @@ final class ActualizacionAtlasV4Test extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionCode(422);
         $servicio->procesarCambioEstatus($solSoloRrhh, SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA);
+    }
+
+    public function testBloqueoPorVacacionesEnCursoYExcepcionSuspensionOReposo(): void
+    {
+        $servicio = new VacacionesService();
+        $fechaHoy = date('Y-m-d');
+        $fechaInicio = date('Y-m-d', strtotime('-1 day'));
+        $fechaFin = date('Y-m-d', strtotime('+5 days'));
+
+        // Trabajador con vacación aprobada vigente (fecha_hoy <= fecha_final)
+        $vacacionVigente = SolicitudVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'dias_solicitado' => 5,
+            'dias_afectados' => 5,
+            'fecha_inicio' => $fechaInicio,
+            'fecha_final' => $fechaFin,
+            'estatus' => SolicitudVacacionesModel::ESTATUS_APROBADA_TH,
+            'gerencia' => false,
+        ]);
+
+        $bloqueante = $servicio->obtenerVacacionVigenteBloqueante(1, $fechaHoy);
+        self::assertNotNull($bloqueante);
+        self::assertSame((int) $vacacionVigente->solicitud_vacaciones_id, $bloqueante['solicitud_vacaciones_id']);
+        self::assertStringContainsString(
+            date('d-m-Y', strtotime($fechaFin)),
+            $servicio->construirMensajeBloqueoVacacionVigente($bloqueante)
+        );
+
+        // Debe bloquear incluso si la nueva solicitud es para fechas futuras distintas
+        $futuroInicio = date('Y-m-d', strtotime('+20 days'));
+        $futuroFin = date('Y-m-d', strtotime('+25 days'));
+        try {
+            $servicio->registrarSolicitudVacaciones(1, 4, $futuroInicio, $futuroFin, false);
+            self::fail('Debió bloquear una nueva solicitud mientras existen vacaciones en curso.');
+        } catch (InvalidArgumentException $excepcion) {
+            self::assertSame(422, $excepcion->getCode());
+            self::assertStringContainsString(date('d-m-Y', strtotime($fechaFin)), $excepcion->getMessage());
+        }
+
+        // Cuando fecha_hoy > fecha_final, ya no bloquea
+        $despuesDeFin = date('Y-m-d', strtotime('+6 days'));
+        self::assertNull($servicio->obtenerVacacionVigenteBloqueante(1, $despuesDeFin));
+
+        // Excepción obligatoria: si pasa a Suspendida (7) o Reposo (6), SÍ debe permitir solicitar nuevamente
+        $vacacionVigente->estatus = SolicitudVacacionesModel::ESTATUS_SUSPENDIDA;
+        $vacacionVigente->save();
+        self::assertNull($servicio->obtenerVacacionVigenteBloqueante(1, $fechaHoy));
+
+        $vacacionVigente->estatus = SolicitudVacacionesModel::ESTATUS_REPOSO;
+        $vacacionVigente->save();
+        self::assertNull($servicio->obtenerVacacionVigenteBloqueante(1, $fechaHoy));
+    }
+
+    public function testMetodosVacacionesYBloqueoEmisionPermisoMientrasEstaDeVacaciones(): void
+    {
+        $servicio = new VacacionesService();
+        $fechaHoy = date('Y-m-d');
+        $fechaInicio = date('Y-m-d', strtotime('-1 day'));
+        $fechaFin = date('Y-m-d', strtotime('+4 days'));
+
+        $vacacion = SolicitudVacacionesModel::query()->create([
+            'empleado_id' => 1,
+            'dias_solicitado' => 5,
+            'dias_afectados' => 5,
+            'fecha_inicio' => $fechaInicio,
+            'fecha_final' => $fechaFin,
+            'estatus' => SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA,
+            'gerencia' => true,
+        ]);
+
+        // 1. Método 1: empleadoEstaDeVacaciones
+        self::assertTrue($servicio->empleadoEstaDeVacaciones(1, $fechaHoy));
+        self::assertFalse($servicio->empleadoEstaDeVacaciones(1, date('Y-m-d', strtotime('+6 days'))));
+
+        // 2. Método 2: empleadoEstaDeVacacionesEntreFechas
+        self::assertTrue($servicio->empleadoEstaDeVacacionesEntreFechas(1, $fechaInicio, $fechaFin));
+        self::assertFalse($servicio->empleadoEstaDeVacacionesEntreFechas(
+            1,
+            date('Y-m-d', strtotime('+10 days')),
+            date('Y-m-d', strtotime('+12 days'))
+        ));
+
+        // 3. Bloqueo de emisión de Permiso en RegistroAusenciaController aunque las fechas sean diferentes
+        $captura = (object) ['codigo' => 0, 'json' => []];
+        $appMock = new class ($captura) extends Engine {
+            public function __construct(private object $captura)
+            {
+                parent::__construct();
+            }
+
+            public function json($data, int $code = 200, bool $encode = true, string $charset = 'utf-8', int $option = 0): void
+            {
+                $this->captura->codigo = $code;
+                $this->captura->json = is_array($data) ? $data : [];
+            }
+        };
+
+        $_POST = [
+            'empleado_id' => '1',
+            'tipo_ausencia' => '1',
+            'fecha_inicio' => date('Y-m-d', strtotime('+15 days')),
+            'fecha_fin' => date('Y-m-d', strtotime('+16 days')),
+            'dias_ausencia' => '2',
+            'tppermiso_id' => '1',
+            'motivo' => 'Trámite personal',
+        ];
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $gestor = new GestorDocumentos($this->capsule->getConnection(), sys_get_temp_dir(), 5242880);
+        $controlador = new RegistroAusenciaController(
+            $appMock,
+            new Config([]),
+            new CatalogosService(),
+            new AusenciasRepososService(),
+            $servicio,
+            $gestor,
+            new ExploradorArchivosService($gestor)
+        );
+        $controlador->store();
+
+        self::assertSame(422, $captura->codigo);
+        self::assertFalse((bool) ($captura->json['ok'] ?? true));
+        self::assertStringContainsString(
+            date('d-m-Y', strtotime($fechaFin)),
+            (string) ($captura->json['message'] ?? '')
+        );
+
+        // Si las vacaciones pasan a Suspendida (7), empleadoEstaDeVacaciones pasa a false y ya permite emitir el permiso
+        $vacacion->estatus = SolicitudVacacionesModel::ESTATUS_SUSPENDIDA;
+        $vacacion->save();
+        self::assertFalse($servicio->empleadoEstaDeVacaciones(1, $fechaHoy));
+
+        $_POST = [];
     }
 }
