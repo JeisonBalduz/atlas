@@ -336,7 +336,7 @@ final class RegistroVacacionesController extends BaseController
         try {
             $resumenObj = $this->vacacionesService->listarResumenVacaciones($id)[0] ?? null;
             $resumen = $resumenObj !== null ? (array) $resumenObj : [];
-            $periodosAbiertos = $this->vacacionesService->listarBalanceVacaciones($id, 'Abiertas');
+            $periodosAbiertos = $this->vacacionesService->listarBalanceVacaciones($id, 'Pendiente');
 
             $etiquetasPeriodos = [];
             foreach ($periodosAbiertos as $perObj) {
@@ -347,6 +347,7 @@ final class RegistroVacacionesController extends BaseController
             $diasPendientes = (int) ($resumen['total_dias_pendientes'] ?? 0);
             $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones($id);
             $vacacionVigente = $this->vacacionesService->obtenerVacacionVigenteBloqueante($id);
+            $disponibilidad = $this->vacacionesService->validarDisponibilidadEmpleado($id);
 
             $this->jsonOk([
                 'empleado_id' => $id,
@@ -363,6 +364,7 @@ final class RegistroVacacionesController extends BaseController
                 'mensaje_bloqueo_vacacion' => $vacacionVigente !== null
                     ? $this->vacacionesService->construirMensajeBloqueoVacacionVigente($vacacionVigente)
                     : null,
+                'bloqueo_disponibilidad' => $disponibilidad['disponible'] ? null : $disponibilidad,
             ]);
         } catch (Throwable) {
             $this->jsonError('No se pudo consultar el saldo vacacional del trabajador.', 500);
@@ -643,10 +645,15 @@ final class RegistroVacacionesController extends BaseController
         $fechaFinal = trim((string) $input->get('fecha_final'));
         $gerencia = filter_var($input->get('gerencia', $gerenciaDefecto), FILTER_VALIDATE_BOOLEAN);
 
-        if ($fechaFinal < $fechaInicio) {
-            $this->jsonError('La fecha final no puede ser menor que la fecha de inicio.', 422);
+        try {
+            $fechasValidas = \App\Utils\FechaHelper::validarRango($fechaInicio, $fechaFinal, true);
+        } catch (\InvalidArgumentException $excepcionFecha) {
+            $this->jsonError($excepcionFecha->getMessage(), 422);
             return null;
         }
+
+        $fechaInicio = (string) $fechasValidas['fecha_inicio'];
+        $fechaFinal = (string) $fechasValidas['fecha_fin'];
 
         $diasHabiles = $fechaFinal > $fechaInicio
             ? $this->vacacionesService->calcularDiasDisfrutadosPorCorte($fechaInicio, $fechaFinal)

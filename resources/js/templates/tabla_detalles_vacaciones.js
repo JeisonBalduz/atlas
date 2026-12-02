@@ -69,8 +69,8 @@ export const columnasTablaDetallesVacaciones = () => [
   {
     data: 'estado_vacaciones',
     className: 'text-center',
-    defaultContent: 'Abiertas',
-    render: (valorCelda) => crearBadgeEstatus(valorCelda || 'Abiertas'),
+    defaultContent: 'Pendiente',
+    render: (valorCelda) => crearBadgeEstatus(valorCelda || 'Pendiente'),
   },
 ];
 
@@ -93,7 +93,7 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
       `<span class="font-semibold text-zinc-900">${Number(periodoItem.dias_correspondientes ?? 0)} días</span>`,
       `<span>${Number(periodoItem.dias_disfrutados ?? 0)} días</span>`,
       `<span class="font-semibold text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</span>`,
-      crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Abiertas'),
+      crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Pendiente'),
     ];
   });
 
@@ -133,7 +133,7 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
     `<span class="whitespace-nowrap">${formatearFecha(solItem.fecha_final)}</span>`,
     `<span class="font-medium text-zinc-900">${Number(solItem.dias_solicitado ?? 0)} días</span>`,
     crearBadgeEstatus(solItem.estatus_aprobacion || solItem.estatus_descripcion || 'Pendiente'),
-    crearBadgeEstatus(solItem.estatus_disfrute || 'Abiertas'),
+    crearBadgeEstatus(solItem.estatus_disfrute || 'Pendiente'),
   ]);
 
   const subtablaSolicitudes = construirSubtablaHistorial({

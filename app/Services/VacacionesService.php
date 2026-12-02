@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Vacaciones\PeriodoVacacionesModel;
 use App\Model\Vacaciones\SolicitudVacacionesModel;
+use App\Utils\FechaHelper;
+use App\Utils\ValidadorDisponibilidadEmpleado;
 use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -26,6 +28,7 @@ final class VacacionesService extends AbstractPrecargaService
 
     private UtilidadesService $utilidades;
     private AusenciasRepososService $ausenciasRepososService;
+    private ValidadorDisponibilidadEmpleado $validadorDisponibilidad;
 
     /** @var array<int, list<string>> */
     private array $feriadosPorAnioCache = [];
@@ -33,9 +36,11 @@ final class VacacionesService extends AbstractPrecargaService
     public function __construct(
         ?UtilidadesService $utilidades = null,
         ?AusenciasRepososService $ausenciasRepososService = null,
+        ?ValidadorDisponibilidadEmpleado $validadorDisponibilidad = null,
     ) {
         $this->utilidades = $utilidades ?? new UtilidadesService();
         $this->ausenciasRepososService = $ausenciasRepososService ?? new AusenciasRepososService();
+        $this->validadorDisponibilidad = $validadorDisponibilidad ?? new ValidadorDisponibilidadEmpleado();
     }
 
     private const FERIADOS_FIJOS_MM_DD = [
@@ -190,7 +195,7 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Devuelve el total de días disponibles acumulados en períodos abiertos para un empleado.
+     * Devuelve el total de días disponibles acumulados en períodos pendientes para un empleado.
      */
     public function obtenerDiasDisponibles(int $empleadoId): int
     {
@@ -200,7 +205,7 @@ final class VacacionesService extends AbstractPrecargaService
 
         return (int) DB::table('periodo_vacaciones')
             ->where('empleado_id', $empleadoId)
-            ->where('estado_vacaciones', 'Abiertas')
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
             ->sum('dias_pendientes');
     }
 
@@ -208,62 +213,31 @@ final class VacacionesService extends AbstractPrecargaService
      * Busca si el trabajador posee vacaciones aprobadas vigentes (`fecha_hoy <= fecha_final`)
      * que bloqueen el registro de una nueva solicitud; excluye las suspendidas (7) o en reposo (6).
      *
-     * @return array{
-     *     solicitud_vacaciones_id: int,
-     *     estatus: int,
-     *     estatus_texto: string,
-     *     fecha_inicio: string,
-     *     fecha_inicio_visual: string,
-     *     fecha_final: string,
-     *     fecha_final_visual: string,
-     *     dias_solicitado: int
-     * }|null
+     * @return array<string, mixed>|null
      */
     public function obtenerVacacionVigenteBloqueante(int $empleadoId, ?string $fechaReferencia = null): ?array
     {
-        if ($empleadoId <= 0) {
-            return null;
-        }
+        return $this->validadorDisponibilidad->obtenerVacacionIndividualActiva($empleadoId, $fechaReferencia);
+    }
 
-        $fechaHoy = $fechaReferencia !== null && trim($fechaReferencia) !== ''
-            ? substr(trim($fechaReferencia), 0, 10)
-            : date('Y-m-d');
-
-        $vacacionActiva = SolicitudVacacionesModel::query()
-            ->where('empleado_id', $empleadoId)
-            ->whereIn('estatus', [
-                SolicitudVacacionesModel::ESTATUS_APROBADA_TH,
-                SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA,
-            ])
-            ->whereDate('fecha_final', '>=', $fechaHoy)
-            ->orderByDesc('fecha_final')
-            ->orderByDesc('solicitud_vacaciones_id')
-            ->first([
-                'solicitud_vacaciones_id',
-                'estatus',
-                'fecha_inicio',
-                'fecha_final',
-                'dias_solicitado',
-            ]);
-
-        if (!$vacacionActiva instanceof SolicitudVacacionesModel) {
-            return null;
-        }
-
-        $fechaInicioIso = $vacacionActiva->fecha_inicio?->format('Y-m-d') ?? substr((string) $vacacionActiva->fecha_inicio, 0, 10);
-        $fechaFinalIso = $vacacionActiva->fecha_final?->format('Y-m-d') ?? substr((string) $vacacionActiva->fecha_final, 0, 10);
-        $estatusCodigo = (int) ($vacacionActiva->estatus ?? 0);
-
-        return [
-            'solicitud_vacaciones_id' => (int) $vacacionActiva->solicitud_vacaciones_id,
-            'estatus' => $estatusCodigo,
-            'estatus_texto' => SolicitudVacacionesModel::etiquetaEstatus($estatusCodigo),
-            'fecha_inicio' => $fechaInicioIso,
-            'fecha_inicio_visual' => $fechaInicioIso !== '' ? date('d-m-Y', strtotime($fechaInicioIso)) : '',
-            'fecha_final' => $fechaFinalIso,
-            'fecha_final_visual' => $fechaFinalIso !== '' ? date('d-m-Y', strtotime($fechaFinalIso)) : '',
-            'dias_solicitado' => (int) $vacacionActiva->dias_solicitado,
-        ];
+    /**
+     * Evalúa la disponibilidad integral del trabajador (reposo, vacaciones individuales,
+     * vacaciones colectivas y permisos solapados) delegando en `ValidadorDisponibilidadEmpleado`.
+     *
+     * @return array{disponible: bool, motivo: ?string, mensaje: ?string, detalle: ?array<string, mixed>}
+     */
+    public function validarDisponibilidadEmpleado(
+        int $empleadoId,
+        string $fechaInicio = '',
+        string $fechaFinal = '',
+        ?int $excluirSolicitudId = null
+    ): array {
+        return $this->validadorDisponibilidad->validarDisponibilidadParaVacaciones(
+            $empleadoId,
+            $fechaInicio,
+            $fechaFinal,
+            $excluirSolicitudId
+        );
     }
 
     /**
@@ -507,7 +481,8 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Ejecuta `public.fn_registrar_solicitud_vacaciones(...)` que retorna `TABLE(descripcion, disponibles, solicitados)`.
+     * Ejecuta `public.fn_registrar_solicitud_vacaciones(...)` previa validación de rango de fechas
+     * y disponibilidad integral del trabajador mediante `ValidadorDisponibilidadEmpleado`.
      *
      * @return array{descripcion: string, disponibles: int, solicitados: int}
      */
@@ -518,36 +493,22 @@ final class VacacionesService extends AbstractPrecargaService
         string $fechaFinal,
         bool $gerencia
     ): array {
-        if (trim($fechaFinal) < trim($fechaInicio)) {
-            throw new InvalidArgumentException('La fecha final no puede ser menor que la fecha de inicio.', 422);
-        }
+        $fechasValidas = FechaHelper::validarRango($fechaInicio, $fechaFinal, true);
+        $fechaInicioIso = (string) $fechasValidas['fecha_inicio'];
+        $fechaFinalIso = (string) $fechasValidas['fecha_fin'];
 
-        // Regla de negocio: un trabajador con reposo activo no puede solicitar ni registrar vacaciones hasta culminarlo
-        $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones(
+        $disponibilidad = $this->validadorDisponibilidad->validarDisponibilidadParaVacaciones(
             $empleadoId,
-            $fechaInicio,
-            $fechaFinal
+            $fechaInicioIso,
+            $fechaFinalIso
         );
-        if ($reposoActivo !== null) {
-            throw new InvalidArgumentException(
-                $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo),
-                422
-            );
-        }
-
-        // Regla de negocio: un trabajador con vacaciones vigentes (fecha_hoy <= fecha_final) no puede solicitar otras,
-        // salvo que las vigentes hayan sido suspendidas (7) o interrumpidas por reposo médico (6).
-        $vacacionVigente = $this->obtenerVacacionVigenteBloqueante($empleadoId);
-        if ($vacacionVigente !== null) {
-            throw new InvalidArgumentException(
-                $this->construirMensajeBloqueoVacacionVigente($vacacionVigente),
-                422
-            );
+        if (!$disponibilidad['disponible']) {
+            throw new InvalidArgumentException((string) $disponibilidad['mensaje'], 422);
         }
 
         $row = DB::connection()->selectOne(
             'SELECT * FROM public.fn_registrar_solicitud_vacaciones(?, ?, ?, ?, ?)',
-            [$empleadoId, $diasSolicitados, $fechaInicio, $fechaFinal, $gerencia]
+            [$empleadoId, $diasSolicitados, $fechaInicioIso, $fechaFinalIso, $gerencia]
         );
 
         return [
@@ -729,7 +690,7 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Edita fechas y días hábiles de una solicitud de vacaciones validando saldo disponible.
+     * Edita fechas y días hábiles de una solicitud de vacaciones validando disponibilidad y saldo.
      */
     public function actualizarSolicitud(
         SolicitudVacacionesModel $solicitud,
@@ -738,9 +699,9 @@ final class VacacionesService extends AbstractPrecargaService
         int $diasSolicitados,
         bool $gerencia
     ): SolicitudVacacionesModel {
-        if (trim($fechaFinal) < trim($fechaInicio)) {
-            throw new InvalidArgumentException('La fecha final no puede ser menor que la fecha de inicio.', 422);
-        }
+        $fechasValidas = FechaHelper::validarRango($fechaInicio, $fechaFinal, true);
+        $fechaInicio = (string) $fechasValidas['fecha_inicio'];
+        $fechaFinal = (string) $fechasValidas['fecha_fin'];
 
         if ($diasSolicitados <= 0) {
             throw new InvalidArgumentException('La solicitud debe contemplar al menos un (1) día hábil.', 422);
@@ -750,8 +711,8 @@ final class VacacionesService extends AbstractPrecargaService
             $inicioActual = $solicitud->fecha_inicio?->format('Y-m-d') ?? '';
             $finalActual = $solicitud->fecha_final?->format('Y-m-d') ?? '';
             if (
-                trim($fechaInicio) !== $inicioActual
-                || trim($fechaFinal) !== $finalActual
+                $fechaInicio !== $inicioActual
+                || $fechaFinal !== $finalActual
                 || $diasSolicitados !== (int) $solicitud->dias_solicitado
             ) {
                 throw new InvalidArgumentException(
@@ -764,17 +725,15 @@ final class VacacionesService extends AbstractPrecargaService
         $solicitudId = (int) $solicitud->solicitud_vacaciones_id;
         $empleadoId = (int) $solicitud->empleado_id;
 
-        // Validar que el trabajador no posea un reposo médico activo o solapado que aún no culmine
-        $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones(
+        // Validar disponibilidad integral excluyendo la solicitud que se está editando
+        $disponibilidad = $this->validadorDisponibilidad->validarDisponibilidadParaVacaciones(
             $empleadoId,
             $fechaInicio,
-            $fechaFinal
+            $fechaFinal,
+            $solicitudId
         );
-        if ($reposoActivo !== null) {
-            throw new InvalidArgumentException(
-                $this->ausenciasRepososService->construirMensajeBloqueoVacacionesPorReposo($reposoActivo),
-                422
-            );
+        if (!$disponibilidad['disponible']) {
+            throw new InvalidArgumentException((string) $disponibilidad['mensaje'], 422);
         }
 
         DB::connection()->transaction(function () use (
@@ -806,7 +765,7 @@ final class VacacionesService extends AbstractPrecargaService
                     $porDescontar = $diasSolicitados - $yaDescontados;
                     $periodos = DB::table('periodo_vacaciones')
                         ->where('empleado_id', $empleadoId)
-                        ->where('estado_vacaciones', 'Abiertas')
+                        ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
                         ->where('dias_pendientes', '>', 0)
                         ->orderBy('periodo', 'asc')
                         ->get();
@@ -823,7 +782,9 @@ final class VacacionesService extends AbstractPrecargaService
                             ->update([
                                 'dias_pendientes' => $nuevosPend,
                                 'dias_disfrutados' => ((int) $per->dias_disfrutados) + $restar,
-                                'estado_vacaciones' => $nuevosPend === 0 ? 'Cerrado' : 'Abiertas',
+                                'estado_vacaciones' => $nuevosPend === 0
+                                    ? PeriodoVacacionesModel::ESTADO_TERMINADO
+                                    : PeriodoVacacionesModel::ESTADO_PENDIENTE,
                             ]);
 
                         DB::table('detalle_vacaciones')->insert([
@@ -893,7 +854,7 @@ final class VacacionesService extends AbstractPrecargaService
                     ->update([
                         'dias_pendientes' => ((int) $periodoActual->dias_pendientes) + $devolverAqui,
                         'dias_disfrutados' => max(0, ((int) $periodoActual->dias_disfrutados) - $devolverAqui),
-                        'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+                        'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
                     ]);
             }
 
@@ -975,7 +936,7 @@ final class VacacionesService extends AbstractPrecargaService
             ->exists();
 
         $pendientesQuery = PeriodoVacacionesModel::query()
-            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
             ->where('es_colectiva', true);
 
         $totalPendientes = (clone $pendientesQuery)->count();
@@ -1005,25 +966,7 @@ final class VacacionesService extends AbstractPrecargaService
      */
     private function normalizarRangoFechasPeriodo(?string $fechaInicio, ?string $fechaFin): array
     {
-        $inicio = $fechaInicio !== null ? substr(trim($fechaInicio), 0, 10) : '';
-        $fin = $fechaFin !== null ? substr(trim($fechaFin), 0, 10) : '';
-
-        if ($inicio === '' && $fin === '') {
-            return ['fecha_inicio' => null, 'fecha_fin' => null];
-        }
-
-        if (
-            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $inicio)
-            || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fin)
-        ) {
-            throw new InvalidArgumentException('Debes indicar fechas válidas de inicio y fin (YYYY-MM-DD).', 422);
-        }
-
-        if ($fin < $inicio) {
-            throw new InvalidArgumentException('La fecha fin no puede ser menor que la fecha de inicio.', 422);
-        }
-
-        return ['fecha_inicio' => $inicio, 'fecha_fin' => $fin];
+        return FechaHelper::validarRango($fechaInicio, $fechaFin);
     }
 
     /**
@@ -1080,7 +1023,7 @@ final class VacacionesService extends AbstractPrecargaService
         $filas = array_map(static fn (int $empId): array => [
             'empleado_id' => $empId,
             'periodo' => $anioObjetivo,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PRECARGA,
             'dias_correspondientes' => self::DIAS_ANUALES_INCES,
             'dias_disfrutados' => $diasColectivos,
             'dias_pendientes' => $diasAcumulados,
@@ -1116,7 +1059,7 @@ final class VacacionesService extends AbstractPrecargaService
             ->join('empleados as e', 'e.empleado_id', '=', 'pv.empleado_id')
             ->join('personas as p', 'p.persona_id', '=', 'e.persona_id')
             ->leftJoin('nivel_academicos as na', 'na.nivel_academico_id', '=', 'e.nivel_academico_id')
-            ->where('pv.estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('pv.estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
             ->where('pv.es_colectiva', true)
             ->select([
                 'pv.periodo_vacaciones_id',
@@ -1202,7 +1145,7 @@ final class VacacionesService extends AbstractPrecargaService
         }
 
         $ejemploPendiente = PeriodoVacacionesModel::query()
-            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
             ->where('es_colectiva', true)
             ->first(['periodo', 'dias_disfrutados', 'fecha_inicio', 'fecha_fin']);
 
@@ -1226,7 +1169,7 @@ final class VacacionesService extends AbstractPrecargaService
         $registro = PeriodoVacacionesModel::query()->create([
             'empleado_id' => $empleadoId,
             'periodo' => $anioObjetivo,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PRECARGA,
             'dias_correspondientes' => self::DIAS_ANUALES_INCES,
             'dias_disfrutados' => $diasAplicados,
             'dias_pendientes' => self::DIAS_ANUALES_INCES - $diasAplicados,
@@ -1250,7 +1193,7 @@ final class VacacionesService extends AbstractPrecargaService
         return $this->ejecutarEnLotesDe500(
             $ids,
             static fn (array $lote): int => PeriodoVacacionesModel::query()
-                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
                 ->where('es_colectiva', true)
                 ->whereIn('periodo_vacaciones_id', $lote)
                 ->delete()
@@ -1258,7 +1201,7 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Confirma la precarga colectiva: elimina excluidos y pasa los períodos pendientes a `'Abiertas'` (o `'Cerrado'` si remanente=0).
+     * Confirma la precarga colectiva: elimina excluidos y pasa los períodos en precarga a `'Pendiente'` (o `'Terminado'` si remanente=0).
      *
      * @param list<int> $idsExcluidos
      */
@@ -1269,25 +1212,25 @@ final class VacacionesService extends AbstractPrecargaService
         return (int) DB::connection()->transaction(static function () use ($ids): int {
             foreach (array_chunk($ids, 500) as $lote) {
                 PeriodoVacacionesModel::query()
-                    ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+                    ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
                     ->where('es_colectiva', true)
                     ->whereIn('periodo_vacaciones_id', $lote)
                     ->delete();
             }
 
-            $abiertos = PeriodoVacacionesModel::query()
-                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            $pendientes = PeriodoVacacionesModel::query()
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
                 ->where('es_colectiva', true)
                 ->where('dias_pendientes', '>', 0)
-                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS]);
+                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE]);
 
-            $cerrados = PeriodoVacacionesModel::query()
-                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            $terminados = PeriodoVacacionesModel::query()
+                ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
                 ->where('es_colectiva', true)
                 ->where('dias_pendientes', '<=', 0)
-                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO]);
+                ->update(['estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADO]);
 
-            return $abiertos + $cerrados;
+            return $pendientes + $terminados;
         });
     }
 
@@ -1297,7 +1240,7 @@ final class VacacionesService extends AbstractPrecargaService
     public function cancelarPrecargaColectiva(): int
     {
         return (int) DB::connection()->transaction(static fn (): int => PeriodoVacacionesModel::query()
-            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
+            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PRECARGA)
             ->where('es_colectiva', true)
             ->delete());
     }
@@ -1410,9 +1353,9 @@ final class VacacionesService extends AbstractPrecargaService
                     }
                     if (
                         $nuevoPendiente <= 0
-                        && $periodoAnio->estado_vacaciones !== PeriodoVacacionesModel::ESTADO_PENDIENTE
+                        && $periodoAnio->estado_vacaciones !== PeriodoVacacionesModel::ESTADO_PRECARGA
                     ) {
-                        $periodoAnio->estado_vacaciones = PeriodoVacacionesModel::ESTADO_CERRADO;
+                        $periodoAnio->estado_vacaciones = PeriodoVacacionesModel::ESTADO_TERMINADO;
                     }
                     $periodoAnio->save();
 
@@ -1421,7 +1364,7 @@ final class VacacionesService extends AbstractPrecargaService
                     if ($restantePorDescontar > 0) {
                         $periodosAbiertos = PeriodoVacacionesModel::query()
                             ->where('empleado_id', $empleadoId)
-                            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_ABIERTAS)
+                            ->where('estado_vacaciones', PeriodoVacacionesModel::ESTADO_PENDIENTE)
                             ->where('dias_pendientes', '>', 0)
                             ->orderBy('periodo', 'asc')
                             ->get();
@@ -1435,7 +1378,7 @@ final class VacacionesService extends AbstractPrecargaService
                             $periodoAbierto->dias_pendientes = $nuevoSaldoExtra;
                             $periodoAbierto->dias_disfrutados = ((int) $periodoAbierto->dias_disfrutados) + $descuentoExtra;
                             if ($nuevoSaldoExtra <= 0) {
-                                $periodoAbierto->estado_vacaciones = PeriodoVacacionesModel::ESTADO_CERRADO;
+                                $periodoAbierto->estado_vacaciones = PeriodoVacacionesModel::ESTADO_TERMINADO;
                             }
                             $periodoAbierto->save();
                             $restantePorDescontar -= $descuentoExtra;
@@ -1449,7 +1392,7 @@ final class VacacionesService extends AbstractPrecargaService
                 $filasNuevas[] = [
                     'empleado_id' => $empleadoId,
                     'periodo' => $anioObjetivo,
-                    'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+                    'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
                     'dias_correspondientes' => self::DIAS_ANUALES_INCES,
                     'dias_disfrutados' => $dias,
                     'dias_pendientes' => self::DIAS_ANUALES_INCES - $dias,
@@ -1736,8 +1679,8 @@ final class VacacionesService extends AbstractPrecargaService
 
     /**
      * Calcula y actualiza de forma inteligente el estatus de las solicitudes de vacaciones según su fecha final
-     * y garantiza consistencia en `periodo_vacaciones` (respetando que la base de datos mantiene 'Abiertas'/'Cerrado'
-     * según `dias_pendientes` y nunca puede marcarse cerrado/terminado si `dias_pendientes > 0`).
+     * y garantiza consistencia en `periodo_vacaciones` (mantiene 'Pendiente' mientras `dias_pendientes > 0`
+     * y asigna 'Terminado' cuando `dias_pendientes <= 0`, preservando 'Precarga').
      * Optimización obligatoria: verifica primero con `exists()` antes de emitir `UPDATE`.
      */
     public function sincronizarVacacionesTerminadas(?string $fechaReferencia = null): int
@@ -1747,7 +1690,7 @@ final class VacacionesService extends AbstractPrecargaService
             : date('Y-m-d');
         $totalActualizados = 0;
 
-        // 1. Solicitudes aprobadas cuya fecha_final ya venció (< hoy) -> estatus 0 ('Terminada')
+        // 1. Solicitudes aprobadas cuya fecha_final ya venció (< hoy) -> estatus 0 ('Terminado')
         $haySolicitudesPorTerminar = SolicitudVacacionesModel::query()
             ->whereIn('estatus', [2, 4])
             ->whereDate('fecha_final', '<', $hoy)
@@ -1773,31 +1716,35 @@ final class VacacionesService extends AbstractPrecargaService
                 ->update(['estatus' => $nuevoEstatus]);
         }
 
-        // 3. Períodos con días pendientes > 0 que hayan quedado marcados como 'Cerrado' o 'Terminadas' -> 'Abiertas'
+        // 3. Períodos con días pendientes > 0 que hayan quedado marcados como 'Terminado' o legados -> 'Pendiente'
         $consultaPeriodosReabrir = PeriodoVacacionesModel::query()
             ->whereIn('estado_vacaciones', [
-                PeriodoVacacionesModel::ESTADO_CERRADO,
-                PeriodoVacacionesModel::ESTADO_TERMINADAS,
+                PeriodoVacacionesModel::ESTADO_TERMINADO,
+                'Cerrado',
+                'Terminadas',
+                'Abiertas',
             ])
             ->where('dias_pendientes', '>', 0);
 
         if ($consultaPeriodosReabrir->exists()) {
             $totalActualizados += $consultaPeriodosReabrir->update([
-                'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+                'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             ]);
         }
 
-        // 4. Períodos agotados (dias_pendientes <= 0) marcados como 'Abiertas' o 'Terminadas' -> 'Cerrado'
+        // 4. Períodos agotados (dias_pendientes <= 0) marcados como 'Pendiente' o legados -> 'Terminado'
         $consultaPeriodosCerrar = PeriodoVacacionesModel::query()
             ->whereIn('estado_vacaciones', [
-                PeriodoVacacionesModel::ESTADO_ABIERTAS,
-                PeriodoVacacionesModel::ESTADO_TERMINADAS,
+                PeriodoVacacionesModel::ESTADO_PENDIENTE,
+                'Abiertas',
+                'Cerrado',
+                'Terminadas',
             ])
             ->where('dias_pendientes', '<=', 0);
 
         if ($consultaPeriodosCerrar->exists()) {
             $totalActualizados += $consultaPeriodosCerrar->update([
-                'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO,
+                'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADO,
             ]);
         }
 
@@ -1954,12 +1901,12 @@ final class VacacionesService extends AbstractPrecargaService
             }
             $esColectiva = (bool) ($fila['es_colectiva'] ?? false);
             $esSemanaSanta = (bool) ($fila['es_semana_santa'] ?? false);
-            $estadoTexto = (string) ($fila['estado_vacaciones'] ?? PeriodoVacacionesModel::ESTADO_ABIERTAS);
+            $estadoTexto = (string) ($fila['estado_vacaciones'] ?? PeriodoVacacionesModel::ESTADO_PENDIENTE);
             $totalPeriodos++;
             if ($esColectiva) {
                 $totalColectivas++;
             }
-            if ($estadoTexto === PeriodoVacacionesModel::ESTADO_PENDIENTE) {
+            if ($estadoTexto === PeriodoVacacionesModel::ESTADO_PRECARGA) {
                 $totalPendientes++;
             }
 
@@ -1997,9 +1944,9 @@ final class VacacionesService extends AbstractPrecargaService
                     'dias_correspondientes' => 0,
                     'dias_disfrutados' => 0,
                     'dias_pendientes' => 0,
-                    'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO,
-                    'tiene_abiertas' => false,
+                    'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADO,
                     'tiene_pendiente' => false,
+                    'tiene_precarga' => false,
                     'historial' => [],
                     'solicitudes' => $solicitudesPorEmpleado[$empId] ?? [],
                 ];
@@ -2015,11 +1962,11 @@ final class VacacionesService extends AbstractPrecargaService
             if ($periodoAnio > $grupos[$empId]['ultimo_periodo']) {
                 $grupos[$empId]['ultimo_periodo'] = $periodoAnio;
             }
-            if ($estatusPeriodo === PeriodoVacacionesModel::ESTADO_ABIERTAS) {
-                $grupos[$empId]['tiene_abiertas'] = true;
-            }
             if ($estatusPeriodo === PeriodoVacacionesModel::ESTADO_PENDIENTE) {
                 $grupos[$empId]['tiene_pendiente'] = true;
+            }
+            if ($estatusPeriodo === PeriodoVacacionesModel::ESTADO_PRECARGA) {
+                $grupos[$empId]['tiene_precarga'] = true;
             }
 
             $grupos[$empId]['historial'][] = [
@@ -2033,19 +1980,21 @@ final class VacacionesService extends AbstractPrecargaService
                 'dias_correspondientes' => $corresp,
                 'dias_disfrutados' => $disfrutados,
                 'dias_pendientes' => $pendientes,
+                'fecha_inicio' => !empty($fila['fecha_inicio']) ? substr((string) $fila['fecha_inicio'], 0, 10) : null,
+                'fecha_fin' => !empty($fila['fecha_fin']) ? substr((string) $fila['fecha_fin'], 0, 10) : null,
             ];
         }
 
         $registros = [];
         foreach ($grupos as $grupoEmp) {
-            if ($grupoEmp['tiene_abiertas'] || $grupoEmp['dias_pendientes'] > 0) {
-                $grupoEmp['estado_vacaciones'] = PeriodoVacacionesModel::ESTADO_ABIERTAS;
-            } elseif ($grupoEmp['tiene_pendiente']) {
+            if ($grupoEmp['tiene_pendiente'] || $grupoEmp['dias_pendientes'] > 0) {
                 $grupoEmp['estado_vacaciones'] = PeriodoVacacionesModel::ESTADO_PENDIENTE;
+            } elseif ($grupoEmp['tiene_precarga']) {
+                $grupoEmp['estado_vacaciones'] = PeriodoVacacionesModel::ESTADO_PRECARGA;
             } else {
-                $grupoEmp['estado_vacaciones'] = PeriodoVacacionesModel::ESTADO_CERRADO;
+                $grupoEmp['estado_vacaciones'] = PeriodoVacacionesModel::ESTADO_TERMINADO;
             }
-            unset($grupoEmp['tiene_abiertas'], $grupoEmp['tiene_pendiente']);
+            unset($grupoEmp['tiene_pendiente'], $grupoEmp['tiene_precarga']);
             $registros[] = $grupoEmp;
         }
 
@@ -2082,33 +2031,25 @@ final class VacacionesService extends AbstractPrecargaService
 
     /**
      * Resuelve el estatus del período vacacional según la regla de base de datos:
-     * conserva `'Pendiente'` durante la precarga, mantiene `'Abiertas'` siempre que `dias_pendientes > 0`
-     * y usa `'Cerrado'` cuando `dias_pendientes <= 0`.
+     * conserva `'Precarga'` durante la precarga colectiva, mantiene `'Pendiente'` siempre que `dias_pendientes > 0`
+     * y asigna `'Terminado'` cuando `dias_pendientes <= 0`.
      */
     private function resolverEstatusPeriodo(int $diasPendientes, string $estadoDb): string
     {
-        if ($estadoDb === PeriodoVacacionesModel::ESTADO_PENDIENTE) {
-            return PeriodoVacacionesModel::ESTADO_PENDIENTE;
+        if ($estadoDb === PeriodoVacacionesModel::ESTADO_PRECARGA) {
+            return PeriodoVacacionesModel::ESTADO_PRECARGA;
         }
 
         if ($diasPendientes > 0) {
-            return PeriodoVacacionesModel::ESTADO_ABIERTAS;
+            return PeriodoVacacionesModel::ESTADO_PENDIENTE;
         }
 
-        if (
-            $estadoDb === ''
-            || $estadoDb === PeriodoVacacionesModel::ESTADO_ABIERTAS
-            || $estadoDb === PeriodoVacacionesModel::ESTADO_TERMINADAS
-        ) {
-            return PeriodoVacacionesModel::ESTADO_CERRADO;
-        }
-
-        return $estadoDb;
+        return PeriodoVacacionesModel::ESTADO_TERMINADO;
     }
 
     /**
      * Separa para Detalles de Vacaciones la etapa de aprobación administrativa (`estatus_aprobacion`)
-     * del estado de disfrute temporal por fecha final (`estatus_disfrute`: Abiertas / Terminadas).
+     * del estado de disfrute temporal por fecha final (`estatus_disfrute`: Pendiente / Terminado).
      *
      * @return array{estatus_aprobacion: string, estatus_disfrute: string}
      */
@@ -2134,9 +2075,9 @@ final class VacacionesService extends AbstractPrecargaService
         } elseif ($estatusCodigo === 7) {
             $estatusDisfrute = 'Suspendida';
         } elseif ($fechaFinalIso !== '' && $fechaFinalIso < $hoy) {
-            $estatusDisfrute = PeriodoVacacionesModel::ESTADO_TERMINADAS;
+            $estatusDisfrute = PeriodoVacacionesModel::ESTADO_TERMINADO;
         } else {
-            $estatusDisfrute = PeriodoVacacionesModel::ESTADO_ABIERTAS;
+            $estatusDisfrute = PeriodoVacacionesModel::ESTADO_PENDIENTE;
         }
 
         return [
@@ -2146,7 +2087,8 @@ final class VacacionesService extends AbstractPrecargaService
     }
 
     /**
-     * Consulta todo el historial vertical de períodos vacacionales y solicitudes de un trabajador.
+     * Consulta todo el historial vertical de períodos vacacionales y solicitudes de un trabajador,
+     * incluyendo `fecha_inicio` y `fecha_fin` de cada período para el modal de Historial Individual.
      *
      * @return array{
      *     periodos: list<array<string, mixed>>,
@@ -2170,6 +2112,8 @@ final class VacacionesService extends AbstractPrecargaService
                 'dias_correspondientes',
                 'es_colectiva',
                 'es_semana_santa',
+                'fecha_inicio',
+                'fecha_fin',
             ]);
 
         $periodos = [];
@@ -2198,6 +2142,8 @@ final class VacacionesService extends AbstractPrecargaService
                 'dias_pendientes' => $pend,
                 'es_colectiva' => (bool) $periodoModel->es_colectiva,
                 'es_semana_santa' => (bool) ($periodoModel->es_semana_santa ?? false),
+                'fecha_inicio' => $periodoModel->fecha_inicio?->format('Y-m-d'),
+                'fecha_fin' => $periodoModel->fecha_fin?->format('Y-m-d'),
             ];
         }
 

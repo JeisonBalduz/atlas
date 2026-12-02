@@ -225,7 +225,7 @@
 
             <section class="space-y-3">
                 <header class="flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="text-sm font-semibold uppercase tracking-wider text-zinc-700">Historial Vertical por Año</h4>
+                    <h4 class="text-sm font-semibold uppercase tracking-wider text-zinc-700">Historial por año</h4>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <span id="historial-vac-resumen-totales" class="text-xs font-medium text-zinc-500"></span>
                         @component('components.boton_refrescar_tabla', [

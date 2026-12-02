@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $periodo_vacaciones_id
  * @property int $empleado_id
  * @property int $periodo
- * @property string $estado_vacaciones Estado del período: 'Abiertas' | 'Cerrado' | 'Pendiente' | 'Terminadas'
+ * @property string $estado_vacaciones Estado del período: 'Precarga' | 'Pendiente' | 'Terminado'
  * @property int $dias_pendientes
  * @property int $dias_disfrutados
  * @property int $dias_correspondientes
@@ -26,10 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class PeriodoVacacionesModel extends Model
 {
-    public const ESTADO_ABIERTAS = 'Abiertas';
-    public const ESTADO_CERRADO = 'Cerrado';
+    public const ESTADO_PRECARGA = 'Precarga';
     public const ESTADO_PENDIENTE = 'Pendiente';
-    public const ESTADO_TERMINADAS = 'Terminadas';
+    public const ESTADO_TERMINADO = 'Terminado';
 
     /** @var string */
     protected $table = 'periodo_vacaciones';

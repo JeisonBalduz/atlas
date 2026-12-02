@@ -48,7 +48,7 @@ class SolicitudVacacionesModel extends Model
     public static function etiquetaEstatus(int $codigo): string
     {
         return match ($codigo) {
-            self::ESTATUS_TERMINADA => 'Terminada',
+            self::ESTATUS_TERMINADA => 'Terminado',
             self::ESTATUS_PENDIENTE => 'Pendiente',
             self::ESTATUS_APROBADA_TH => 'Aprobada por Talento Humano',
             self::ESTATUS_NEGADA_TH => 'Negada por Talento Humano',

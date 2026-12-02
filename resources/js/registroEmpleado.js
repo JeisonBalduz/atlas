@@ -12,7 +12,7 @@ import {
   inicializarSelectsPersonalizados,
 } from "/js/components/select/selectPersonalizado.js";
 import { mostrarToast } from "/js/components/toast/toast.js";
-import { calcularEdad } from "/js/utils/calcularEdad.js";
+import { calcularEdadAnios } from "/js/utils/edadHelpers.js";
 import {
   inicializarCampoFechaDobleFormato,
   obtenerFechaHoyLocalIso,
@@ -120,11 +120,8 @@ document.addEventListener("DOMContentLoaded", () => {
       InputUI.establecerValido(inputFechaNacimiento);
     }
 
-    const edadCalculada = calcularEdad(
-      resultado.anio,
-      resultado.mes,
-      resultado.dia,
-    );
+    const edadNumero = calcularEdadAnios(resultado);
+    const edadCalculada = edadNumero !== null && edadNumero <= 110 ? String(edadNumero) : "";
     if (inputEdad) {
       inputEdad.value = edadCalculada;
       if (edadCalculada !== "") {

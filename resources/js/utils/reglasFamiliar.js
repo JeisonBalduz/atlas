@@ -1,23 +1,6 @@
 import { InputUI } from "/js/class/validator/InputUI.js";
-import { fechaVisualAIso, parsearFechaFlexible } from "/js/utils/formatearFecha.js";
-
-// Recibe una fecha ISO (YYYY-MM-DD) o visual (dd-mm-yyyy); retorna la edad exacta cumplida en años o null si no es válida.
-export const calcularEdadDesdeIso = (fechaTexto) => {
-  const parsed = parsearFechaFlexible(fechaTexto);
-  if (!parsed) return null;
-
-  const { anio, mes, dia } = parsed;
-  const hoy = new Date();
-  let edad = hoy.getFullYear() - anio;
-  const mesActual = hoy.getMonth() + 1;
-  const diaActual = hoy.getDate();
-
-  if (mesActual < mes || (mesActual === mes && diaActual < dia)) {
-    edad -= 1;
-  }
-
-  return edad >= 0 && edad <= 130 ? edad : null;
-};
+import { calcularEdadAnios } from "/js/utils/edadHelpers.js";
+import { fechaVisualAIso } from "/js/utils/formatearFecha.js";
 
 // Recibe un elemento <select> de parentesco; retorna true solo si corresponde a Hijo o Hija.
 export const esParentescoHijo = (selectParentesco) => {
@@ -73,7 +56,7 @@ export const filtrarRecaudosPorDiscapacidad = (
 // Recibe el input de fecha y los nodos de cédula; hace opcional la cédula para menores de 9 años.
 export const sincronizarReglaCedulaMenor = ({ inputFecha, inputCedula, avisoCedula }) => {
   if (!inputCedula) return false;
-  const edad = calcularEdadDesdeIso(inputFecha?.value);
+  const edad = calcularEdadAnios(inputFecha?.value);
   const esMenorDeNueve = edad !== null && edad < 9;
 
   inputCedula.required = !esMenorDeNueve;

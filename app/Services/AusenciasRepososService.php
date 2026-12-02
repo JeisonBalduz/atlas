@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Model\Asistencia\AusenciaJustificadaModel;
 use App\Model\Asistencia\DetallePermisoModel;
 use App\Model\Asistencia\DetalleReposoModel;
+use App\Utils\FechaHelper;
+use App\Utils\ValidadorDisponibilidadEmpleado;
 use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -54,54 +56,29 @@ final class AusenciasRepososService extends BaseVistaService
     }
 
     /**
-     * Verifica si un empleado tiene un reposo médico activo en la fecha dada (`YYYY-MM-DD`).
+     * Verifica si un empleado tiene un reposo médico activo en la fecha dada (`YYYY-MM-DD`)
+     * delegando en `ValidadorDisponibilidadEmpleado`.
      *
      * @return array{activo: bool, ausencia_id: int, fecha_inicio: string, fecha_fin: string, tipo_reposo: string}|null
      */
     public function obtenerReposoActivoEnFecha(int $empleadoId, string $fecha): ?array
     {
-        if ($empleadoId <= 0 || trim($fecha) === '') {
+        if (trim($fecha) === '') {
             return null;
         }
 
-        $fila = DB::table('ausencia_justificada')
-            ->leftJoin('detalle_reposo', 'detalle_reposo.ausencia_id', '=', 'ausencia_justificada.ausencia_id')
-            ->leftJoin('tipo_reposos', 'tipo_reposos.tpreposo_id', '=', 'detalle_reposo.tpreposo_id')
-            ->where('ausencia_justificada.empleado_id', $empleadoId)
-            ->where('ausencia_justificada.tipo_ausencia', 2)
-            ->where('ausencia_justificada.fecha_inicio', '<=', $fecha)
-            ->where('ausencia_justificada.fecha_fin', '>=', $fecha)
-            ->orderByDesc('ausencia_justificada.fecha_fin')
-            ->first([
-                'ausencia_justificada.ausencia_id',
-                'ausencia_justificada.fecha_inicio',
-                'ausencia_justificada.fecha_fin',
-                'tipo_reposos.reposo',
-            ]);
-
-        if ($fila === null) {
+        $reposo = (new ValidadorDisponibilidadEmpleado())->obtenerReposoActivo($empleadoId, $fecha);
+        if ($reposo === null) {
             return null;
         }
 
         return [
             'activo' => true,
-            'ausencia_id' => (int) $fila->ausencia_id,
-            'fecha_inicio' => $this->formatearFechaIso($fila->fecha_inicio),
-            'fecha_fin' => $this->formatearFechaIso($fila->fecha_fin),
-            'tipo_reposo' => (string) ($fila->reposo ?? 'Reposo médico'),
+            'ausencia_id' => $reposo['ausencia_id'],
+            'fecha_inicio' => $reposo['fecha_inicio'],
+            'fecha_fin' => $reposo['fecha_fin'],
+            'tipo_reposo' => $reposo['tipo_reposo'],
         ];
-    }
-
-    /**
-     * Normaliza una fecha (DateTimeInterface o cadena) al formato ISO `YYYY-MM-DD`.
-     */
-    private function formatearFechaIso(mixed $fecha): string
-    {
-        if ($fecha instanceof \DateTimeInterface) {
-            return $fecha->format('Y-m-d');
-        }
-
-        return substr(trim((string) ($fecha ?? '')), 0, 10);
     }
 
     /**
@@ -183,8 +160,8 @@ final class AusenciasRepososService extends BaseVistaService
         $cedulaCruda = (string) ($filaObj->cedula ?? '');
         $cedulaFormateada = CatalogosService::formatearCedula($filaObj->nacionalidad ?? 'V', $cedulaCruda);
         $familiar = $familiaresPorAusencia[$ausenciaId] ?? null;
-        $fechaInicioIso = $this->formatearFechaIso($filaObj->fecha_inicio ?? '');
-        $fechaFinIso = $this->formatearFechaIso($filaObj->fecha_fin ?? '');
+        $fechaInicioIso = FechaHelper::aIso($filaObj->fecha_inicio ?? '');
+        $fechaFinIso = FechaHelper::aIso($filaObj->fecha_fin ?? '');
 
         if ($tipoTexto === 'Permiso') {
             $tipoCatalogo = (string) ($filaObj->permiso_nombre ?? 'Permiso administrativo');
@@ -231,8 +208,8 @@ final class AusenciasRepososService extends BaseVistaService
             'doctor' => (string) ($filaObj->doctor ?? ''),
             'descripcion' => (string) ($filaObj->reposo_descripcion ?? ''),
             'fecha_solicitud' => $tipoTexto === 'Permiso'
-                ? $this->formatearFechaIso($filaObj->permiso_fecha_solicitud ?? '')
-                : $this->formatearFechaIso($filaObj->reposo_fecha_solicitud ?? ''),
+                ? FechaHelper::aIso($filaObj->permiso_fecha_solicitud ?? '')
+                : FechaHelper::aIso($filaObj->reposo_fecha_solicitud ?? ''),
         ];
     }
 
@@ -528,62 +505,30 @@ final class AusenciasRepososService extends BaseVistaService
      *     tipo_reposo: string
      * }|null
      */
+    /**
+     * Verifica si un empleado tiene un reposo médico activo o futuro solapado que bloquee
+     * la solicitud de vacaciones, delegando en `ValidadorDisponibilidadEmpleado`.
+     *
+     * @return array{
+     *     activo: bool,
+     *     ausencia_id: int,
+     *     fecha_inicio: string,
+     *     fecha_fin: string,
+     *     fecha_fin_visual: string,
+     *     tipo_reposo: string
+     * }|null
+     */
     public function obtenerReposoBloqueanteParaVacaciones(
         int $empleadoId,
         ?string $fechaInicioVacacion = null,
         ?string $fechaFinVacacion = null
     ): ?array {
-        if ($empleadoId <= 0) {
-            return null;
-        }
-
-        $fechaHoy = date('Y-m-d');
-        $inicioVacacion = trim((string) $fechaInicioVacacion);
-        $finVacacion = trim((string) $fechaFinVacacion);
-        $tieneRangoVacacion = $inicioVacacion !== '' && $finVacacion !== '';
-
-        $filaReposo = DB::table('ausencia_justificada')
-            ->leftJoin('detalle_reposo', 'detalle_reposo.ausencia_id', '=', 'ausencia_justificada.ausencia_id')
-            ->leftJoin('tipo_reposos', 'tipo_reposos.tpreposo_id', '=', 'detalle_reposo.tpreposo_id')
-            ->where('ausencia_justificada.empleado_id', $empleadoId)
-            ->where('ausencia_justificada.tipo_ausencia', 2)
-            ->where('ausencia_justificada.fecha_fin', '>=', $fechaHoy)
-            ->where(static function ($consultaReposo) use ($fechaHoy, $tieneRangoVacacion, $inicioVacacion, $finVacacion): void {
-                $consultaReposo->where(static function ($reposoVigente) use ($fechaHoy): void {
-                    $reposoVigente->where('ausencia_justificada.fecha_inicio', '<=', $fechaHoy)
-                        ->where('ausencia_justificada.fecha_fin', '>=', $fechaHoy);
-                });
-
-                if ($tieneRangoVacacion) {
-                    $consultaReposo->orWhere(static function ($reposoSolapado) use ($inicioVacacion, $finVacacion): void {
-                        $reposoSolapado->where('ausencia_justificada.fecha_inicio', '<=', $finVacacion)
-                            ->where('ausencia_justificada.fecha_fin', '>=', $inicioVacacion);
-                    });
-                }
-            })
-            ->orderByDesc('ausencia_justificada.fecha_fin')
-            ->first([
-                'ausencia_justificada.ausencia_id',
-                'ausencia_justificada.fecha_inicio',
-                'ausencia_justificada.fecha_fin',
-                'tipo_reposos.reposo',
-            ]);
-
-        if ($filaReposo === null) {
-            return null;
-        }
-
-        $fechaFinIso = substr((string) $filaReposo->fecha_fin, 0, 10);
-        $marcaFin = strtotime($fechaFinIso);
-
-        return [
-            'activo' => true,
-            'ausencia_id' => (int) $filaReposo->ausencia_id,
-            'fecha_inicio' => substr((string) $filaReposo->fecha_inicio, 0, 10),
-            'fecha_fin' => $fechaFinIso,
-            'fecha_fin_visual' => $marcaFin !== false ? date('d-m-Y', $marcaFin) : $fechaFinIso,
-            'tipo_reposo' => (string) ($filaReposo->reposo ?? 'Reposo médico'),
-        ];
+        return (new ValidadorDisponibilidadEmpleado())->obtenerReposoActivo(
+            $empleadoId,
+            date('Y-m-d'),
+            $fechaInicioVacacion,
+            $fechaFinVacacion
+        );
     }
 
     /**
@@ -816,8 +761,8 @@ final class AusenciasRepososService extends BaseVistaService
             if ($ausId <= 0) {
                 continue;
             }
-            $fechaInicioIso = $this->formatearFechaIso($eventoHistorial->fecha_inicio ?? '');
-            $fechaFinIso = $this->formatearFechaIso($eventoHistorial->fecha_fin ?? '');
+            $fechaInicioIso = FechaHelper::aIso($eventoHistorial->fecha_inicio ?? '');
+            $fechaFinIso = FechaHelper::aIso($eventoHistorial->fecha_fin ?? '');
             $fechaRegCruda = (string) ($eventoHistorial->fecha_registro ?? '');
             $marcaReg = $fechaRegCruda !== '' ? strtotime($fechaRegCruda) : false;
             $documentoId = isset($eventoHistorial->documento_id) ? (int) $eventoHistorial->documento_id : 0;
@@ -1149,8 +1094,8 @@ final class AusenciasRepososService extends BaseVistaService
             throw new InvalidArgumentException('Únicamente los reposos médicos admiten prórroga con soporte IVSS.', 422);
         }
 
-        $fechaInicioActualStr = $this->formatearFechaIso($ausencia->fecha_inicio);
-        $fechaFinActualStr = $this->formatearFechaIso($ausencia->fecha_fin);
+        $fechaInicioActualStr = FechaHelper::aIso($ausencia->fecha_inicio);
+        $fechaFinActualStr = FechaHelper::aIso($ausencia->fecha_fin);
         $nuevaFechaInicioTrim = trim((string) ($nuevaFechaInicio ?? '')) !== ''
             ? trim((string) $nuevaFechaInicio)
             : $fechaInicioActualStr;

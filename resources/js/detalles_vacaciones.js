@@ -27,7 +27,7 @@ const actualizarTarjetasResumen = (resumen) => {
   if (pendientesEl && resumen.total_pendientes !== undefined) pendientesEl.textContent = String(resumen.total_pendientes);
 };
 
-// Construye la lista vertical año por año y las solicitudes del trabajador seleccionado.
+// Construye la lista vertical año por año (con fechas del período) y las solicitudes del trabajador seleccionado.
 const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes = []) => {
   const nodoLista = document.getElementById('lista-historial-anual-vacaciones');
   const nodoTotales = document.getElementById('historial-vac-resumen-totales');
@@ -54,14 +54,19 @@ const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes =
           : periodoItem.es_semana_santa
             ? crearBadge('Semana Santa', 'yellow')
             : crearBadge('Vacación Individual', 'marca');
+        const tieneFechas = Boolean(periodoItem.fecha_inicio || periodoItem.fecha_fin);
+        const textoFechas = tieneFechas
+          ? `Del ${escaparHtml(formatearFecha(periodoItem.fecha_inicio) || '—')} al ${escaparHtml(formatearFecha(periodoItem.fecha_fin) || '—')}`
+          : 'Sin fechas definidas';
         return `
           <li class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-base font-bold text-zinc-900">Año ${escaparHtml(String(periodoItem.periodo ?? '—'))}</span>
                 ${badgeModalidad}
-                ${crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Abiertas')}
+                ${crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Pendiente')}
               </div>
+              <p class="text-xs text-zinc-500">${textoFechas}</p>
               <p class="text-xs text-zinc-500">
                 Disfrutados: <strong class="text-zinc-900">${Number(periodoItem.dias_disfrutados ?? 0)} días</strong> ·
                 Pendientes: <strong class="text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</strong>
@@ -104,7 +109,7 @@ const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes =
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${crearBadgeEstatus(solItem.estatus_aprobacion || solItem.estatus_descripcion || 'Pendiente')}
-                ${crearBadgeEstatus(solItem.estatus_disfrute || 'Abiertas')}
+                ${crearBadgeEstatus(solItem.estatus_disfrute || 'Pendiente')}
               </div>
             </li>
           `

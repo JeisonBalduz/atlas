@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Model\Asistencia\DetalleAsistenciaModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\PersonasModel;
+use App\Utils\FechaHelper;
 use Illuminate\Database\Capsule\Manager as DB;
 use InvalidArgumentException;
 use Throwable;
@@ -160,7 +161,8 @@ final class AsistenciaService extends BaseVistaService
             $fechaIso = substr((string) ($fila['fecha'] ?? ''), 0, 10);
             $horaEntrada24 = substr((string) ($fila['hora_entrada'] ?? ''), 0, 5);
             $horaEntrada12h = self::formatearHora12h((string) ($fila['hora_entrada'] ?? '')) ?? $horaEntrada24;
-            $fechaInicioVisual = $this->formatearFechaVisual($fechaIso) ?? '—';
+            $fechaInicioVisual = FechaHelper::aVisual($fechaIso);
+            $fechaInicioVisual = $fechaInicioVisual !== '' ? $fechaInicioVisual : '—';
 
             $horaSalidaRaw = (string) ($fila['hora_salida'] ?? '');
             $tieneSalida = trim($horaSalidaRaw) !== '';
@@ -170,7 +172,7 @@ final class AsistenciaService extends BaseVistaService
             $fechaSalidaIso = $tieneSalida
                 ? substr((string) (($fila['fecha_salida'] ?? '') !== '' ? $fila['fecha_salida'] : $fechaIso), 0, 10)
                 : null;
-            $fechaFinVisual = $fechaSalidaIso !== null ? $this->formatearFechaVisual($fechaSalidaIso) : null;
+            $fechaFinVisual = $fechaSalidaIso !== null ? FechaHelper::aVisual($fechaSalidaIso) : null;
 
             $salida[] = [
                 'dtasistencia_id' => (int) ($fila['dtasistencia_id'] ?? 0),
@@ -227,7 +229,7 @@ final class AsistenciaService extends BaseVistaService
         $cargoRel = $empleado->getRelationValue('cargo');
         $depRel = $empleado->getRelationValue('departamento');
 
-        $reposo = $this->buscarReposoActivo($empleadoId, $dia);
+        $reposo = $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $dia);
         $asistenciaDia = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
             ->whereDate('fecha', $dia)
@@ -236,12 +238,12 @@ final class AsistenciaService extends BaseVistaService
 
         $asistenciaHoy = null;
         if ($asistenciaDia instanceof DetalleAsistenciaModel) {
-            $fechaIniVis = $this->formatearFechaVisual(substr((string) $asistenciaDia->fecha, 0, 10)) ?? '';
+            $fechaIniVis = FechaHelper::aVisual($asistenciaDia->fecha);
             $horaEnt12 = self::formatearHora12h((string) $asistenciaDia->hora_entrada) ?? substr((string) $asistenciaDia->hora_entrada, 0, 5);
             $tieneSalida = $asistenciaDia->hora_salida !== null && trim((string) $asistenciaDia->hora_salida) !== '';
             $horaSal12 = $tieneSalida ? self::formatearHora12h((string) $asistenciaDia->hora_salida) : null;
             $fechaFinRaw = $asistenciaDia->fecha_salida !== null ? substr((string) $asistenciaDia->fecha_salida, 0, 10) : substr((string) $asistenciaDia->fecha, 0, 10);
-            $fechaFinVis = $tieneSalida ? $this->formatearFechaVisual($fechaFinRaw) : null;
+            $fechaFinVis = $tieneSalida ? FechaHelper::aVisual($fechaFinRaw) : null;
 
             $asistenciaHoy = [
                 'dtasistencia_id' => (int) $asistenciaDia->dtasistencia_id,
@@ -294,7 +296,7 @@ final class AsistenciaService extends BaseVistaService
         }
 
         // REGLA OBLIGATORIA: Bloquear asistencia si el trabajador tiene un reposo médico activo en la fecha
-        $reposoActivo = $this->buscarReposoActivo($empleadoId, $dia);
+        $reposoActivo = $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $dia);
         if ($reposoActivo !== null) {
             throw new InvalidArgumentException(
                 sprintf(
@@ -317,7 +319,7 @@ final class AsistenciaService extends BaseVistaService
         if ($abierta instanceof DetalleAsistenciaModel) {
             $horaAbierta12h = self::formatearHora12h((string) $abierta->hora_entrada) ?? substr((string) $abierta->hora_entrada, 0, 5);
             throw new InvalidArgumentException(
-                'El trabajador ya posee una entrada abierta el día ' . ($this->formatearFechaVisual($dia) ?? $dia) . ' a las ' . $horaAbierta12h . '.',
+                'El trabajador ya posee una entrada abierta el día ' . FechaHelper::aVisual($dia) . ' a las ' . $horaAbierta12h . '.',
                 409
             );
         }
@@ -508,26 +510,5 @@ final class AsistenciaService extends BaseVistaService
                 );
             }
         }
-    }
-
-    /**
-     * Formatea una fecha ISO `YYYY-MM-DD` a `DD-MM-YYYY`.
-     */
-    private function formatearFechaVisual(?string $fechaIso): ?string
-    {
-        $limpia = substr(trim((string) ($fechaIso ?? '')), 0, 10);
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $limpia, $partes)) {
-            return null;
-        }
-
-        return "{$partes[3]}-{$partes[2]}-{$partes[1]}";
-    }
-
-    /**
-     * @return array{activo: bool, ausencia_id: int, fecha_inicio: string, fecha_fin: string, tipo_reposo: string}|null
-     */
-    private function buscarReposoActivo(int $empleadoId, string $fecha): ?array
-    {
-        return $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $fecha);
     }
 }

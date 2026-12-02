@@ -367,14 +367,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
   /**
-   * Sincroniza las alertas de bloqueo (reposo médico activo y/o vacaciones vigentes en curso)
-   * y habilita o deshabilita el botón de envío del formulario principal.
+   * Sincroniza las alertas de bloqueo (reposo médico activo, vacaciones individuales
+   * o vacaciones colectivas en curso) y habilita o deshabilita el botón de envío.
    *
    * @param {{
    *   reposoActivo?: Object|null,
    *   mensajeReposo?: string,
    *   vacacionVigente?: Object|null,
-   *   mensajeVacacion?: string
+   *   mensajeVacacion?: string,
+   *   bloqueoDisponibilidad?: Object|null
    * }} [estado]
    * @returns {void}
    */
@@ -383,11 +384,17 @@ document.addEventListener('DOMContentLoaded', () => {
     mensajeReposo = '',
     vacacionVigente = null,
     mensajeVacacion = '',
+    bloqueoDisponibilidad = null,
   } = {}) => {
     reposoActivoEmpleado = reposoActivo || null;
     vacacionVigenteEmpleado = vacacionVigente || null;
     const formularioVacaciones = document.getElementById('formulario-vacaciones');
     const botonSubmit = formularioVacaciones?.querySelector('button[type="submit"]');
+
+    const bloqueoColectiva =
+      bloqueoDisponibilidad && bloqueoDisponibilidad.motivo === 'vacaciones_colectivas_activas'
+        ? bloqueoDisponibilidad
+        : null;
 
     if (reposoActivoEmpleado) {
       const fechaCulminacion = reposoActivoEmpleado.fecha_fin_visual || formatearFecha(reposoActivoEmpleado.fecha_fin);
@@ -402,11 +409,14 @@ document.addEventListener('DOMContentLoaded', () => {
       alertaReposoActivo?.classList.add('hidden');
     }
 
-    if (vacacionVigenteEmpleado) {
-      const fechaFinVacacion = vacacionVigenteEmpleado.fecha_final_visual || formatearFecha(vacacionVigenteEmpleado.fecha_final);
-      const textoFinalVacacion =
-        mensajeVacacion ||
-        `El trabajador posee vacaciones vigentes en curso hasta el ${fechaFinVacacion}. No puede registrar una nueva solicitud hasta culminarlas (salvo suspensión o interrupción por reposo médico).`;
+    if (vacacionVigenteEmpleado || bloqueoColectiva) {
+      const textoFinalVacacion = vacacionVigenteEmpleado
+        ? mensajeVacacion ||
+          `El trabajador posee vacaciones vigentes en curso hasta el ${
+            vacacionVigenteEmpleado.fecha_final_visual || formatearFecha(vacacionVigenteEmpleado.fecha_final)
+          }. No puede registrar una nueva solicitud hasta culminarlas (salvo suspensión o interrupción por reposo médico).`
+        : bloqueoColectiva.mensaje ||
+          'El trabajador se encuentra actualmente en período de vacaciones colectivas.';
 
       if (textoAlertaVacacion) textoAlertaVacacion.textContent = textoFinalVacacion;
       alertaVacacionVigente?.classList.remove('hidden');
@@ -415,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
       alertaVacacionVigente?.classList.add('hidden');
     }
 
-    const estaBloqueado = Boolean(reposoActivoEmpleado || vacacionVigenteEmpleado);
+    const estaBloqueado = Boolean(reposoActivoEmpleado || vacacionVigenteEmpleado || bloqueoColectiva);
     if (estaBloqueado) {
       window.lucide?.createIcons();
     }
@@ -467,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mensajeReposo: saldo.mensaje_bloqueo_reposo || '',
       vacacionVigente: saldo.vacacion_vigente || null,
       mensajeVacacion: saldo.mensaje_bloqueo_vacacion || '',
+      bloqueoDisponibilidad: saldo.bloqueo_disponibilidad || null,
     });
     recalcularPrincipal();
   };
