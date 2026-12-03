@@ -15,6 +15,7 @@ use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\FamiliaresModel;
 use App\Model\Personas\PersonasModel;
 use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
@@ -55,7 +56,9 @@ final class ExploradorArchivosService
 
         $terminoLimpio = trim((string) ($busqueda ?? ''));
         if ($terminoLimpio !== '') {
-            $operadorLike = $consulta->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+            $conexion = $consulta->getConnection();
+            $driver = $conexion instanceof Connection ? $conexion->getDriverName() : 'pgsql';
+            $operadorLike = $driver === 'pgsql' ? 'ILIKE' : 'LIKE';
             $patron = '%' . $terminoLimpio . '%';
             $consulta->where(static function (QueryBuilder $subconsulta) use ($terminoLimpio, $patron, $operadorLike): void {
                 if (ctype_digit($terminoLimpio)) {
@@ -334,6 +337,9 @@ final class ExploradorArchivosService
         }
         if ($segmento === 'familiares') {
             return 'Familiares';
+        }
+        if ($segmento === 'expediente-medico') {
+            return 'Expediente Médico';
         }
         if ($indice === $totalSeg - 1) {
             $tipoDoc = $doc->getRelationValue('tipoDocumento');

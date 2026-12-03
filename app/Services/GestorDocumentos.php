@@ -189,6 +189,240 @@ final class GestorDocumentos
     }
 
     /**
+     * Genera o recupera el Expediente Médico del trabajador dentro de `DocumentosInces/{carpetaTitular}/expediente-medico/`.
+     * Crea la carpeta física y un PDF oficial de apertura registrado en `documentos` para que aparezca en el explorador.
+     *
+     * @param array<string, mixed> $resumenReposos
+     */
+    public function abrirExpedienteMedico(int $empleadoId, array $resumenReposos = []): DocumentosModel
+    {
+        $empleado = $empleadoId > 0 ? EmpleadosModel::query()->with('persona')->find($empleadoId) : null;
+        $titular = $empleado instanceof EmpleadosModel ? $empleado->getRelationValue('persona') : null;
+        if (!$empleado instanceof EmpleadosModel || !$titular instanceof PersonasModel) {
+            throw new InvalidArgumentException("No existe el trabajador #{$empleadoId}.", 404);
+        }
+
+        $personaId = (int) $titular->persona_id;
+        $existente = DocumentosModel::query()
+            ->where('persona_id', $personaId)
+            ->where('estatus_documento', 'Vigente')
+            ->where('ruta', 'like', '%/expediente-medico/%')
+            ->where('codigo', 'like', 'EM%')
+            ->orderByDesc('documentos_id')
+            ->first();
+
+        if ($existente instanceof DocumentosModel) {
+            try {
+                $this->rutaAbsoluta($existente);
+                $existente->load(['tipoDocumento', 'persona']);
+                return $existente;
+            } catch (Throwable) {
+                // Si el archivo físico faltaba en disco, se regenera debajo
+            }
+        }
+
+        $ahora = new DateTimeImmutable();
+        $nacionalidad = strtoupper((string) $titular->nacionalidad ?: 'V');
+        $cedula = (int) $titular->cedula;
+        $carpetaTitular = sprintf('%s%d-E%d', $nacionalidad, $cedula, (int) $empleado->empleado_id);
+        $carpetaRelativa = "{$carpetaTitular}/expediente-medico";
+        $hash = strtoupper(bin2hex(random_bytes(3)));
+        $nombreArchivo = sprintf('expediente-medico_%s_%s.pdf', $ahora->format('Ymd-His'), strtolower($hash));
+        $rutaRelativa = "{$carpetaRelativa}/{$nombreArchivo}";
+        $codigo = substr(sprintf('EM%d-%s', (int) $empleado->empleado_id, $hash), 0, 10);
+
+        $nombreTrabajador = trim(implode(' ', array_filter([
+            (string) $titular->primer_nombre,
+            (string) $titular->segundo_nombre,
+            (string) $titular->primer_apellido,
+            (string) $titular->segundo_apellido,
+        ])));
+        $totalReposos = (int) ($resumenReposos['total_reposos'] ?? 4);
+        $observacion = trim((string) ($resumenReposos['observacion'] ?? 'Apertura automática al alcanzar 4 reposos médicos registrados.'));
+
+        $contenidoPdf = $this->generarPdfTextoSimple([
+            'INSTITUTO NACIONAL DE CAPACITACION Y EDUCACION SOCIALISTA (INCES)',
+            'APERTURA DE EXPEDIENTE MEDICO DEL TRABAJADOR',
+            '------------------------------------------------------------------',
+            'Fecha de apertura: ' . $ahora->format('d/m/Y H:i'),
+            'Trabajador: ' . ($nombreTrabajador !== '' ? $nombreTrabajador : 'Trabajador #' . $empleadoId),
+            'Cedula de Identidad: ' . $nacionalidad . '-' . $cedula,
+            'Total de reposos registrados: ' . $totalReposos,
+            'Estado del expediente: Abierto automaticamente',
+            'Documento complementario opcional: Forma 14-08 (IVSS)',
+            'Observacion: ' . $observacion,
+        ]);
+
+        $carpetaDestino = $this->raizAlmacenamiento . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $carpetaRelativa);
+        if (!is_dir($carpetaDestino) && !@mkdir($carpetaDestino, 0750, true) && !is_dir($carpetaDestino)) {
+            throw new RuntimeException('No se pudo crear la carpeta del Expediente Médico.', 500);
+        }
+
+        $rutaFisica = $carpetaDestino . DIRECTORY_SEPARATOR . $nombreArchivo;
+        if (@file_put_contents($rutaFisica, $contenidoPdf) === false) {
+            throw new RuntimeException('No se pudo generar el archivo del Expediente Médico.', 500);
+        }
+
+        try {
+            /** @var DocumentosModel $documento */
+            $documento = $this->db->transaction(static function () use (
+                $personaId,
+                $codigo,
+                $rutaRelativa,
+                $nacionalidad,
+                $cedula,
+                $contenidoPdf,
+                $ahora
+            ): DocumentosModel {
+                DocumentosModel::query()
+                    ->where('persona_id', $personaId)
+                    ->where('codigo', 'like', 'EM%')
+                    ->where('estatus_documento', 'Vigente')
+                    ->update(['estatus_documento' => 'No vigente']);
+
+                return DocumentosModel::query()->create([
+                    'tipo_documento_id' => AusenciasRepososService::TIPO_DOC_INFORME_MEDICO,
+                    'persona_id' => $personaId,
+                    'codigo' => $codigo,
+                    'ruta' => $rutaRelativa,
+                    'estatus_documento' => 'Vigente',
+                    'nombre_original' => "Expediente_Medico_{$nacionalidad}{$cedula}.pdf",
+                    'tamano' => strlen($contenidoPdf),
+                    'formato' => 'pdf',
+                    'fecha_subida' => $ahora,
+                ]);
+            });
+        } catch (Throwable $excepcion) {
+            if (is_file($rutaFisica)) {
+                @unlink($rutaFisica);
+            }
+            throw $excepcion;
+        }
+
+        $documento->load(['tipoDocumento', 'persona']);
+
+        return $documento;
+    }
+
+    /**
+     * Sube un documento opcional (por ejemplo Forma 14-08) dentro de la carpeta `expediente-medico`
+     * del trabajador en `DocumentosInces`, manteniendo la estructura por cédula.
+     *
+     * @param array<string, mixed> $archivo
+     */
+    public function subirDocumentoExpedienteMedico(
+        array $archivo,
+        int $empleadoId,
+        string $prefijoNombre = 'forma-14-08',
+        bool $esSubidaHttp = true
+    ): DocumentosModel {
+        $validado = $this->validarArchivo($archivo, $esSubidaHttp);
+
+        $empleado = $empleadoId > 0 ? EmpleadosModel::query()->with('persona')->find($empleadoId) : null;
+        $titular = $empleado instanceof EmpleadosModel ? $empleado->getRelationValue('persona') : null;
+        if (!$empleado instanceof EmpleadosModel || !$titular instanceof PersonasModel) {
+            throw new InvalidArgumentException("No existe el trabajador #{$empleadoId}.", 404);
+        }
+
+        $ahora = new DateTimeImmutable();
+        $nacionalidad = strtoupper((string) $titular->nacionalidad ?: 'V');
+        $cedula = (int) $titular->cedula;
+        $carpetaTitular = sprintf('%s%d-E%d', $nacionalidad, $cedula, (int) $empleado->empleado_id);
+        $carpetaRelativa = "{$carpetaTitular}/expediente-medico";
+        $hash = strtoupper(bin2hex(random_bytes(3)));
+        $slugPrefijo = $this->slug($prefijoNombre, 32);
+        $nombreArchivo = sprintf('%s_%s_%s.%s', $slugPrefijo, $ahora->format('Ymd-His'), strtolower($hash), $validado['extension']);
+        $rutaRelativa = "{$carpetaRelativa}/{$nombreArchivo}";
+        $codigo = substr(sprintf('F14-%s', $hash), 0, 10);
+        $personaId = (int) $titular->persona_id;
+
+        $rutaFisica = $this->guardarEnDisco($validado['tmp_name'], $carpetaRelativa, $nombreArchivo, $esSubidaHttp);
+
+        try {
+            /** @var DocumentosModel $documento */
+            $documento = $this->db->transaction(static function () use (
+                $personaId,
+                $codigo,
+                $rutaRelativa,
+                $validado,
+                $ahora
+            ): DocumentosModel {
+                DocumentosModel::query()
+                    ->where('persona_id', $personaId)
+                    ->where('codigo', 'like', 'F14-%')
+                    ->where('estatus_documento', 'Vigente')
+                    ->update(['estatus_documento' => 'No vigente']);
+
+                return DocumentosModel::query()->create([
+                    'tipo_documento_id' => AusenciasRepososService::TIPO_DOC_INFORME_MEDICO,
+                    'persona_id' => $personaId,
+                    'codigo' => $codigo,
+                    'ruta' => $rutaRelativa,
+                    'estatus_documento' => 'Vigente',
+                    'nombre_original' => substr('Forma 14-08 - ' . $validado['nombre_original'], 0, 200),
+                    'tamano' => $validado['tamano'],
+                    'formato' => $validado['extension'],
+                    'fecha_subida' => $ahora,
+                ]);
+            });
+        } catch (Throwable $excepcion) {
+            if (is_file($rutaFisica)) {
+                @unlink($rutaFisica);
+            }
+            throw $excepcion;
+        }
+
+        $documento->load(['tipoDocumento', 'persona']);
+
+        return $documento;
+    }
+
+    /**
+     * Genera un archivo PDF 1.4 válido y liviano sin dependencias externas a partir de líneas de texto.
+     *
+     * @param list<string> $lineas
+     */
+    private function generarPdfTextoSimple(array $lineas): string
+    {
+        $contenidoLineas = ["BT", "/F1 11 Tf", "50 760 Td", "16 TL"];
+        foreach ($lineas as $indice => $linea) {
+            $limpia = function_exists('iconv')
+                ? (@iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', $linea) ?: $linea)
+                : $linea;
+            $escapada = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $limpia);
+            $contenidoLineas[] = ($indice === 0 ? '' : 'T* ') . "({$escapada}) Tj";
+        }
+        $contenidoLineas[] = "ET";
+        $stream = implode("\n", $contenidoLineas);
+
+        $objetos = [
+            1 => "<< /Type /Catalog /Pages 2 0 R >>",
+            2 => "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            3 => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            4 => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            5 => "<< /Length " . strlen($stream) . " >>\nstream\n{$stream}\nendstream",
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0 => 0];
+        foreach ($objetos as $numero => $cuerpo) {
+            $offsets[$numero] = strlen($pdf);
+            $pdf .= "{$numero} 0 obj\n{$cuerpo}\nendobj\n";
+        }
+
+        $xrefOffset = strlen($pdf);
+        $totalObjetos = count($objetos) + 1;
+        $pdf .= "xref\n0 {$totalObjetos}\n0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objetos); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+
+        $pdf .= "trailer\n<< /Size {$totalObjetos} /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
+
+        return $pdf;
+    }
+
+    /**
      * @param array<string, mixed> $archivo
      * @return array{tmp_name: string, nombre_original: string, extension: string, tamano: int}
      */

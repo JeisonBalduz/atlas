@@ -77,9 +77,11 @@ $router->group('/api', function (Router $router): void {
     $router->get('/ausencias/verificar-cruce-vacaciones', [RegistroAusenciaController::class, 'verificarCruceVacaciones']);
     $router->get('/ausencias/familiares-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'familiaresEmpleado']);
     $router->post('/ausencias/extender/@id:[0-9]+', [RegistroAusenciaController::class, 'extenderReposo']);
+    $router->post('/ausencias/expediente-medico/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'subirForma1408']);
     $router->get('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'show']);
     $router->post('/ausencias', [RegistroAusenciaController::class, 'store']);
     $router->put('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'update']);
+    $router->post('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'update']);
 
     // --- Vacaciones y Colectivas ---
     $router->get('/vacaciones', [RegistroVacacionesController::class, 'listar']);

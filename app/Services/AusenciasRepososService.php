@@ -26,6 +26,88 @@ final class AusenciasRepososService extends BaseVistaService
     public const EVENTO_REGISTRO = 'REGISTRO';
     public const EVENTO_EXTENSION = 'EXTENSION';
     public const EVENTO_MODIFICACION = 'MODIFICACION';
+
+    public const MAX_EXTENSIONES_REPOSO = 4;
+    public const MAX_TOTAL_REPOSOS = 5;
+    public const UMBRAL_EXPEDIENTE_MEDICO = 4;
+
+    /**
+     * Cuenta cuántas extensiones (`tipo_evento = 'EXTENSION'`) tiene registradas un reposo específico.
+     */
+    public function contarExtensionesReposo(int $ausenciaId): int
+    {
+        if ($ausenciaId <= 0) {
+            return 0;
+        }
+
+        return (int) DB::table('historial_ausencias')
+            ->where('ausencia_id', $ausenciaId)
+            ->where('tipo_evento', self::EVENTO_EXTENSION)
+            ->count();
+    }
+
+    /**
+     * Evalúa el estado de reposos del trabajador (total acumulado entre iniciales y extensiones)
+     * y, si se indica un `ausencia_id`, el avance de extensiones de ese reposo (1 inicial + máx. 4 extensiones = 5).
+     *
+     * @return array{
+     *     reposos_iniciales: int,
+     *     total_extensiones_empleado: int,
+     *     total_reposos_empleado: int,
+     *     extensiones_actuales: int,
+     *     max_extensiones: int,
+     *     total_reposos_caso: int,
+     *     max_total_reposos: int,
+     *     puede_extender: bool,
+     *     debe_abrir_expediente_medico: bool,
+     *     expediente_medico_abierto: bool
+     * }
+     */
+    public function resumenRepososEmpleado(int $empleadoId, ?int $ausenciaId = null): array
+    {
+        $repososIniciales = $empleadoId > 0
+            ? (int) DB::table('ausencia_justificada')
+                ->where('empleado_id', $empleadoId)
+                ->where('tipo_ausencia', AusenciaJustificadaModel::TIPO_REPOSO)
+                ->count()
+            : 0;
+
+        $totalExtensionesEmpleado = $empleadoId > 0
+            ? (int) DB::table('historial_ausencias AS ha')
+                ->join('ausencia_justificada AS aj', 'aj.ausencia_id', '=', 'ha.ausencia_id')
+                ->where('aj.empleado_id', $empleadoId)
+                ->where('aj.tipo_ausencia', AusenciaJustificadaModel::TIPO_REPOSO)
+                ->where('ha.tipo_evento', self::EVENTO_EXTENSION)
+                ->count()
+            : 0;
+
+        $totalRepososEmpleado = $repososIniciales + $totalExtensionesEmpleado;
+        $extensionesCaso = $ausenciaId !== null && $ausenciaId > 0
+            ? $this->contarExtensionesReposo($ausenciaId)
+            : 0;
+
+        $expedienteAbierto = $empleadoId > 0
+            ? DB::table('empleados AS emp')
+                ->join('documentos AS doc', 'doc.persona_id', '=', 'emp.persona_id')
+                ->where('emp.empleado_id', $empleadoId)
+                ->where('doc.estatus_documento', 'Vigente')
+                ->where('doc.ruta', 'like', '%/expediente-medico/%')
+                ->exists()
+            : false;
+
+        return [
+            'reposos_iniciales' => $repososIniciales,
+            'total_extensiones_empleado' => $totalExtensionesEmpleado,
+            'total_reposos_empleado' => $totalRepososEmpleado,
+            'extensiones_actuales' => $extensionesCaso,
+            'max_extensiones' => self::MAX_EXTENSIONES_REPOSO,
+            'total_reposos_caso' => 1 + $extensionesCaso,
+            'max_total_reposos' => self::MAX_TOTAL_REPOSOS,
+            'puede_extender' => $extensionesCaso < self::MAX_EXTENSIONES_REPOSO,
+            'debe_abrir_expediente_medico' => $totalRepososEmpleado >= self::UMBRAL_EXPEDIENTE_MEDICO,
+            'expediente_medico_abierto' => $expedienteAbierto,
+        ];
+    }
     /**
      * Conteos reales desde PostgreSQL para las cards superiores del módulo de ausencias.
      *
@@ -311,6 +393,9 @@ final class AusenciasRepososService extends BaseVistaService
         $detalle = $this->formatearFilaAusencia($fila, $familiares);
         $detalle['departamento'] = (string) ($fila->departamento ?? '');
         $detalle['historial'] = $this->listarHistorialAusencia($ausenciaId);
+        if ((int) ($detalle['tipo_ausencia'] ?? 1) === AusenciaJustificadaModel::TIPO_REPOSO) {
+            $detalle['resumen_reposo'] = $this->resumenRepososEmpleado((int) $detalle['empleado_id'], $ausenciaId);
+        }
 
         return $detalle;
     }
@@ -1044,6 +1129,10 @@ final class AusenciasRepososService extends BaseVistaService
                     $doc = trim((string) ($datosDetalle['doctor'] ?? ''));
                     $detalleRep->doctor = $doc !== '' ? substr($doc, 0, 100) : null;
                 }
+                if (array_key_exists('tipo_institucion_emisora_id', $datosDetalle)) {
+                    $instRaw = $datosDetalle['tipo_institucion_emisora_id'];
+                    $detalleRep->tipo_institucion_emisora_id = is_numeric($instRaw) && (int) $instRaw > 0 ? (int) $instRaw : null;
+                }
                 $detalleRep->save();
 
                 if ($vacacionesSolapadas !== []) {
@@ -1071,16 +1160,27 @@ final class AusenciasRepososService extends BaseVistaService
 
     /**
      * Extiende un reposo médico existente usando la nueva fecha inicio y fecha fin indicadas,
-     * actualizando la vigencia en `ausencia_justificada`, guardando la prórroga en `historial_ausencias`
-     * con soporte IVSS y reintegrando vacaciones aprobadas si existe cruce.
+     * validando el máximo estricto de 4 extensiones (1 inicial + 4 extensiones = 5 reposos),
+     * permitiendo soporte documental opcional y evaluando la apertura de Expediente Médico a los 4 reposos.
      *
-     * @return array{ausencia_id: int, fecha_inicio: string, fecha_fin: string, dias_ausencia: int, dias_agregados: int, vacaciones_suspendidas: int}
+     * @return array{
+     *     ausencia_id: int,
+     *     fecha_inicio: string,
+     *     fecha_fin: string,
+     *     dias_ausencia: int,
+     *     dias_agregados: int,
+     *     vacaciones_suspendidas: int,
+     *     extensiones_actuales: int,
+     *     total_reposos_caso: int,
+     *     total_reposos_empleado: int,
+     *     debe_abrir_expediente_medico: bool
+     * }
      */
     public function extenderReposo(
         int $ausenciaId,
         string $nuevaFechaFin,
         string $observacion,
-        int $documentoIvssId,
+        ?int $documentoIvssId,
         VacacionesService $vacacionesService,
         bool $confirmarInterrupcionVacaciones = false,
         ?string $nuevaFechaInicio = null
@@ -1091,7 +1191,15 @@ final class AusenciasRepososService extends BaseVistaService
         }
 
         if ((int) $ausencia->tipo_ausencia !== 2) {
-            throw new InvalidArgumentException('Únicamente los reposos médicos admiten prórroga con soporte IVSS.', 422);
+            throw new InvalidArgumentException('Únicamente los reposos médicos admiten prórroga.', 422);
+        }
+
+        $extensionesPrevias = $this->contarExtensionesReposo($ausenciaId);
+        if ($extensionesPrevias >= self::MAX_EXTENSIONES_REPOSO) {
+            throw new InvalidArgumentException(
+                'Este reposo médico alcanzó el límite máximo permitido (1 reposo inicial + 4 extensiones = 5 en total). No se pueden generar más extensiones.',
+                422
+            );
         }
 
         $fechaInicioActualStr = FechaHelper::aIso($ausencia->fecha_inicio);
@@ -1121,9 +1229,7 @@ final class AusenciasRepososService extends BaseVistaService
             throw new InvalidArgumentException('La nueva fecha fin debe ser posterior a la fecha de culminación actual del reposo.', 422);
         }
 
-        if ($documentoIvssId <= 0) {
-            throw new InvalidArgumentException('Es obligatorio adjuntar la Constancia del IVSS para extender el reposo.', 422);
-        }
+        $documentoOpcionalId = ($documentoIvssId !== null && $documentoIvssId > 0) ? $documentoIvssId : null;
 
         $diasExtension = (int) $nuevaFechaInicioObj->diff($nuevaFechaFinObj)->days + 1;
         $diasAgregados = max(1, (int) $fechaFinActualObj->diff($nuevaFechaFinObj)->days);
@@ -1148,7 +1254,7 @@ final class AusenciasRepososService extends BaseVistaService
             $nuevaFechaFinTrim,
             $diasExtension,
             $observacion,
-            $documentoIvssId,
+            $documentoOpcionalId,
             $vacacionesService,
             $vacacionesSolapadas
         ): void {
@@ -1165,8 +1271,8 @@ final class AusenciasRepososService extends BaseVistaService
                 $nuevaFechaInicioTrim,
                 $nuevaFechaFinTrim,
                 $diasExtension,
-                trim($observacion) !== '' ? trim($observacion) : 'Prórroga de reposo médico con soporte IVSS',
-                $documentoIvssId
+                trim($observacion) !== '' ? trim($observacion) : 'Prórroga de reposo médico',
+                $documentoOpcionalId
             );
 
             if ($vacacionesSolapadas !== []) {
@@ -1182,6 +1288,8 @@ final class AusenciasRepososService extends BaseVistaService
             }
         });
 
+        $resumenActualizado = $this->resumenRepososEmpleado((int) $ausencia->empleado_id, $ausenciaId);
+
         return [
             'ausencia_id' => $ausenciaId,
             'fecha_inicio' => $nuevaFechaInicioTrim,
@@ -1189,6 +1297,10 @@ final class AusenciasRepososService extends BaseVistaService
             'dias_ausencia' => $diasExtension,
             'dias_agregados' => $diasAgregados,
             'vacaciones_suspendidas' => count($vacacionesSolapadas),
+            'extensiones_actuales' => $resumenActualizado['extensiones_actuales'],
+            'total_reposos_caso' => $resumenActualizado['total_reposos_caso'],
+            'total_reposos_empleado' => $resumenActualizado['total_reposos_empleado'],
+            'debe_abrir_expediente_medico' => $resumenActualizado['debe_abrir_expediente_medico'],
         ];
     }
 }

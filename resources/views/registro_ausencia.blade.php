@@ -297,12 +297,11 @@
                 @endcomponent
 
                 @component('components.file', [
-                    'label' => 'Constancia de Reposo Médico IVSS / MPPS *',
+                    'label' => 'Constancia de Reposo Médico IVSS / MPPS (opcional)',
                     'id' => 'documento_ivss',
                     'name' => 'documento_ivss',
                     'accept' => '.pdf,.jpg,.jpeg,.png,.webp',
-                    'hint' => 'Obligatorio para reposos médicos. PDF o imagen (máx. 5 MB).',
-                    'required' => true,
+                    'hint' => 'Opcional. PDF o imagen (máx. 5 MB).',
                 ])
                 @endcomponent
 

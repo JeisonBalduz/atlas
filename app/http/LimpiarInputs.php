@@ -22,15 +22,34 @@ final class LimpiarInputs
             return;
         }
 
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-        if (str_contains((string) $contentType, 'application/json')) {
+        $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? '');
+        if (str_contains($contentType, 'application/json')) {
             $rawInput = file_get_contents('php://input');
             $decoded = is_string($rawInput) ? json_decode($rawInput, true) : null;
             $this->data = is_array($decoded) ? $decoded : [];
             return;
         }
 
-        $this->data = $_POST;
+        if ($_POST !== []) {
+            $this->data = $_POST;
+            return;
+        }
+
+        $rawInput = file_get_contents('php://input');
+        if (is_string($rawInput) && trim($rawInput) !== '') {
+            $decoded = json_decode($rawInput, true);
+            if (is_array($decoded)) {
+                $this->data = $decoded;
+                return;
+            }
+            parse_str($rawInput, $parsed);
+            if (is_array($parsed) && $parsed !== []) {
+                $this->data = $parsed;
+                return;
+            }
+        }
+
+        $this->data = [];
     }
 
     /**

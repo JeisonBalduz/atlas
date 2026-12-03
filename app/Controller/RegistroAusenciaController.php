@@ -24,7 +24,7 @@ final class RegistroAusenciaController extends BaseController
 {
     private AusenciasRepososService $ausenciasService;
     private VacacionesService $vacacionesService;
-    private ExploradorArchivosService $exploradorArchivos;
+    private ?ExploradorArchivosService $exploradorArchivos;
 
     public function __construct(
         Engine $app,
@@ -38,7 +38,8 @@ final class RegistroAusenciaController extends BaseController
         parent::__construct($app, $config);
         $this->ausenciasService = $ausenciasService ?? new AusenciasRepososService();
         $this->vacacionesService = $vacacionesService ?? new VacacionesService();
-        $this->exploradorArchivos = $exploradorArchivos ?? new ExploradorArchivosService();
+        $this->exploradorArchivos = $exploradorArchivos
+            ?? ($this->gestorDocumentos !== null ? new ExploradorArchivosService($this->gestorDocumentos) : null);
     }
 
     public function render(): void
@@ -115,6 +116,11 @@ final class RegistroAusenciaController extends BaseController
         }
 
         try {
+            if ($this->exploradorArchivos === null) {
+                $this->jsonError('Servicio de expediente de trabajador no disponible.', 500);
+                return;
+            }
+
             $perfil = $this->exploradorArchivos->perfilEmpleado($empId);
             if ($perfil === null) {
                 $this->jsonError('No se encontró la ficha del trabajador seleccionado.', 404);
@@ -222,19 +228,13 @@ final class RegistroAusenciaController extends BaseController
             $archivoIvss = $this->archivoSubido('documento_ivss');
             $archivoInforme = $this->archivoSubido('documento_informe_medico');
             $archivoSoporte = $this->archivoSubido('documento_soporte');
+            $archivo1408 = $this->archivoSubido('documento_14_08');
 
             if ($tipo === 2) {
                 $tpReposoIdValid = (int) $input->get('tpreposo_id');
                 $descripcionValid = trim((string) $input->get('descripcion', ''));
                 if ($tpReposoIdValid <= 0 || $descripcionValid === '') {
                     throw new InvalidArgumentException('Debe indicar el tipo de reposo y la descripción médica.', 422);
-                }
-
-                if (!$this->tieneArchivoAdjunto($archivoIvss)) {
-                    throw new InvalidArgumentException(
-                        'Para registrar un reposo médico es obligatorio adjuntar la Constancia de Reposo Médico (IVSS / Ministerio de Salud).',
-                        422
-                    );
                 }
             } else {
                 $tpPermisoIdValid = (int) $input->get('tppermiso_id');
@@ -254,7 +254,10 @@ final class RegistroAusenciaController extends BaseController
             }
 
             if (
-                ($this->tieneArchivoAdjunto($archivoIvss) || $this->tieneArchivoAdjunto($archivoInforme) || $this->tieneArchivoAdjunto($archivoSoporte))
+                ($this->tieneArchivoAdjunto($archivoIvss)
+                    || $this->tieneArchivoAdjunto($archivoInforme)
+                    || $this->tieneArchivoAdjunto($archivoSoporte)
+                    || $this->tieneArchivoAdjunto($archivo1408))
                 && $this->gestorDocumentos === null
             ) {
                 throw new InvalidArgumentException('Servicio de carga documental no disponible.', 500);
@@ -292,7 +295,8 @@ final class RegistroAusenciaController extends BaseController
                 $vacacionesAfectadas,
                 $archivoIvss,
                 $archivoInforme,
-                $archivoSoporte
+                $archivoSoporte,
+                $archivo1408
             ): array {
                 $ausenciaId = $this->ausenciasService->registrarAusenciaJustificada(
                     $empleadoId,
@@ -363,7 +367,7 @@ final class RegistroAusenciaController extends BaseController
                 );
 
                 $documentoIvssId = null;
-                if ($this->gestorDocumentos !== null && $archivoIvss !== null) {
+                if ($this->tieneArchivoAdjunto($archivoIvss) && $this->gestorDocumentos !== null && $archivoIvss !== null) {
                     $docIvss = $this->gestorDocumentos->subir(
                         $archivoIvss,
                         AusenciasRepososService::TIPO_DOC_REPOSO_IVSS,
@@ -415,15 +419,43 @@ final class RegistroAusenciaController extends BaseController
                     );
                 }
 
+                $resumenReposos = $this->ausenciasService->resumenRepososEmpleado($empleadoId, $ausenciaId);
+                $expedienteAbierto = false;
+                $expedienteDocId = null;
+                $forma1408DocId = null;
+
+                if ($resumenReposos['debe_abrir_expediente_medico'] && $this->gestorDocumentos !== null) {
+                    $docExpediente = $this->gestorDocumentos->abrirExpedienteMedico($empleadoId, [
+                        'total_reposos' => $resumenReposos['total_reposos_empleado'],
+                        'observacion' => 'Apertura automática al alcanzar ' . $resumenReposos['total_reposos_empleado'] . ' reposos registrados.',
+                    ]);
+                    $expedienteAbierto = true;
+                    $expedienteDocId = (int) $docExpediente->documentos_id;
+
+                    if ($this->tieneArchivoAdjunto($archivo1408) && $archivo1408 !== null) {
+                        $doc1408 = $this->gestorDocumentos->subirDocumentoExpedienteMedico($archivo1408, $empleadoId);
+                        $forma1408DocId = (int) $doc1408->documentos_id;
+                    }
+                }
+
                 $mensaje = 'Reposo médico registrado correctamente.';
                 if ($vacacionesAfectadas !== [] && $reintegroMsg !== '') {
                     $mensaje .= ' Se suspendieron las vacaciones activas afectadas y se reintegraron los días no disfrutados.';
                 }
+                if ($expedienteAbierto) {
+                    $mensaje .= ' Se abrió automáticamente el Expediente Médico del trabajador (puede cargar opcionalmente la Forma 14-08).';
+                }
 
                 return [
                     'ausencia_id' => $ausenciaId,
+                    'empleado_id' => $empleadoId,
                     'dtreposo_id' => $dtReposoId,
                     'vacaciones_suspendidas' => count($vacacionesAfectadas),
+                    'total_reposos_empleado' => $resumenReposos['total_reposos_empleado'],
+                    'expediente_medico_abierto' => $expedienteAbierto,
+                    'expediente_medico_documento_id' => $expedienteDocId,
+                    'forma_14_08_documento_id' => $forma1408DocId,
+                    'solicitar_forma_14_08' => $expedienteAbierto && $forma1408DocId === null,
                     'mensaje' => $mensaje,
                 ];
             });
@@ -435,7 +467,7 @@ final class RegistroAusenciaController extends BaseController
     }
 
     /**
-     * [PUT/POST] Edita fechas, días y motivo/descripción de una ausencia justificada.
+     * [PUT/POST] Edita fechas, días y motivo/descripción de una ausencia justificada desde el modal.
      */
     public function update(string $id): void
     {
@@ -445,21 +477,28 @@ final class RegistroAusenciaController extends BaseController
         }
 
         $input = new LimpiarInputs();
+        if ($input->todo() === []) {
+            $datosRespaldo = $this->app->request()->data->getData();
+            if (is_array($datosRespaldo) && $datosRespaldo !== []) {
+                $input = LimpiarInputs::desdeArray($datosRespaldo);
+            }
+        }
+
         $error = $input->validar(['fecha_inicio', 'fecha_fin', 'dias_ausencia']);
         if ($error !== null) {
             $this->jsonError($error, 422);
             return;
         }
 
-        $fechaInicio = trim((string) $input->get('fecha_inicio'));
-        $fechaFin = trim((string) $input->get('fecha_fin'));
+        $fechaInicio = $input->fechaIso('fecha_inicio') ?? trim((string) $input->get('fecha_inicio'));
+        $fechaFin = $input->fechaIso('fecha_fin') ?? trim((string) $input->get('fecha_fin'));
         $dias = (int) $input->get('dias_ausencia');
         $confirmarInterrupcion = filter_var(
             $input->get('confirmar_interrupcion_vacaciones', false),
             FILTER_VALIDATE_BOOLEAN
         );
 
-        if ($fechaFin < $fechaInicio || $dias <= 0) {
+        if ($fechaInicio === '' || $fechaFin === '' || $fechaFin < $fechaInicio || $dias <= 0) {
             $this->jsonError('La fecha fin debe ser mayor o igual a la fecha de inicio.', 422);
             return;
         }
@@ -488,6 +527,9 @@ final class RegistroAusenciaController extends BaseController
                 'descripcion' => $input->get('descripcion'),
                 'doctor' => $input->get('doctor'),
             ];
+            if (array_key_exists('tipo_institucion_emisora_id', $input->todo())) {
+                $detalle['tipo_institucion_emisora_id'] = $input->get('tipo_institucion_emisora_id');
+            }
 
             $actualizada = $this->ausenciasService->actualizarAusencia(
                 $ausenciaId,
@@ -513,7 +555,8 @@ final class RegistroAusenciaController extends BaseController
     }
 
     /**
-     * [POST] Extiende un reposo médico existente cargando obligatoriamente la nueva constancia del IVSS.
+     * [POST] Extiende un reposo médico existente (máx. 4 extensiones = 5 reposos en total),
+     * con soporte documental estrictamente opcional y apertura automática de Expediente Médico al llegar a 4 reposos.
      */
     public function extenderReposo(string $id): void
     {
@@ -529,8 +572,8 @@ final class RegistroAusenciaController extends BaseController
             return;
         }
 
-        $nuevaFechaInicio = trim((string) $input->get('nueva_fecha_inicio', ''));
-        $nuevaFechaFin = trim((string) $input->get('nueva_fecha_fin'));
+        $nuevaFechaInicio = $input->fechaIso('nueva_fecha_inicio') ?? trim((string) $input->get('nueva_fecha_inicio', ''));
+        $nuevaFechaFin = $input->fechaIso('nueva_fecha_fin') ?? trim((string) $input->get('nueva_fecha_fin'));
         $observacion = substr(trim((string) $input->get('observacion', '')), 0, 400);
         $confirmarInterrupcion = filter_var(
             $input->get('confirmar_interrupcion_vacaciones', false),
@@ -545,7 +588,16 @@ final class RegistroAusenciaController extends BaseController
             }
 
             if ((int) $ausencia->tipo_ausencia !== 2) {
-                $this->jsonError('Solo los reposos médicos admiten extensión con constancia del IVSS.', 422);
+                $this->jsonError('Solo los reposos médicos admiten extensión.', 422);
+                return;
+            }
+
+            $extensionesPrevias = $this->ausenciasService->contarExtensionesReposo($ausenciaId);
+            if ($extensionesPrevias >= AusenciasRepososService::MAX_EXTENSIONES_REPOSO) {
+                $this->jsonError(
+                    'Este reposo médico alcanzó el límite máximo permitido (1 reposo inicial + 4 extensiones = 5 en total). No se pueden generar más extensiones.',
+                    422
+                );
                 return;
             }
 
@@ -567,12 +619,11 @@ final class RegistroAusenciaController extends BaseController
             }
 
             $archivoIvss = $this->archivoSubido('documento_ivss');
-            if (!$this->tieneArchivoAdjunto($archivoIvss) || $archivoIvss === null) {
-                $this->jsonError('Para extender un reposo médico es obligatorio adjuntar la Constancia del IVSS correspondiente a la prórroga.', 422);
-                return;
-            }
+            $archivo1408 = $this->archivoSubido('documento_14_08');
+            $tieneIvss = $this->tieneArchivoAdjunto($archivoIvss);
+            $tiene1408 = $this->tieneArchivoAdjunto($archivo1408);
 
-            if ($this->gestorDocumentos === null) {
+            if (($tieneIvss || $tiene1408) && $this->gestorDocumentos === null) {
                 $this->jsonError('Servicio de carga documental no disponible.', 500);
                 return;
             }
@@ -595,31 +646,102 @@ final class RegistroAusenciaController extends BaseController
                 ? (int) $ausencia->familia_id
                 : null;
 
-            $documentoIvss = $this->gestorDocumentos->subir(
-                $archivoIvss,
-                AusenciasRepososService::TIPO_DOC_REPOSO_IVSS,
-                (int) $ausencia->empleado_id,
-                $familiaId
-            );
+            $documentoIvssId = null;
+            if ($tieneIvss && $this->gestorDocumentos !== null && $archivoIvss !== null) {
+                $documentoIvss = $this->gestorDocumentos->subir(
+                    $archivoIvss,
+                    AusenciasRepososService::TIPO_DOC_REPOSO_IVSS,
+                    (int) $ausencia->empleado_id,
+                    $familiaId
+                );
+                $documentoIvssId = (int) $documentoIvss->documentos_id;
+            }
 
             $resultado = $this->ausenciasService->extenderReposo(
                 $ausenciaId,
                 $nuevaFechaFin,
                 $observacion,
-                (int) $documentoIvss->documentos_id,
+                $documentoIvssId,
                 $this->vacacionesService,
                 $confirmarInterrupcion,
                 $inicioExtension
             );
 
+            $expedienteAbierto = false;
+            $expedienteDocId = null;
+            $forma1408DocId = null;
+
+            if ($resultado['debe_abrir_expediente_medico'] && $this->gestorDocumentos !== null) {
+                $docExpediente = $this->gestorDocumentos->abrirExpedienteMedico((int) $ausencia->empleado_id, [
+                    'total_reposos' => $resultado['total_reposos_empleado'],
+                    'observacion' => 'Apertura automática al alcanzar ' . $resultado['total_reposos_empleado'] . ' reposos registrados.',
+                ]);
+                $expedienteAbierto = true;
+                $expedienteDocId = (int) $docExpediente->documentos_id;
+
+                if ($tiene1408 && $archivo1408 !== null) {
+                    $doc1408 = $this->gestorDocumentos->subirDocumentoExpedienteMedico($archivo1408, (int) $ausencia->empleado_id);
+                    $forma1408DocId = (int) $doc1408->documentos_id;
+                }
+            }
+
+            $resultado['empleado_id'] = (int) $ausencia->empleado_id;
+            $resultado['expediente_medico_abierto'] = $expedienteAbierto;
+            $resultado['expediente_medico_documento_id'] = $expedienteDocId;
+            $resultado['forma_14_08_documento_id'] = $forma1408DocId;
+            $resultado['solicitar_forma_14_08'] = $expedienteAbierto && $forma1408DocId === null;
+
             $mensaje = 'Reposo médico extendido correctamente (+' . $resultado['dias_agregados'] . ' días).';
             if ($resultado['vacaciones_suspendidas'] > 0) {
                 $mensaje .= ' Se suspendieron las vacaciones activas afectadas y se reintegraron los días no disfrutados.';
+            }
+            if ($expedienteAbierto) {
+                $mensaje .= ' Se abrió el Expediente Médico del trabajador en DocumentosInces (puedes cargar opcionalmente la Forma 14-08).';
             }
 
             $this->jsonOk($resultado, $mensaje);
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo extender el reposo médico.', 422);
+        }
+    }
+
+    /**
+     * [POST] Carga de forma opcional el documento Forma 14-08 dentro del Expediente Médico del trabajador en `DocumentosInces`.
+     */
+    public function subirForma1408(string $empleadoId): void
+    {
+        $empId = $this->idPositivo($empleadoId, 'trabajador');
+        if ($empId === null) {
+            return;
+        }
+
+        if ($this->gestorDocumentos === null) {
+            $this->jsonError('Servicio de carga documental no disponible.', 500);
+            return;
+        }
+
+        try {
+            $archivo1408 = $this->archivoSubido('documento_14_08');
+            if (!$this->tieneArchivoAdjunto($archivo1408) || $archivo1408 === null) {
+                $this->jsonError('Selecciona el archivo de la Forma 14-08 para cargarlo al Expediente Médico.', 422);
+                return;
+            }
+
+            $resumen = $this->ausenciasService->resumenRepososEmpleado($empId);
+            $this->gestorDocumentos->abrirExpedienteMedico($empId, [
+                'total_reposos' => max(AusenciasRepososService::UMBRAL_EXPEDIENTE_MEDICO, $resumen['total_reposos_empleado']),
+            ]);
+
+            $documento = $this->gestorDocumentos->subirDocumentoExpedienteMedico($archivo1408, $empId);
+
+            $this->jsonOk([
+                'documentos_id' => (int) $documento->documentos_id,
+                'nombre_original' => (string) $documento->nombre_original,
+                'ruta' => (string) $documento->ruta,
+                'url_documento' => '/documentos/' . (int) $documento->documentos_id,
+            ], 'Documento Forma 14-08 cargado correctamente en el Expediente Médico del trabajador.', 201);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo cargar la Forma 14-08 en el Expediente Médico.', 422);
         }
     }
 

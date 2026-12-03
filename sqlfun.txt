@@ -1,0 +1,7 @@
+-- ============================================================================
+-- Atlas (INCES) - Registro de cambios SQL aprobados en PostgreSQL
+-- ============================================================================
+
+-- [2026-12-03] Ampliar columna codigo en auditoria para soportar códigos de trigger (ej. INSERT_AUSENCIA_JUSTIFICADA / UPDATE_AUSENCIA_JUSTIFICADA)
+ALTER TABLE public.auditoria
+    ALTER COLUMN codigo TYPE VARCHAR(60);

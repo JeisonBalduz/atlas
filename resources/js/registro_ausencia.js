@@ -21,6 +21,7 @@ import {
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAusencias } from '/js/templates/tabla_ausencias.js';
 import { calcularDiasEntreFechas } from '/js/utils/calcularDiasEntreFechas.js';
+import { calcularFechaReincorporacionDesdeFin } from '/js/utils/calcularDiasHabiles.js';
 import { leerMapaOpcionesSelect } from '/js/utils/domHelpers.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { escaparHtml } from '/js/utils/html.js';
@@ -33,13 +34,14 @@ import {
 } from '/js/utils/formatearFecha.js';
 
 // Calcula la fecha siguiente (`YYYY-MM-DD`) a una fecha ISO dada para establecer mínimos en calendarios de prórroga.
-const sumarUnDiaIso = (fechaCruda) => {
+const sumarDiasIso = (fechaCruda, dias = 1) => {
   const iso = parsearFechaFlexible(fechaCruda)?.iso || '';
   if (!iso) return '';
   const [anio, mes, dia] = iso.split('-').map(Number);
-  const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia + 1));
+  const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia + Number(dias)));
   return fechaUtc.toISOString().slice(0, 10);
 };
+const sumarUnDiaIso = (fechaCruda) => sumarDiasIso(fechaCruda, 1);
 
 const renderDetalleAusencia = (detalle) => {
   const familiarItem = detalle.familiar
@@ -78,75 +80,158 @@ const renderDetalleAusencia = (detalle) => {
     `;
   }
 
+  const fechaFinActualIso = parsearFechaFlexible(detalle.fecha_fin)?.iso || '';
+  const reincorporacionActualIso = calcularFechaReincorporacionDesdeFin(fechaFinActualIso);
+
   const baseItems = [
     ...familiarItem,
     { etiqueta: 'Tipo de reposo', valorHtml: detalle.tipo_catalogo || 'Reposo médico' },
     { etiqueta: 'Institución emisora', valorHtml: detalle.institucion || 'No especificada' },
     { etiqueta: 'Médico tratante', valorHtml: detalle.doctor || 'No especificado' },
     { etiqueta: 'Fecha de solicitud', valorHtml: formatearFecha(detalle.fecha_solicitud) },
+    {
+      etiqueta: 'Fecha de reincorporación',
+      valorHtml: reincorporacionActualIso
+        ? `${formatearFecha(reincorporacionActualIso)} <span class="text-xs text-zinc-500">(siguiente día hábil)</span>`
+        : '—',
+    },
     { etiqueta: 'Descripción médica', valorHtml: detalle.descripcion || '—', anchoCompleto: true },
   ];
+
+  const resumenReposo = detalle.resumen_reposo || {};
+  const extensionesActuales = Number(resumenReposo.extensiones_actuales ?? 0);
+  const maxExtensiones = Number(resumenReposo.max_extensiones ?? 4);
+  const totalRepososCaso = Number(resumenReposo.total_reposos_caso ?? (1 + extensionesActuales));
+  const maxTotalReposos = Number(resumenReposo.max_total_reposos ?? 5);
+  const puedeExtender = resumenReposo.puede_extender !== false && extensionesActuales < maxExtensiones;
+  const totalRepososEmpleado = Number(resumenReposo.total_reposos_empleado ?? totalRepososCaso);
+  const expedienteAbierto = Boolean(resumenReposo.expediente_medico_abierto);
+  const mostraraForma1408EnExtension = totalRepososEmpleado + 1 >= 4;
+
+  const bloqueExpedienteMedicoHtml = expedienteAbierto
+    ? `
+      <div class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Expediente Médico Abierto</p>
+            <p class="text-xs text-yellow-800">El trabajador alcanzó <strong>${totalRepososEmpleado}</strong> reposos. Su Expediente Médico está disponible en <strong>DocumentosInces</strong>.</p>
+          </div>
+          <a href="/archivos" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 transition">
+            <i data-lucide="folder-open" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            <span>Ver en Expediente</span>
+          </a>
+        </div>
+        <div class="pt-2 border-t border-yellow-200 space-y-2">
+          <label for="input-forma-1408-directo" class="block text-xs font-medium text-yellow-900">Cargar documento Forma 14-08 (opcional)</label>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input id="input-forma-1408-directo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="${CLASES_INPUT_ARCHIVO_ESTANDAR} flex-1" />
+            <button
+              type="button"
+              id="btn-subir-forma-1408"
+              class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-medium text-white hover:bg-marca-700 transition cursor-pointer"
+            >
+              <i data-lucide="upload" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              <span>Subir 14-08</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-yellow-800">Opcional (PDF o imagen, máx. 5 MB). Se archivará dentro de la carpeta Expediente Médico del trabajador.</p>
+        </div>
+      </div>
+    `
+    : '';
 
   const bloqueExtensionHtml = `
     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-zinc-700">Prórroga del reposo médico</p>
-          <p class="text-xs text-zinc-500">Culminación actual: <strong>${formatearFecha(detalle.fecha_fin)}</strong></p>
+          <p class="text-xs text-zinc-500">
+            Culminación actual: <strong>${formatearFecha(detalle.fecha_fin)}</strong> ·
+            Reposo <strong>${totalRepososCaso} de ${maxTotalReposos}</strong> (${extensionesActuales}/${maxExtensiones} extensiones)
+          </p>
         </div>
-        <button
-          type="button"
-          id="btn-toggle-extender-reposo"
-          class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 cursor-pointer"
-        >
-          <i data-lucide="calendar-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          <span>Extender reposo</span>
-        </button>
+        ${
+          puedeExtender
+            ? `
+              <button
+                type="button"
+                id="btn-toggle-extender-reposo"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 cursor-pointer"
+              >
+                <i data-lucide="calendar-plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <span>Extender reposo</span>
+              </button>
+            `
+            : `<span class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800">Límite máximo alcanzado (5/5)</span>`
+        }
       </div>
 
-      <form id="form-extender-reposo" class="hidden space-y-3 pt-2 border-t border-slate-200" enctype="multipart/form-data" novalidate>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="ext-reposo-fecha-inicio" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha inicio *</label>
-            <div class="relative">
-              <input id="ext-reposo-fecha-inicio" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-              <input type="hidden" id="ext-reposo-fecha-inicio-iso" name="nueva_fecha_inicio" />
-            </div>
-          </div>
-          <div>
-            <label for="ext-reposo-fecha-fin" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha fin *</label>
-            <div class="relative">
-              <input id="ext-reposo-fecha-fin" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-              <input type="hidden" id="ext-reposo-fecha-fin-iso" name="nueva_fecha_fin" />
-            </div>
-          </div>
-          <div class="sm:col-span-2">
-            <label for="ext-reposo-observacion" class="block text-xs font-medium text-zinc-900 mb-1">Motivo de prórroga *</label>
-            <input id="ext-reposo-observacion" name="observacion" type="text" maxlength="255" required placeholder="Observación de la prórroga" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
-          </div>
-        </div>
-        <div>
-          <label for="ext-reposo-documento-ivss" class="block text-xs font-medium text-zinc-900 mb-1">Constancia del IVSS de la prórroga *</label>
-          <input id="ext-reposo-documento-ivss" name="documento_ivss" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="${CLASES_INPUT_ARCHIVO_ESTANDAR}" />
-          <p class="mt-1 text-[11px] text-zinc-500">Obligatorio para registrar la extensión (PDF o imagen, máx. 5 MB).</p>
-        </div>
-        <div data-slot-cruce-extender class="hidden space-y-2"></div>
-        <div class="flex justify-end">
-          <button
-            type="button"
-            id="btn-confirmar-extension-reposo"
-            class="inline-flex items-center rounded-xl bg-green-600 px-4 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
-          >
-            Confirmar extensión
-          </button>
-        </div>
-      </form>
+      ${
+        puedeExtender
+          ? `
+            <form id="form-extender-reposo" class="hidden space-y-3 pt-2 border-t border-slate-200" enctype="multipart/form-data" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="ext-reposo-fecha-inicio" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha inicio *</label>
+                  <div class="relative">
+                    <input id="ext-reposo-fecha-inicio" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+                    <input type="hidden" id="ext-reposo-fecha-inicio-iso" name="nueva_fecha_inicio" />
+                  </div>
+                </div>
+                <div>
+                  <label for="ext-reposo-fecha-fin" class="block text-xs font-medium text-zinc-900 mb-1">Nueva fecha fin *</label>
+                  <div class="relative">
+                    <input id="ext-reposo-fecha-fin" type="text" placeholder="Fecha" autocomplete="off" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+                    <input type="hidden" id="ext-reposo-fecha-fin-iso" name="nueva_fecha_fin" />
+                  </div>
+                </div>
+                <div>
+                  <label for="ext-reposo-dias" class="block text-xs font-medium text-zinc-900 mb-1">Días de prórroga *</label>
+                  <input id="ext-reposo-dias" type="number" min="1" max="365" placeholder="Días" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+                </div>
+                <div id="ext-reposo-reincorporacion" class="hidden sm:col-span-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800"></div>
+                <div class="sm:col-span-3">
+                  <label for="ext-reposo-observacion" class="block text-xs font-medium text-zinc-900 mb-1">Motivo de prórroga *</label>
+                  <input id="ext-reposo-observacion" name="observacion" type="text" maxlength="255" required placeholder="Observación de la prórroga" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-black" />
+                </div>
+              </div>
+              <div>
+                <label for="ext-reposo-documento-ivss" class="block text-xs font-medium text-zinc-900 mb-1">Constancia del IVSS de la prórroga (opcional)</label>
+                <input id="ext-reposo-documento-ivss" name="documento_ivss" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="${CLASES_INPUT_ARCHIVO_ESTANDAR}" />
+                <p class="mt-1 text-[11px] text-zinc-500">Opcional (PDF o imagen, máx. 5 MB).</p>
+              </div>
+              ${
+                mostraraForma1408EnExtension
+                  ? `
+                    <div class="rounded-xl border border-yellow-200 bg-yellow-50 p-3 space-y-1.5">
+                      <label for="ext-reposo-documento-1408" class="block text-xs font-semibold text-yellow-900">Forma 14-08 del IVSS — Expediente Médico (opcional)</label>
+                      <input id="ext-reposo-documento-1408" name="documento_14_08" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="${CLASES_INPUT_ARCHIVO_ESTANDAR}" />
+                      <p class="text-[11px] text-yellow-800">Con esta extensión se abrirá el Expediente Médico del trabajador. Puedes adjuntar la Forma 14-08 de forma opcional.</p>
+                    </div>
+                  `
+                  : ''
+              }
+              <div data-slot-cruce-extender class="hidden space-y-2"></div>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  id="btn-confirmar-extension-reposo"
+                  class="inline-flex items-center rounded-xl bg-green-600 px-4 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-green-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 cursor-pointer"
+                >
+                  Confirmar extensión
+                </button>
+              </div>
+            </form>
+          `
+          : ''
+      }
     </div>
   `;
 
   return `
     <div class="space-y-4">
       ${crearListaDetalle(baseItems)}
+      ${bloqueExpedienteMedicoHtml}
       ${bloqueExtensionHtml}
       ${historialSeccion}
     </div>
@@ -496,21 +581,96 @@ document.addEventListener('DOMContentLoaded', () => {
       const formExtender = modalDetalle.dialogo.querySelector('#form-extender-reposo');
       const inputNuevaFechaInicio = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-inicio');
       const inputNuevaFechaFin = modalDetalle.dialogo.querySelector('#ext-reposo-fecha-fin');
+      const inputDiasExtension = modalDetalle.dialogo.querySelector('#ext-reposo-dias');
+      const nodoReincorporacionExt = modalDetalle.dialogo.querySelector('#ext-reposo-reincorporacion');
       const botonConfirmarExtender = modalDetalle.dialogo.querySelector('#btn-confirmar-extension-reposo');
       const slotCruceExtender = modalDetalle.dialogo.querySelector('[data-slot-cruce-extender]');
+      const botonSubirForma1408 = modalDetalle.dialogo.querySelector('#btn-subir-forma-1408');
+      const inputForma1408Directo = modalDetalle.dialogo.querySelector('#input-forma-1408-directo');
       const fechaMinimaExtension = sumarUnDiaIso(detalle.fecha_fin);
 
-      const rangoExtension = inicializarRangoFechasDobleFormato(inputNuevaFechaInicio, inputNuevaFechaFin, {
-        minDate: fechaMinimaExtension || undefined,
+      // Actualiza el aviso de reincorporación (siguiente día hábil) reutilizando calcularFechaReincorporacionDesdeFin.
+      const actualizarReincorporacionExtension = (fechaFinIso) => {
+        if (!nodoReincorporacionExt) return;
+        const fechaReinc = fechaFinIso ? calcularFechaReincorporacionDesdeFin(fechaFinIso) : '';
+        if (!fechaReinc) {
+          nodoReincorporacionExt.textContent = '';
+          nodoReincorporacionExt.classList.add('hidden');
+          return;
+        }
+        nodoReincorporacionExt.textContent = `Reincorporación estimada: ${formatearFecha(fechaReinc)} (siguiente día hábil)`;
+        nodoReincorporacionExt.classList.remove('hidden');
+      };
+
+      // Carga opcional directa del documento Forma 14-08 al Expediente Médico del trabajador.
+      botonSubirForma1408?.addEventListener('click', async () => {
+        const archivo1408 = inputForma1408Directo?.files?.[0] || null;
+        if (!archivo1408) {
+          mostrarToast('error', 'Selecciona un archivo para cargar la Forma 14-08.');
+          return;
+        }
+        if (archivo1408.size > 5 * 1024 * 1024) {
+          mostrarToast('error', 'La Forma 14-08 supera el tamaño máximo permitido de 5 MB.');
+          return;
+        }
+
+        const datos1408 = new FormData();
+        datos1408.append('documento_14_08', archivo1408);
+
+        botonSubirForma1408.disabled = true;
+        try {
+          const respuesta1408 = await Solicitud.post(`/api/ausencias/expediente-medico/${detalle.empleado_id}`, datos1408);
+          if (!respuesta1408.ok || !respuesta1408.data?.ok) {
+            mostrarToast('error', respuesta1408.message || 'No se pudo cargar la Forma 14-08.');
+            return;
+          }
+          mostrarToast('success', respuesta1408.data.message || 'Forma 14-08 cargada correctamente en el Expediente Médico.');
+          if (inputForma1408Directo) inputForma1408Directo.value = '';
+        } finally {
+          botonSubirForma1408.disabled = false;
+        }
       });
-      if (fechaMinimaExtension) {
-        rangoExtension?.inicio?.establecerIso(fechaMinimaExtension);
+
+      const rangoExtension =
+        inputNuevaFechaInicio && inputNuevaFechaFin
+          ? inicializarRangoFechasDobleFormato(inputNuevaFechaInicio, inputNuevaFechaFin, {
+              minDate: fechaMinimaExtension || undefined,
+              alCambiarRango: (iniIso, finIso) => {
+                if (inputDiasExtension) {
+                  const diasCalc = calcularDiasEntreFechas(iniIso, finIso);
+                  inputDiasExtension.value = diasCalc > 0 ? String(diasCalc) : '';
+                }
+                actualizarReincorporacionExtension(finIso);
+              },
+            })
+          : null;
+      if (fechaMinimaExtension && rangoExtension?.inicio) {
+        rangoExtension.inicio.establecerIso(fechaMinimaExtension);
       }
+
+      // Al escribir los días de prórroga, calcula automáticamente la nueva fecha fin y la fecha de reincorporación.
+      inputDiasExtension?.addEventListener('input', () => {
+        const diasNum = Number(inputDiasExtension.value || 0);
+        const inicioIso = rangoExtension?.inicio?.obtenerIso() || fechaMinimaExtension;
+        if (!Number.isInteger(diasNum) || diasNum < 1 || !inicioIso) {
+          actualizarReincorporacionExtension('');
+          return;
+        }
+        const nuevaFinIso = sumarDiasIso(inicioIso, diasNum - 1);
+        rangoExtension?.fin?.establecerIso(nuevaFinIso, false);
+        actualizarReincorporacionExtension(nuevaFinIso);
+      });
 
       botonToggleExtender?.addEventListener('click', () => {
         formExtender?.classList.toggle('hidden');
       });
 
+      formExtender?.addEventListener('submit', (evento) => {
+        evento.preventDefault();
+        botonConfirmarExtender?.click();
+      });
+
+      // Ejecuta la extensión del reposo con soporte documental estrictamente opcional.
       botonConfirmarExtender?.addEventListener('click', async () => {
         if (!formExtender) return;
         const nuevaFechaInicioIso = rangoExtension?.inicio?.obtenerIso() || '';
@@ -518,6 +678,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const observacionExt = modalDetalle.dialogo.querySelector('#ext-reposo-observacion')?.value?.trim() || '';
         const inputArchivoIvss = modalDetalle.dialogo.querySelector('#ext-reposo-documento-ivss');
         const archivoIvss = inputArchivoIvss?.files?.[0] || null;
+        const inputArchivo1408 = modalDetalle.dialogo.querySelector('#ext-reposo-documento-1408');
+        const archivo1408 = inputArchivo1408?.files?.[0] || null;
         const confirmarCruceExt = Boolean(modalDetalle.dialogo.querySelector('#confirmar-cruce-extender')?.checked);
         const fechaFinActualIso = parsearFechaFlexible(detalle.fecha_fin)?.iso || '';
 
@@ -533,12 +695,12 @@ document.addEventListener('DOMContentLoaded', () => {
           notificarErrorFormulario(formExtender, 'Indica el motivo o detalle médico de la extensión del reposo.');
           return;
         }
-        if (!archivoIvss) {
-          notificarErrorFormulario(formExtender, 'Para extender el reposo debes adjuntar la Constancia del IVSS correspondiente.');
+        if (archivoIvss && archivoIvss.size > 5 * 1024 * 1024) {
+          notificarErrorFormulario(formExtender, 'La Constancia del IVSS supera el tamaño máximo permitido de 5 MB.');
           return;
         }
-        if (archivoIvss.size > 5 * 1024 * 1024) {
-          notificarErrorFormulario(formExtender, 'La Constancia del IVSS supera el tamaño máximo permitido de 5 MB.');
+        if (archivo1408 && archivo1408.size > 5 * 1024 * 1024) {
+          notificarErrorFormulario(formExtender, 'La Forma 14-08 supera el tamaño máximo permitido de 5 MB.');
           return;
         }
 
@@ -546,7 +708,12 @@ document.addEventListener('DOMContentLoaded', () => {
         datosExtension.append('nueva_fecha_inicio', nuevaFechaInicioIso);
         datosExtension.append('nueva_fecha_fin', nuevaFechaFinIso);
         datosExtension.append('observacion', observacionExt);
-        datosExtension.append('documento_ivss', archivoIvss);
+        if (archivoIvss) {
+          datosExtension.append('documento_ivss', archivoIvss);
+        }
+        if (archivo1408) {
+          datosExtension.append('documento_14_08', archivo1408);
+        }
         if (confirmarCruceExt) {
           datosExtension.append('confirmar_interrupcion_vacaciones', '1');
         }
@@ -588,6 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // Abre el modal de edición de ausencia leyendo fechas directamente del controlador de rango y previniendo submit nativo.
   const abrirModalEditarAusencia = async (registro, opcionesEdicion = {}) => {
     const res = await Solicitud.get(`/api/ausencias/${registro.ausencia_id}`, {
       claveCancelacion: 'ausencia-editar',
@@ -599,6 +767,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const detalle = res.data.data;
+    let rangoEditar = null;
+
     modalAccion.abrir({
       titulo: `Editar ${detalle.tipo_texto} · ${detalle.nombre_completo}`,
       subtitulo: `Cédula ${detalle.cedula}`,
@@ -610,20 +780,40 @@ document.addEventListener('DOMContentLoaded', () => {
         const editIni = dlg.querySelector('#edit-aus-inicio');
         const editFin = dlg.querySelector('#edit-aus-fin');
         const editDias = dlg.querySelector('#edit-aus-dias');
-        inicializarRangoFechasDobleFormato(editIni, editFin, {
+        const formEditar = dlg.querySelector('#form-editar-ausencia');
+
+        rangoEditar = inicializarRangoFechasDobleFormato(editIni, editFin, {
           alCambiarRango: (ini, fn) => {
             if (editDias) editDias.value = String(calcularDiasEntreFechas(ini, fn));
           },
         });
+
+        formEditar?.addEventListener('submit', (evento) => {
+          evento.preventDefault();
+          modalAccion.ejecutarConfirmacion();
+        });
       },
       alConfirmar: async (dlg) => {
         const form = dlg.querySelector('#form-editar-ausencia');
-        const inicio = form?.elements?.fecha_inicio?.value || '';
-        const fin = form?.elements?.fecha_fin?.value || '';
+        const inicio = rangoEditar?.inicio?.obtenerIso() || form?.elements?.fecha_inicio?.value || '';
+        const fin = rangoEditar?.fin?.obtenerIso() || form?.elements?.fecha_fin?.value || '';
         const dias = calcularDiasEntreFechas(inicio, fin);
 
         if (!validarRangoFechas(inicio, fin) || dias <= 0) {
           notificarErrorFormulario(form, 'La fecha fin debe ser mayor o igual a la fecha de inicio.');
+          return false;
+        }
+
+        const esPermiso = detalle.tipo_texto === 'Permiso';
+        const motivoEditado = form?.elements?.motivo?.value?.trim() || '';
+        const descripcionEditada = form?.elements?.descripcion?.value?.trim() || '';
+
+        if (esPermiso && !motivoEditado) {
+          notificarErrorFormulario(form, 'Indica el motivo del permiso antes de guardar.');
+          return false;
+        }
+        if (!esPermiso && !descripcionEditada) {
+          notificarErrorFormulario(form, 'Indica la descripción médica del reposo antes de guardar.');
           return false;
         }
 
@@ -632,11 +822,11 @@ document.addEventListener('DOMContentLoaded', () => {
           fecha_fin: fin,
           dias_ausencia: dias,
           tppermiso_id: form?.elements?.tppermiso_id?.value || null,
-          motivo: form?.elements?.motivo?.value?.trim() || '',
+          motivo: motivoEditado,
           remunerable: Boolean(form?.elements?.remunerable?.checked),
           tpreposo_id: form?.elements?.tpreposo_id?.value || null,
           doctor: form?.elements?.doctor?.value?.trim() || '',
-          descripcion: form?.elements?.descripcion?.value?.trim() || '',
+          descripcion: descripcionEditada,
           confirmar_interrupcion_vacaciones: Boolean(dlg.querySelector('#confirmar-cruce-editar')?.checked),
         };
 
@@ -986,15 +1176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (!archivoIvss) {
-        notificarErrorFormulario(
-          formulario,
-          'Para registrar un reposo médico es obligatorio adjuntar la Constancia de Reposo Médico IVSS / MPPS.'
-        );
-        return;
-      }
-
-      if (archivoIvss.size > limiteBytes) {
+      if (archivoIvss && archivoIvss.size > limiteBytes) {
         notificarErrorFormulario(formulario, 'La Constancia de Reposo Médico IVSS supera el límite de 5 MB.');
         return;
       }
@@ -1010,7 +1192,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       datosFormulario.append('doctor', medicoTratante);
       datosFormulario.append('descripcion', descripcionMedica);
-      datosFormulario.append('documento_ivss', archivoIvss);
+      if (archivoIvss) {
+        datosFormulario.append('documento_ivss', archivoIvss);
+      }
       if (archivoInforme) {
         datosFormulario.append('documento_informe_medico', archivoInforme);
       }

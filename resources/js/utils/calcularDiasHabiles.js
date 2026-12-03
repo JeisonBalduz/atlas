@@ -170,6 +170,23 @@ export const esDiaHabilInces = (fechaIso, feriadosCustom = null) => {
 };
 
 /**
+ * Calcula la primera fecha hábil INCES posterior a `fechaFin` (`YYYY-MM-DD`) para reincorporación.
+ * @param {string} fechaFin
+ * @param {Set<string>|string[]|null} [feriadosCustom]
+ * @returns {string}
+ */
+export const calcularFechaReincorporacionDesdeFin = (fechaFin, feriadosCustom = null) => {
+  const cursorReinc = parsearFechaIsoUtc(fechaFin);
+  if (!cursorReinc) return '';
+
+  do {
+    cursorReinc.setUTCDate(cursorReinc.getUTCDate() + 1);
+  } while (!esDiaHabilInces(formatearIsoUtc(cursorReinc), feriadosCustom));
+
+  return formatearIsoUtc(cursorReinc);
+};
+
+/**
  * Calcula la fecha final (último día hábil de disfrute inclusive) y la fecha de reincorporación
  * (primer día hábil posterior a `fechaFinal`) a partir de `fechaInicio` hábil y `diasHabiles >= 1`.
  *
@@ -200,14 +217,9 @@ export const calcularFechaFinalHabiles = (fechaInicio, diasHabiles, feriadosCust
 
   const fechaFinal = formatearIsoUtc(cursor);
 
-  const cursorReinc = new Date(cursor.getTime());
-  do {
-    cursorReinc.setUTCDate(cursorReinc.getUTCDate() + 1);
-  } while (!esDiaHabilInces(formatearIsoUtc(cursorReinc), feriadosCustom));
-
   return {
     fechaFinal,
-    fechaReincorporacion: formatearIsoUtc(cursorReinc),
+    fechaReincorporacion: calcularFechaReincorporacionDesdeFin(fechaFinal, feriadosCustom),
   };
 };
 
