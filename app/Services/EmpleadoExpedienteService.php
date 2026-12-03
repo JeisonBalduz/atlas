@@ -611,26 +611,76 @@ final class EmpleadoExpedienteService
     }
 
     /**
+     * Sincroniza los teléfonos de la persona aplicando cambios diferenciales:
+     * si los números y el indicador de emergencia no cambiaron, no ejecuta DELETE/INSERT innecesarios ni ensucia auditoría.
+     *
      * @param array{modo: 'lista'|'legacy'|'ninguno', items?: list<array{numero_telefono: string, emergencia: bool}>, principal?: string, emergencia?: string} $datosTelefonos
      */
     private function sincronizarTelefonosPersona(int $personaId, array $datosTelefonos): void
     {
         if ($datosTelefonos['modo'] === 'lista') {
-            $items = $datosTelefonos['items'] ?? [];
+            $itemsCrudos = $datosTelefonos['items'] ?? [];
             $conteoEmergencia = 0;
+            $nuevosNormalizados = [];
 
-            TelefonoPersonasModel::query()->where('persona_id', $personaId)->delete();
-
-            foreach ($items as $item) {
+            foreach ($itemsCrudos as $item) {
+                $numero = trim($item['numero_telefono']);
+                if ($numero === '') {
+                    continue;
+                }
                 $esEmergencia = $item['emergencia'] && $conteoEmergencia === 0;
                 if ($esEmergencia) {
                     $conteoEmergencia++;
                 }
+                $nuevosNormalizados[] = [
+                    'numero_telefono' => $numero,
+                    'emergencia' => $esEmergencia,
+                ];
+            }
 
+            $existentes = TelefonoPersonasModel::query()
+                ->where('persona_id', $personaId)
+                ->orderBy('telefono_id')
+                ->get();
+
+            // Comparar conjunto actual vs entrante; si son idénticos, no tocar la tabla
+            $claveItem = static fn (string $num, bool $emg): string => trim($num) . '|' . ($emg ? '1' : '0');
+            $mapaExistentes = [];
+            foreach ($existentes as $telModel) {
+                $clave = $claveItem((string) $telModel->numero_telefono, (bool) $telModel->emergencia);
+                $mapaExistentes[$clave][] = $telModel;
+            }
+
+            $pendientesCrear = [];
+            foreach ($nuevosNormalizados as $nuevoItem) {
+                $clave = $claveItem($nuevoItem['numero_telefono'], $nuevoItem['emergencia']);
+                if (!empty($mapaExistentes[$clave])) {
+                    array_shift($mapaExistentes[$clave]);
+                } else {
+                    $pendientesCrear[] = $nuevoItem;
+                }
+            }
+
+            $idsEliminar = [];
+            foreach ($mapaExistentes as $sobrantes) {
+                foreach ($sobrantes as $sobranteModel) {
+                    $idsEliminar[] = (int) $sobranteModel->telefono_id;
+                }
+            }
+
+            if ($idsEliminar === [] && $pendientesCrear === []) {
+                return;
+            }
+
+            if ($idsEliminar !== []) {
+                TelefonoPersonasModel::query()->whereIn('telefono_id', $idsEliminar)->delete();
+            }
+
+            foreach ($pendientesCrear as $crearItem) {
                 TelefonoPersonasModel::query()->create([
                     'persona_id' => $personaId,
-                    'numero_telefono' => $item['numero_telefono'],
-                    'emergencia' => $esEmergencia,
+                    'numero_telefono' => $crearItem['numero_telefono'],
+                    'emergencia' => $crearItem['emergencia'],
                 ]);
             }
 
@@ -638,8 +688,8 @@ final class EmpleadoExpedienteService
         }
 
         if ($datosTelefonos['modo'] === 'legacy') {
-            $principal = $datosTelefonos['principal'] ?? '';
-            $emergencia = $datosTelefonos['emergencia'] ?? '';
+            $principal = trim($datosTelefonos['principal'] ?? '');
+            $emergencia = trim($datosTelefonos['emergencia'] ?? '');
 
             if ($principal !== '') {
                 TelefonoPersonasModel::query()->updateOrCreate(
@@ -649,12 +699,24 @@ final class EmpleadoExpedienteService
             }
 
             if ($emergencia !== '') {
-                TelefonoPersonasModel::query()->where('persona_id', $personaId)->where('emergencia', true)->delete();
-                TelefonoPersonasModel::query()->create([
-                    'persona_id' => $personaId,
-                    'numero_telefono' => $emergencia,
-                    'emergencia' => true,
-                ]);
+                $emergenciaActual = TelefonoPersonasModel::query()
+                    ->where('persona_id', $personaId)
+                    ->where('emergencia', true)
+                    ->orderBy('telefono_id')
+                    ->first();
+
+                if ($emergenciaActual instanceof TelefonoPersonasModel) {
+                    if (trim((string) $emergenciaActual->numero_telefono) !== $emergencia) {
+                        $emergenciaActual->numero_telefono = $emergencia;
+                        $emergenciaActual->save();
+                    }
+                } else {
+                    TelefonoPersonasModel::query()->create([
+                        'persona_id' => $personaId,
+                        'numero_telefono' => $emergencia,
+                        'emergencia' => true,
+                    ]);
+                }
             }
 
             if (TelefonoPersonasModel::query()->where('persona_id', $personaId)->where('emergencia', true)->count() > 1) {
