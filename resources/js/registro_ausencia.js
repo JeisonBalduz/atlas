@@ -43,7 +43,14 @@ const sumarDiasIso = (fechaCruda, dias = 1) => {
 };
 const sumarUnDiaIso = (fechaCruda) => sumarDiasIso(fechaCruda, 1);
 
-const renderDetalleAusencia = (detalle) => {
+const renderDetalleAusencia = (detalle, mensajeExito = '') => {
+  const alertaExitoHtml = mensajeExito
+    ? crearAlertaConfirmacion({
+        variante: 'green',
+        icono: 'check-circle-2',
+        mensajeHtml: escaparHtml(mensajeExito),
+      })
+    : '';
   const familiarItem = detalle.familiar
     ? [
         {
@@ -230,6 +237,7 @@ const renderDetalleAusencia = (detalle) => {
 
   return `
     <div class="space-y-4">
+      ${alertaExitoHtml}
       ${crearListaDetalle(baseItems)}
       ${bloqueExpedienteMedicoHtml}
       ${bloqueExtensionHtml}
@@ -549,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
   inputInicio?.addEventListener('change', actualizarDias);
   inputFin?.addEventListener('change', actualizarDias);
 
-  const verDetalleAusencia = async (registro) => {
+  const verDetalleAusencia = async (registro, mensajeExito = '') => {
     modalDetalle.abrir({
       titulo: `${registro.tipo_texto || 'Ausencia'} · ${registro.nombre_completo || 'Trabajador'}`,
       subtitulo: `${formatearFecha(registro.fecha_inicio)} al ${formatearFecha(registro.fecha_fin)} · ${registro.dias_ausencia} días`,
@@ -571,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalDetalle.abrir({
       titulo: `${detalle.tipo_texto} · ${detalle.nombre_completo}`,
       subtitulo: `${formatearFecha(detalle.fecha_inicio)} al ${formatearFecha(detalle.fecha_fin)} · ${detalle.dias_ausencia} días`,
-      contenidoHtml: renderDetalleAusencia(detalle),
+      contenidoHtml: renderDetalleAusencia(detalle, mensajeExito),
       mostrarConfirmar: false,
       alConfirmar: null,
     });
@@ -740,14 +748,18 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
 
-          notificarExitoFormulario(formExtender, respuestaExt.data.message || 'Reposo médico extendido correctamente.');
+          const mensajeExitoExt = respuestaExt.data.message || 'Reposo médico extendido correctamente.';
           await cargarAusencias();
-          await verDetalleAusencia({
-            ...registro,
-            fecha_inicio: nuevaFechaInicioIso,
-            fecha_fin: nuevaFechaFinIso,
-            dias_ausencia: respuestaExt.data?.data?.dias_ausencia ?? registro.dias_ausencia,
-          });
+          await verDetalleAusencia(
+            {
+              ...registro,
+              fecha_inicio: nuevaFechaInicioIso,
+              fecha_fin: nuevaFechaFinIso,
+              dias_ausencia: respuestaExt.data?.data?.dias_ausencia ?? registro.dias_ausencia,
+            },
+            mensajeExitoExt
+          );
+          mostrarToast('success', mensajeExitoExt);
         } finally {
           botonConfirmarExtender.disabled = false;
         }
