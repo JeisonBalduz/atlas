@@ -61,16 +61,10 @@ const renderDetalleAusencia = (detalle, mensajeExito = '') => {
       ]
     : [];
 
-  const historialSeccion = `
-    <div class="space-y-2 pt-1">
-      <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Historial y soportes documentales</p>
-      ${renderHistorialAusencia(detalle.historial)}
-    </div>
-  `;
-
   if (detalle.tipo_texto === 'Permiso') {
     return `
       <div class="space-y-4">
+        ${alertaExitoHtml}
         ${crearListaDetalle([
           ...familiarItem,
           { etiqueta: 'Tipo de permiso', valorHtml: detalle.tipo_catalogo || 'Permiso administrativo' },
@@ -82,7 +76,6 @@ const renderDetalleAusencia = (detalle, mensajeExito = '') => {
           { etiqueta: 'Fecha de solicitud', valorHtml: formatearFecha(detalle.fecha_solicitud) },
           { etiqueta: 'Motivo', valorHtml: detalle.motivo || '—', anchoCompleto: true },
         ])}
-        ${historialSeccion}
       </div>
     `;
   }
@@ -117,32 +110,15 @@ const renderDetalleAusencia = (detalle, mensajeExito = '') => {
 
   const bloqueExpedienteMedicoHtml = expedienteAbierto
     ? `
-      <div class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Expediente Médico Abierto</p>
-            <p class="text-xs text-yellow-800">El trabajador alcanzó <strong>${totalRepososEmpleado}</strong> reposos. Su Expediente Médico está disponible en <strong>DocumentosInces</strong>.</p>
-          </div>
-          <a href="/archivos" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 transition">
-            <i data-lucide="folder-open" class="h-3.5 w-3.5" aria-hidden="true"></i>
-            <span>Ver en Expediente</span>
-          </a>
+      <div class="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-yellow-900">Expediente Médico Abierto</p>
+          <p class="text-xs text-yellow-800">El trabajador alcanzó <strong>${totalRepososEmpleado}</strong> reposos. Puedes gestionar sus documentos desde el <strong>Historial</strong> o el Explorador.</p>
         </div>
-        <div class="pt-2 border-t border-yellow-200 space-y-2">
-          <label for="input-forma-1408-directo" class="block text-xs font-medium text-yellow-900">Cargar documento Forma 14-08 (opcional)</label>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <input id="input-forma-1408-directo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="${CLASES_INPUT_ARCHIVO_ESTANDAR} flex-1" />
-            <button
-              type="button"
-              id="btn-subir-forma-1408"
-              class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-medium text-white hover:bg-marca-700 transition cursor-pointer"
-            >
-              <i data-lucide="upload" class="h-3.5 w-3.5" aria-hidden="true"></i>
-              <span>Subir 14-08</span>
-            </button>
-          </div>
-          <p class="text-[11px] text-yellow-800">Opcional (PDF o imagen, máx. 5 MB). Se archivará dentro de la carpeta Expediente Médico del trabajador.</p>
-        </div>
+        <a href="/archivos" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 transition">
+          <i data-lucide="folder-open" class="h-3.5 w-3.5" aria-hidden="true"></i>
+          <span>Ver en Expediente</span>
+        </a>
       </div>
     `
     : '';
@@ -241,7 +217,6 @@ const renderDetalleAusencia = (detalle, mensajeExito = '') => {
       ${crearListaDetalle(baseItems)}
       ${bloqueExpedienteMedicoHtml}
       ${bloqueExtensionHtml}
-      ${historialSeccion}
     </div>
   `;
 };
@@ -593,8 +568,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const nodoReincorporacionExt = modalDetalle.dialogo.querySelector('#ext-reposo-reincorporacion');
       const botonConfirmarExtender = modalDetalle.dialogo.querySelector('#btn-confirmar-extension-reposo');
       const slotCruceExtender = modalDetalle.dialogo.querySelector('[data-slot-cruce-extender]');
-      const botonSubirForma1408 = modalDetalle.dialogo.querySelector('#btn-subir-forma-1408');
-      const inputForma1408Directo = modalDetalle.dialogo.querySelector('#input-forma-1408-directo');
       const fechaMinimaExtension = sumarUnDiaIso(detalle.fecha_fin);
 
       // Actualiza el aviso de reincorporación (siguiente día hábil) reutilizando calcularFechaReincorporacionDesdeFin.
@@ -609,35 +582,6 @@ document.addEventListener('DOMContentLoaded', () => {
         nodoReincorporacionExt.textContent = `Reincorporación estimada: ${formatearFecha(fechaReinc)} (siguiente día hábil)`;
         nodoReincorporacionExt.classList.remove('hidden');
       };
-
-      // Carga opcional directa del documento Forma 14-08 al Expediente Médico del trabajador.
-      botonSubirForma1408?.addEventListener('click', async () => {
-        const archivo1408 = inputForma1408Directo?.files?.[0] || null;
-        if (!archivo1408) {
-          mostrarToast('error', 'Selecciona un archivo para cargar la Forma 14-08.');
-          return;
-        }
-        if (archivo1408.size > 5 * 1024 * 1024) {
-          mostrarToast('error', 'La Forma 14-08 supera el tamaño máximo permitido de 5 MB.');
-          return;
-        }
-
-        const datos1408 = new FormData();
-        datos1408.append('documento_14_08', archivo1408);
-
-        botonSubirForma1408.disabled = true;
-        try {
-          const respuesta1408 = await Solicitud.post(`/api/ausencias/expediente-medico/${detalle.empleado_id}`, datos1408);
-          if (!respuesta1408.ok || !respuesta1408.data?.ok) {
-            mostrarToast('error', respuesta1408.message || 'No se pudo cargar la Forma 14-08.');
-            return;
-          }
-          mostrarToast('success', respuesta1408.data.message || 'Forma 14-08 cargada correctamente en el Expediente Médico.');
-          if (inputForma1408Directo) inputForma1408Directo.value = '';
-        } finally {
-          botonSubirForma1408.disabled = false;
-        }
-      });
 
       const rangoExtension =
         inputNuevaFechaInicio && inputNuevaFechaFin
@@ -959,6 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const registros = Array.isArray(payload.registros) ? payload.registros : [];
+    const expMedico = payload.expediente_medico || null;
     registrosHistorialCache = registros;
     if (nodoConteo) {
       nodoConteo.textContent = `${registros.length} registro(s) en historial`;
@@ -968,12 +913,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (registros.length === 0) {
         nodoLista.innerHTML = '<li class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-zinc-500">El trabajador no posee permisos ni reposos registrados.</li>';
       } else {
+        let expedienteMostrado = false;
         nodoLista.innerHTML = registros
           .map((itemHistorial) => {
             const esPermiso = itemHistorial.tipo_texto === 'Permiso';
             const badgeFamiliar = itemHistorial.es_familiar && itemHistorial.familiar
               ? crearBadge(`Familiar: ${escaparHtml(itemHistorial.familiar.nombre_completo || 'Familiar')}`, 'yellow')
               : '';
+            const tieneExtension = Array.isArray(itemHistorial.historial) && itemHistorial.historial.some((ev) => ev.tipo_evento === 'EXTENSION');
+            const pasarExpediente = !esPermiso && !expedienteMostrado && (Boolean(expMedico?.abierto) || tieneExtension);
+            if (pasarExpediente) {
+              expedienteMostrado = true;
+            }
             return `
               <li class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -996,7 +947,12 @@ document.addEventListener('DOMContentLoaded', () => {
                   Duración: <strong class="text-zinc-900">${Number(itemHistorial.dias_ausencia ?? 0)} días</strong>
                 </p>
                 ${itemHistorial.detalle ? `<p class="text-xs text-zinc-500">${escaparHtml(itemHistorial.detalle)}</p>` : ''}
-                ${renderHistorialAusencia(itemHistorial.historial || [])}
+                ${renderHistorialAusencia(itemHistorial.historial || [], {
+                  permitirAdjuntar: true,
+                  tipoTexto: itemHistorial.tipo_texto,
+                  expedienteMedico: pasarExpediente ? expMedico : null,
+                  empleadoId,
+                })}
               </li>
             `;
           })
@@ -1008,16 +964,83 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide?.createIcons();
   };
 
-  document.getElementById('lista-historial-ausencias-empleado')?.addEventListener('click', (evento) => {
+  document.getElementById('lista-historial-ausencias-empleado')?.addEventListener('click', async (evento) => {
     const botonEditar = evento.target.closest('button[data-editar-ausencia-id]');
-    if (!botonEditar) return;
-    const ausenciaId = Number(botonEditar.dataset.editarAusenciaId || 0);
-    const registroObjetivo = registrosHistorialCache.find((item) => Number(item.ausencia_id) === ausenciaId);
-    if (!registroObjetivo) return;
+    if (botonEditar) {
+      const ausenciaId = Number(botonEditar.dataset.editarAusenciaId || 0);
+      const registroObjetivo = registrosHistorialCache.find((item) => Number(item.ausencia_id) === ausenciaId);
+      if (!registroObjetivo) return;
 
-    abrirModalEditarAusencia(registroObjetivo, {
-      alGuardar: () => abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo),
-    });
+      abrirModalEditarAusencia(registroObjetivo, {
+        alGuardar: () => abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo),
+      });
+      return;
+    }
+
+    // Carga posterior de soporte documental (IVSS / justificativo) en un evento del historial
+    const botonAdjuntar = evento.target.closest('button[data-btn-adjuntar-historial]');
+    if (botonAdjuntar) {
+      const histId = Number(botonAdjuntar.dataset.btnAdjuntarHistorial || 0);
+      const inputArchivo = document.querySelector(`[data-input-adjuntar-historial="${histId}"]`);
+      const archivo = inputArchivo?.files?.[0] || null;
+      if (!histId || !archivo) {
+        mostrarToast('error', 'Selecciona un archivo (PDF o imagen) para adjuntar como soporte.');
+        return;
+      }
+      if (archivo.size > 5 * 1024 * 1024) {
+        mostrarToast('error', 'El archivo supera el tamaño máximo permitido de 5 MB.');
+        return;
+      }
+
+      const datosSoporte = new FormData();
+      datosSoporte.append('documento_soporte', archivo);
+
+      botonAdjuntar.disabled = true;
+      try {
+        const respuestaSoporte = await Solicitud.post(`/api/ausencias/historial-documento/${histId}`, datosSoporte);
+        if (!respuestaSoporte.ok || !respuestaSoporte.data?.ok) {
+          mostrarToast('error', respuestaSoporte.message || 'No se pudo cargar el soporte documental.');
+          return;
+        }
+        mostrarToast('success', respuestaSoporte.data.message || 'Soporte documental cargado correctamente.');
+        await abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo);
+      } finally {
+        botonAdjuntar.disabled = false;
+      }
+      return;
+    }
+
+    // Carga o reemplazo de la Forma 14-08 dentro del Expediente Médico desde el modal Historial
+    const botonSubir1408 = evento.target.closest('button[data-btn-hist-subir-1408]');
+    if (botonSubir1408) {
+      const empIdTarget = Number(botonSubir1408.dataset.btnHistSubir1408 || empleadoIdHistorialActivo);
+      const input1408 = document.getElementById('input-hist-forma-1408');
+      const archivo1408 = input1408?.files?.[0] || null;
+      if (!empIdTarget || !archivo1408) {
+        mostrarToast('error', 'Selecciona el archivo de la Forma 14-08 para cargarlo.');
+        return;
+      }
+      if (archivo1408.size > 5 * 1024 * 1024) {
+        mostrarToast('error', 'La Forma 14-08 supera el tamaño máximo permitido de 5 MB.');
+        return;
+      }
+
+      const datos1408 = new FormData();
+      datos1408.append('documento_14_08', archivo1408);
+
+      botonSubir1408.disabled = true;
+      try {
+        const res1408 = await Solicitud.post(`/api/ausencias/expediente-medico/${empIdTarget}`, datos1408);
+        if (!res1408.ok || !res1408.data?.ok) {
+          mostrarToast('error', res1408.message || 'No se pudo cargar la Forma 14-08.');
+          return;
+        }
+        mostrarToast('success', res1408.data.message || 'Forma 14-08 cargada correctamente en el Expediente Médico.');
+        await abrirHistorialEmpleadoAusencias(empleadoIdHistorialActivo, nombreHistorialActivo);
+      } finally {
+        botonSubir1408.disabled = false;
+      }
+    }
   });
 
   vincularBotonRefrescarTabla({

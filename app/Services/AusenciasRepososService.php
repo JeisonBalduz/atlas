@@ -108,6 +108,55 @@ final class AusenciasRepososService extends BaseVistaService
             'expediente_medico_abierto' => $expedienteAbierto,
         ];
     }
+
+    /**
+     * Devuelve el estado detallado del Expediente Médico del trabajador (documento de apertura y Forma 14-08)
+     * para mostrar en el modal de Historial tanto los documentos cargados como los pendientes.
+     *
+     * @return array{
+     *     abierto: bool,
+     *     total_reposos: int,
+     *     documento_apertura: array{documentos_id: int, nombre_original: string, url_documento: string}|null,
+     *     documento_14_08: array{documentos_id: int, nombre_original: string, url_documento: string}|null
+     * }
+     */
+    public function obtenerEstadoExpedienteMedico(int $empleadoId): array
+    {
+        $resumen = $this->resumenRepososEmpleado($empleadoId);
+        $docApertura = null;
+        $doc1408 = null;
+
+        if ($empleadoId > 0) {
+            $docs = DB::table('empleados AS emp')
+                ->join('documentos AS doc', 'doc.persona_id', '=', 'emp.persona_id')
+                ->where('emp.empleado_id', $empleadoId)
+                ->where('doc.estatus_documento', 'Vigente')
+                ->where('doc.ruta', 'like', '%/expediente-medico/%')
+                ->orderByDesc('doc.documentos_id')
+                ->get(['doc.documentos_id', 'doc.codigo', 'doc.nombre_original']);
+
+            foreach ($docs as $doc) {
+                $codigo = strtoupper((string) ($doc->codigo ?? ''));
+                $item = [
+                    'documentos_id' => (int) $doc->documentos_id,
+                    'nombre_original' => (string) ($doc->nombre_original ?? 'Documento'),
+                    'url_documento' => '/documentos/' . (int) $doc->documentos_id,
+                ];
+                if ($docApertura === null && str_starts_with($codigo, 'EM')) {
+                    $docApertura = $item;
+                } elseif ($doc1408 === null && str_starts_with($codigo, 'F14-')) {
+                    $doc1408 = $item;
+                }
+            }
+        }
+
+        return [
+            'abierto' => $resumen['expediente_medico_abierto'] || $resumen['debe_abrir_expediente_medico'],
+            'total_reposos' => $resumen['total_reposos_empleado'],
+            'documento_apertura' => $docApertura,
+            'documento_14_08' => $doc1408,
+        ];
+    }
     /**
      * Conteos reales desde PostgreSQL para las cards superiores del módulo de ausencias.
      *
@@ -823,8 +872,8 @@ final class AusenciasRepososService extends BaseVistaService
             ->leftJoin('documentos AS doc', 'doc.documentos_id', '=', 'ha.documento_id')
             ->leftJoin('tipo_documentos AS tdoc', 'tdoc.tpdocumentos_id', '=', 'doc.tipo_documento_id')
             ->whereIn('ha.ausencia_id', $idsLimpios)
-            ->orderBy('ha.fecha_registro', 'asc')
-            ->orderBy('ha.historial_ausencia_id', 'asc')
+            ->orderBy('ha.fecha_registro', 'desc')
+            ->orderBy('ha.historial_ausencia_id', 'desc')
             ->get([
                 'ha.ausencia_id',
                 'ha.historial_ausencia_id',

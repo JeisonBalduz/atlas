@@ -78,6 +78,7 @@ $router->group('/api', function (Router $router): void {
     $router->get('/ausencias/familiares-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'familiaresEmpleado']);
     $router->post('/ausencias/extender/@id:[0-9]+', [RegistroAusenciaController::class, 'extenderReposo']);
     $router->post('/ausencias/expediente-medico/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'subirForma1408']);
+    $router->post('/ausencias/historial-documento/@historialId:[0-9]+', [RegistroAusenciaController::class, 'adjuntarDocumentoHistorial']);
     $router->get('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'show']);
     $router->post('/ausencias', [RegistroAusenciaController::class, 'store']);
     $router->put('/ausencias/@id:[0-9]+', [RegistroAusenciaController::class, 'update']);

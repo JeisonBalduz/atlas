@@ -128,10 +128,12 @@ final class RegistroAusenciaController extends BaseController
             }
 
             $registros = $this->ausenciasService->obtenerHistorialPorEmpleado($empId);
+            $expedienteMedico = $this->ausenciasService->obtenerEstadoExpedienteMedico($empId);
 
             $this->jsonOk([
                 'perfil' => $perfil,
                 'registros' => $registros,
+                'expediente_medico' => $expedienteMedico,
             ]);
         } catch (Throwable) {
             $this->jsonError('No se pudo consultar el historial de ausencias del trabajador.', 500);
@@ -742,6 +744,64 @@ final class RegistroAusenciaController extends BaseController
             ], 'Documento Forma 14-08 cargado correctamente en el Expediente Médico del trabajador.', 201);
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo cargar la Forma 14-08 en el Expediente Médico.', 422);
+        }
+    }
+
+    /**
+     * [POST] Adjunta posteriormente un soporte documental (Constancia IVSS o justificativo) a un evento
+     * de `historial_ausencias` que fue registrado o extendido sin archivo adjunto.
+     */
+    public function adjuntarDocumentoHistorial(string $historialId): void
+    {
+        $histId = $this->idPositivo($historialId, 'evento de historial');
+        if ($histId === null) {
+            return;
+        }
+
+        if ($this->gestorDocumentos === null) {
+            $this->jsonError('Servicio de carga documental no disponible.', 500);
+            return;
+        }
+
+        try {
+            $archivo = $this->archivoSubido('documento_soporte') ?? $this->archivoSubido('documento_ivss');
+            if (!$this->tieneArchivoAdjunto($archivo) || $archivo === null) {
+                $this->jsonError('Selecciona un archivo (PDF o imagen) para adjuntar como soporte.', 422);
+                return;
+            }
+
+            $evento = DB::table('historial_ausencias AS ha')
+                ->join('ausencia_justificada AS aj', 'aj.ausencia_id', '=', 'ha.ausencia_id')
+                ->where('ha.historial_ausencia_id', $histId)
+                ->first(['ha.historial_ausencia_id', 'aj.empleado_id', 'aj.familia_id', 'aj.tipo_ausencia']);
+
+            if ($evento === null) {
+                $this->jsonError('Evento de historial no encontrado.', 404);
+                return;
+            }
+
+            $tipoDocId = (int) $evento->tipo_ausencia === AusenciaJustificadaModel::TIPO_REPOSO
+                ? AusenciasRepososService::TIPO_DOC_REPOSO_IVSS
+                : AusenciasRepososService::TIPO_DOC_SOPORTE_PERMISO_DEFAULT;
+
+            $familiaId = $evento->familia_id !== null && (int) $evento->familia_id > 0
+                ? (int) $evento->familia_id
+                : null;
+
+            $documento = $this->gestorDocumentos->subir($archivo, $tipoDocId, (int) $evento->empleado_id, $familiaId);
+
+            DB::table('historial_ausencias')
+                ->where('historial_ausencia_id', $histId)
+                ->update(['documento_id' => (int) $documento->documentos_id]);
+
+            $this->jsonOk([
+                'historial_ausencia_id' => $histId,
+                'documento_id' => (int) $documento->documentos_id,
+                'nombre_original' => (string) $documento->nombre_original,
+                'url_documento' => '/documentos/' . (int) $documento->documentos_id,
+            ], 'Soporte documental cargado correctamente en el historial.', 201);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo adjuntar el soporte documental al historial.', 422);
         }
     }
 
