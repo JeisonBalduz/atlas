@@ -22,6 +22,7 @@ final class ElegibilidadBeneficiosService
      */
     private const REGLAS_ELEGIBILIDAD = [
         // --- MIXTOS (Empleado + Familiar) ---
+        // #19 Servicio Médico Primario Preventivo y Primeros Auxilios [ACTIVO]
         19 => [
             'ambito' => 'ambos',
             'clausula' => 'Cláusulas 39 y 60',
@@ -36,6 +37,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Atención médica primaria preventiva y traslado de emergencia para el grupo familiar.',
             ],
         ],
+        // #20 Ayudas Especiales para Tratamientos Correctivos (Lentes, Prótesis y Órtesis) [DESACTIVADO]
         20 => [
             'ambito' => 'ambos',
             'clausula' => 'Cláusula 40',
@@ -52,6 +54,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Cubre cónyuge y padres sin límite de edad, hijos/hijas ≤ 25 años o con discapacidad sin límite.',
             ],
         ],
+        // #21 Plan de Asistencia Médica (HCM, Póliza de Vida, Accidentes y Servicios Funerarios) [ACTIVO]
         21 => [
             'ambito' => 'ambos',
             'clausula' => 'Cláusula 41',
@@ -68,6 +71,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'HCM y Funerarios: cónyuge y padres sin límite, hijos/hijas ≤ 27 años o con discapacidad (CONAPDIS) sin límite.',
             ],
         ],
+        // #32 Actividades de Fin de Año [ACTIVO]
         32 => [
             'ambito' => 'ambos',
             'clausula' => 'Cláusula 54',
@@ -84,6 +88,7 @@ final class ElegibilidadBeneficiosService
         ],
 
         // --- EXCLUSIVOS DEL EMPLEADO ---
+        // #1 Asignación de Uniformes y Dotación de Trabajo [ACTIVO]
         1 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 11',
@@ -93,6 +98,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en nómina según cargo y área de labores.',
             ],
         ],
+        // #2 Gastos de Movilización Local [DESACTIVADO]
         2 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 12',
@@ -102,6 +108,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo autorizado para movilización fuera de sede natural.',
             ],
         ],
+        // #3 Viáticos y Asignaciones de Viaje [DESACTIVADO]
         3 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 13',
@@ -111,6 +118,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en comisión de viaje institucional.',
             ],
         ],
+        // #4 Permisos Remunerados (Estudios, Médicos, Personales y Familiares) [ACTIVO]
         4 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 14',
@@ -120,6 +128,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en nómina para permisos remunerados contractuales.',
             ],
         ],
+        // #5 Prima de Profesionalización [DESACTIVADO]
         5 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 24',
@@ -130,6 +139,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo con nivel académico TSU, Universitario o Postgrado acreditado.',
             ],
         ],
+        // #6 Prima por Antigüedad [DESACTIVADO]
         6 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 25',
@@ -140,6 +150,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo con antigüedad ≥ 1 año de servicio.',
             ],
         ],
+        // #7 Evaluación de Desempeño y Eficiencia [DESACTIVADO]
         7 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 26',
@@ -149,6 +160,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo sujeto a evaluación semestral de desempeño.',
             ],
         ],
+        // #8 Bono de Producción y Recaudación [DESACTIVADO]
         8 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 27',
@@ -158,6 +170,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en nómina para bono anual de producción y recaudación.',
             ],
         ],
+        // #9 Compensación por Sustitución [DESACTIVADO]
         9 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 28',
@@ -167,6 +180,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo que cubra suplencia o sustitución de cargo.',
             ],
         ],
+        // #10 Vacaciones Colectivas y Bono Vacacional [DESACTIVADO]
         10 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 29',
@@ -176,6 +190,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en nómina con derecho a disfrute y bono vacacional.',
             ],
         ],
+        // #11 Bonificación de Fin de Año [DESACTIVADO]
         11 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 30',
@@ -185,6 +200,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo, jubilado o pensionado para bonificación de fin de año.',
             ],
         ],
+        // #12 Prestaciones Sociales e Intereses [DESACTIVADO]
         12 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 31',
@@ -194,6 +210,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo bajo régimen de prestaciones sociales LOTTT.',
             ],
         ],
+        // #13 Beneficio de Alimentación (Tickets / Carga Electrónica) y Complemento [DESACTIVADO]
         13 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 32',
@@ -203,6 +220,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en nómina con beneficio mensual de alimentación.',
             ],
         ],
+        // #14 Servicio de Comedores [ACTIVO]
         14 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 33',
@@ -212,6 +230,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Acceso al servicio institucional de comedores para activos, jubilados y pensionados.',
             ],
         ],
+        // #15 Aporte de Caja de Ahorros e Incentivo al Ahorro [DESACTIVADO]
         15 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusulas 34–35',
@@ -222,6 +241,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Caja de Ahorros (activos/jubilados/pensionados; incentivo anual requiere ≥ 3 meses de antigüedad).',
             ],
         ],
+        // #16 Bonificación por Años de Servicio (Quinquenios) [DESACTIVADO]
         16 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 36',
@@ -232,6 +252,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo con ≥ 5 años de servicio (quinquenio cumplido).',
             ],
         ],
+        // #17 Ayuda para Mantenimiento de Vehículos y Motos [ACTIVO]
         17 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 37',
@@ -241,6 +262,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo con vehículo/moto asignado a labores.',
             ],
         ],
+        // #18 Plan Socialista de Ayuda y Solidaridad en Vivienda y Hábitat [DESACTIVADO]
         18 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 38',
@@ -250,6 +272,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo elegible para Plan de Vivienda y Hábitat.',
             ],
         ],
+        // #22 Juegos Deportivos y Eventos de Recreación [DESACTIVADO]
         22 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusulas 43–44',
@@ -259,6 +282,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Juegos deportivos y eventos recreativos para activos, jubilados y pensionados.',
             ],
         ],
+        // #23 Ayuda por Matrimonio o Unión Estable de Hecho [DESACTIVADO]
         23 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 45',
@@ -269,6 +293,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Titular activo con estado civil Casado o Unión Estable de Hecho.',
             ],
         ],
+        // #33 Suministro de Leche por Exposición a Sustancias Nocivas [ACTIVO]
         33 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 59',
@@ -279,6 +304,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo expuesto a sustancias nocivas, talleres o mantenimiento operativo.',
             ],
         ],
+        // #34 Plan Integral de Formación, Autoformación y Mejoramiento Técnico-Profesional [ACTIVO]
         34 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 63',
@@ -288,6 +314,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en plan de formación y mejoramiento técnico-profesional.',
             ],
         ],
+        // #35 Contribución para Adquisición de Textos y Útiles Escolares del Trabajador [DESACTIVADO]
         35 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 67',
@@ -297,6 +324,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo cursando estudios en cualquier nivel (exige constancia y horario).',
             ],
         ],
+        // #36 Beca o Contribución Social para Estudios de Pregrado y Postgrado [DESACTIVADO]
         36 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusula 68',
@@ -306,6 +334,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo cursando estudios universitarios de pregrado o postgrado.',
             ],
         ],
+        // #37 Bono Familiar, Medicinas y Plan de Esparcimiento para Jubilados y Pensionados [DESACTIVADO]
         37 => [
             'ambito' => 'empleado',
             'clausula' => 'Cláusulas 87–89',
@@ -318,6 +347,7 @@ final class ElegibilidadBeneficiosService
         ],
 
         // --- EXCLUSIVOS DE FAMILIARES ---
+        // #24 Ayuda por Nacimiento y Adopción [DESACTIVADO]
         24 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 46',
@@ -328,6 +358,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija recién nacido o recién adoptado (≤ 1 año de edad / registro reciente).',
             ],
         ],
+        // #25 Centro de Educación Inicial y Preescolar / Subsidio de Matriz y Mensualidad [ACTIVO]
         25 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 47',
@@ -338,6 +369,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija ≤ 6 años en educación inicial o preescolar.',
             ],
         ],
+        // #26 Prima por Hijos e Hijas [DESACTIVADO]
         26 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 48',
@@ -348,6 +380,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija ≤ 6 años registrado en carga familiar.',
             ],
         ],
+        // #27 Ayuda a Hijos e Hijas con Discapacidad o Diversidad Funcional [DESACTIVADO]
         27 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 49',
@@ -358,6 +391,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo/hija (o hermano dependiente) con discapacidad certificada CONAPDIS, sin límite de edad.',
             ],
         ],
+        // #28 Ayuda para Útiles Escolares [DESACTIVADO]
         28 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 50',
@@ -370,6 +404,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija estudiante ≤ 25 años (tramo Primaria/Liceo ≤ 17 o Universitario 18–25).',
             ],
         ],
+        // #29 Becas de Estudio para Hijos e Hijas [DESACTIVADO]
         29 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 51',
@@ -382,6 +417,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija estudiante ≤ 25 años en Primaria, Media o Universitaria.',
             ],
         ],
+        // #30 Ayuda para Juguetes y Día del Niño [DESACTIVADO]
         30 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 52',
@@ -392,6 +428,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Hijo o hija ≤ 12 años (Juguetes navideños y Día del Niño).',
             ],
         ],
+        // #31 Plan Vacacional para Hijos e Hijas [ACTIVO]
         31 => [
             'ambito' => 'familiar',
             'clausula' => 'Cláusula 53',
@@ -656,9 +693,16 @@ final class ElegibilidadBeneficiosService
      */
     private function obtenerCatalogoBeneficios(): array
     {
-        $filas = DB::table('tipo_beneficios')
-            ->orderBy('tpbeneficio_id')
-            ->get(['tpbeneficio_id', 'tipo_beneficio']);
+        try {
+            $filas = DB::table('tipo_beneficios')
+                ->where('estatus', 1)
+                ->orderBy('tpbeneficio_id')
+                ->get(['tpbeneficio_id', 'tipo_beneficio']);
+        } catch (\Throwable) {
+            $filas = DB::table('tipo_beneficios')
+                ->orderBy('tpbeneficio_id')
+                ->get(['tpbeneficio_id', 'tipo_beneficio']);
+        }
 
         $catalogo = [];
         foreach ($filas as $filaBeneficio) {
@@ -1041,6 +1085,14 @@ final class ElegibilidadBeneficiosService
     private function esAreaRiesgoOTaller(string $cargo, string $departamento, string $estatus): bool
     {
         $combinado = mb_strtolower("{$cargo} {$departamento} {$estatus}", 'UTF-8');
+        $combinado = strtr($combinado, [
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' => 'u',
+            'ü' => 'u',
+        ]);
         $palabrasClave = [
             'taller', 'mantenimiento', 'obrero', 'cocina', 'imprenta', 'laboratorio',
             'electric', 'mecan', 'soldad', 'carpint', 'pintur', 'almacen', 'agro', 'riesgo',
@@ -1052,6 +1104,315 @@ final class ElegibilidadBeneficiosService
         }
 
         return false;
+    }
+
+    /**
+     * Evalúa si una persona cumple los requisitos contractuales de un beneficio específico.
+     * Retorna `null` si es elegible o el motivo legible del incumplimiento si no califica.
+     */
+    public function evaluarElegibilidadIndividual(
+        int $personaId,
+        int $beneficioId,
+        bool $estricto = false
+    ): ?string {
+        $regla = self::REGLAS_ELEGIBILIDAD[$beneficioId] ?? null;
+        if ($regla === null || $personaId <= 0) {
+            return null;
+        }
+
+        $emp = DB::table('empleados')->where('persona_id', $personaId)->first();
+        if ($emp !== null) {
+            $datosEmp = $this->construirDatosBasicosEmpleado($emp);
+            return $this->motivoRechazoEmpleado($beneficioId, $datosEmp, $regla);
+        }
+
+        $fam = DB::table('familiares')->where('persona_id', $personaId)->first();
+        if ($fam !== null) {
+            $empTitular = DB::table('empleados')->where('empleado_id', (int) $fam->empleado_id)->first();
+            if ($empTitular === null) {
+                return 'El trabajador titular asociado al familiar no existe.';
+            }
+            $datosTitular = $this->construirDatosBasicosEmpleado($empTitular);
+            $datosFam = $this->construirDatosBasicosFamiliar($fam);
+            return $this->motivoRechazoFamiliar($datosFam, $datosTitular, $regla, $estricto);
+        }
+
+        return null;
+    }
+
+    /**
+     * Devuelve la lista de `persona_id` que cumplen estrictamente los requisitos de elegibilidad para carga masiva.
+     *
+     * @return list<int>
+     */
+    public function filtrarPersonasElegiblesCargaMasiva(int $beneficioId, string $tipoAsignacion): array
+    {
+        $regla = self::REGLAS_ELEGIBILIDAD[$beneficioId] ?? null;
+        $elegibles = [];
+
+        if ($tipoAsignacion === 'empleado') {
+            $empleados = DB::table('empleados')->where('estatus_actual', 1)->get();
+            foreach ($empleados as $emp) {
+                $personaId = (int) ($emp->persona_id ?? 0);
+                if ($personaId <= 0) {
+                    continue;
+                }
+                if ($regla === null) {
+                    $elegibles[] = $personaId;
+                    continue;
+                }
+                $datosEmp = $this->construirDatosBasicosEmpleado($emp);
+                if ($this->motivoRechazoEmpleado($beneficioId, $datosEmp, $regla) === null) {
+                    $elegibles[] = $personaId;
+                }
+            }
+
+            return array_values(array_unique($elegibles));
+        }
+
+        if ($tipoAsignacion === 'familiar') {
+            $empleadosActivos = DB::table('empleados')->where('estatus_actual', 1)->get();
+            $mapaTitulares = [];
+            foreach ($empleadosActivos as $emp) {
+                $mapaTitulares[(int) $emp->empleado_id] = $this->construirDatosBasicosEmpleado($emp);
+            }
+
+            if ($mapaTitulares === []) {
+                return [];
+            }
+
+            $familiares = DB::table('familiares')
+                ->whereIn('empleado_id', array_keys($mapaTitulares))
+                ->get();
+
+            foreach ($familiares as $fam) {
+                $personaId = (int) ($fam->persona_id ?? 0);
+                $empId = (int) ($fam->empleado_id ?? 0);
+                if ($personaId <= 0 || !isset($mapaTitulares[$empId])) {
+                    continue;
+                }
+                if ($regla === null) {
+                    $elegibles[] = $personaId;
+                    continue;
+                }
+                $datosFam = $this->construirDatosBasicosFamiliar($fam);
+                if ($this->motivoRechazoFamiliar($datosFam, $mapaTitulares[$empId], $regla, true) === null) {
+                    $elegibles[] = $personaId;
+                }
+            }
+
+            return array_values(array_unique($elegibles));
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function construirDatosBasicosEmpleado(object $emp): array
+    {
+        $personaId = (int) ($emp->persona_id ?? 0);
+        $persona = $personaId > 0 ? $this->filaTablaSegura('personas', 'persona_id', $personaId) : null;
+        $cargoId = isset($emp->cargo_id) ? (int) $emp->cargo_id : 0;
+        $deptoId = isset($emp->departamento_id) ? (int) $emp->departamento_id : 0;
+        $estatusId = isset($emp->estatus_id) ? (int) $emp->estatus_id : 0;
+        $nivelId = isset($emp->nivel_academico_id) ? (int) $emp->nivel_academico_id : 0;
+
+        $cargoNombre = $cargoId > 0 ? (string) ($this->valorTablaSegura('cargo', 'cargo_id', $cargoId, 'cargo') ?? '') : '';
+        $deptoNombre = $deptoId > 0 ? (string) ($this->valorTablaSegura('departamentos', 'departamento_id', $deptoId, 'departamento') ?? '') : '';
+        $estatusNombre = $estatusId > 0 ? (string) ($this->valorTablaSegura('estatus', 'estatus_id', $estatusId, 'estatus') ?? '') : '';
+        $jerarquia = $nivelId > 0 ? (int) ($this->valorTablaSegura('nivel_academicos', 'nivel_academico_id', $nivelId, 'jerarquia') ?? 0) : 0;
+
+        $estadoCivilId = $persona !== null && isset($persona->estado_civil_id) ? (int) $persona->estado_civil_id : 0;
+        $estadoCivilNombre = $estadoCivilId > 0
+            ? (string) ($this->valorTablaSegura('estado_civil', 'estado_civil_id', $estadoCivilId, 'estado_civil') ?? '')
+            : '';
+
+        return [
+            'empleado_id' => (int) ($emp->empleado_id ?? 0),
+            'persona_id' => $personaId,
+            'estatus_actual' => (int) ($emp->estatus_actual ?? 0),
+            'estatus_id' => $estatusId,
+            'estatus' => $estatusNombre,
+            'es_jubilado_pensionado' => $this->esEstatusJubiladoOPensionado($estatusNombre, $estatusId),
+            'cargo' => $cargoNombre,
+            'departamento' => $deptoNombre,
+            'jerarquia_academica' => $jerarquia,
+            'estado_civil_id' => $estadoCivilId,
+            'estado_civil' => $estadoCivilNombre,
+            'fecha_ingreso' => null,
+            'antiguedad_anios' => 0,
+            'antiguedad_meses' => 0,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function construirDatosBasicosFamiliar(object $fam): array
+    {
+        $personaId = (int) ($fam->persona_id ?? 0);
+        $parentescoId = (int) ($fam->parentesco_id ?? 0);
+        $persona = $personaId > 0 ? $this->filaTablaSegura('personas', 'persona_id', $personaId) : null;
+        $parentescoTexto = $parentescoId > 0
+            ? (string) ($this->valorTablaSegura('tipo_parentesco', 'parentesco_id', $parentescoId, 'parentesco') ?? '')
+            : '';
+        $fechaNac = $persona !== null && !empty($persona->fecha_nacimiento)
+            ? substr((string) $persona->fecha_nacimiento, 0, 10)
+            : null;
+        $tieneDisc = $personaId > 0 && $this->existeEnTablaSegura('detalle_discapacidad', 'persona_id', $personaId);
+
+        return [
+            'familia_id' => (int) ($fam->familia_id ?? 0),
+            'persona_id' => $personaId,
+            'parentesco_id' => $parentescoId,
+            'parentesco' => $parentescoTexto !== '' ? $parentescoTexto : 'Familiar',
+            'parentesco_clave' => $this->normalizarParentesco($parentescoTexto, $parentescoId),
+            'edad' => $this->calcularEdadExacta($fechaNac),
+            'tiene_discapacidad' => $tieneDisc,
+        ];
+    }
+
+    private function filaTablaSegura(string $tabla, string $columna, int $id): ?object
+    {
+        try {
+            return DB::table($tabla)->where($columna, $id)->first();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function valorTablaSegura(string $tabla, string $columna, int $id, string $campo): mixed
+    {
+        try {
+            return DB::table($tabla)->where($columna, $id)->value($campo);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function existeEnTablaSegura(string $tabla, string $columna, int $id): bool
+    {
+        try {
+            return DB::table($tabla)->where($columna, $id)->exists();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $datosEmpleado
+     * @param array<string, mixed> $regla
+     */
+    private function motivoRechazoEmpleado(int $beneficioId, array $datosEmpleado, array $regla): ?string
+    {
+        $condicion = $regla['empleado'] ?? null;
+        if (!is_array($condicion)) {
+            return 'Este beneficio no aplica para empleados titulares.';
+        }
+
+        $esActivo = (int) ($datosEmpleado['estatus_actual'] ?? 0) === 1;
+        $esJubilado = (bool) ($datosEmpleado['es_jubilado_pensionado'] ?? false);
+        $soloJubilado = !empty($condicion['solo_jubilado']);
+        $permiteJubilado = !empty($condicion['permite_jubilado']);
+        $requiereActivo = !empty($condicion['requiere_activo']);
+
+        if ($soloJubilado && !$esJubilado) {
+            return 'Beneficio exclusivo para personal jubilado o pensionado.';
+        }
+
+        if (!$soloJubilado) {
+            $cumpleEstatus = ($requiereActivo && $esActivo) || ($permiteJubilado && $esJubilado);
+            if (!$cumpleEstatus) {
+                return 'El trabajador debe encontrarse activo en nómina para optar a este beneficio.';
+            }
+        }
+
+        if (!empty($condicion['requiere_area_riesgo']) && !$this->esAreaRiesgoOTaller(
+            (string) ($datosEmpleado['cargo'] ?? ''),
+            (string) ($datosEmpleado['departamento'] ?? ''),
+            (string) ($datosEmpleado['estatus'] ?? '')
+        )) {
+            return 'Este beneficio (Cláusula 59) aplica únicamente a personal en áreas operativas, talleres, mantenimiento o almacén.';
+        }
+
+        if (!empty($condicion['requiere_estado_civil_union']) && !$this->tieneEstadoCivilCasadoOUnion($datosEmpleado)) {
+            return 'El trabajador debe poseer estado civil Casado o Unión Estable de Hecho.';
+        }
+
+        $jerarquiaMinima = (int) ($condicion['jerarquia_academica_minima'] ?? 0);
+        if ($jerarquiaMinima > 0 && (int) ($datosEmpleado['jerarquia_academica'] ?? 0) < $jerarquiaMinima) {
+            return 'El trabajador no cumple el nivel académico mínimo requerido para este beneficio.';
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $datosFamiliar
+     * @param array<string, mixed> $datosEmpleado
+     * @param array<string, mixed> $regla
+     */
+    private function motivoRechazoFamiliar(
+        array $datosFamiliar,
+        array $datosEmpleado,
+        array $regla,
+        bool $estricto
+    ): ?string {
+        $titularHabilitado = (int) ($datosEmpleado['estatus_actual'] ?? 0) === 1
+            || (bool) ($datosEmpleado['es_jubilado_pensionado'] ?? false);
+        if (!$titularHabilitado) {
+            return 'El trabajador titular debe estar activo para asignar beneficios a sus familiares.';
+        }
+
+        $condicion = $regla['familiar'] ?? null;
+        if (!is_array($condicion)) {
+            return 'Este beneficio no aplica para carga familiar.';
+        }
+
+        $parentescoTexto = mb_strtolower(trim((string) ($datosFamiliar['parentesco'] ?? '')), 'UTF-8');
+        $parentescoClave = (string) ($datosFamiliar['parentesco_clave'] ?? '');
+        $parentescoAmbiguo = str_contains($parentescoTexto, 'hijo(a)') || str_contains($parentescoTexto, 'hijo/a');
+        $parentescosPermitidos = $condicion['parentescos'] ?? [];
+
+        if (!($parentescoAmbiguo && !$estricto) && !in_array($parentescoClave, $parentescosPermitidos, true)) {
+            $etiqueta = (string) ($datosFamiliar['parentesco'] ?? 'Familiar');
+            return "El parentesco {$etiqueta} no califica para este beneficio según {$regla['clausula']}.";
+        }
+
+        $tieneDiscapacidad = (bool) ($datosFamiliar['tiene_discapacidad'] ?? false);
+        if (!empty($condicion['requiere_discapacidad']) && !$tieneDiscapacidad) {
+            return 'Este beneficio requiere discapacidad certificada registrada en el expediente.';
+        }
+
+        $sinLimitePorParentesco = in_array($parentescoClave, $condicion['parentescos_sin_limite_edad'] ?? [], true);
+        $exentoPorDiscapacidad = !empty($condicion['exime_edad_discapacidad']) && $tieneDiscapacidad;
+
+        if (!$sinLimitePorParentesco && !$exentoPorDiscapacidad) {
+            $edad = $datosFamiliar['edad'];
+            if ($edad === null) {
+                return $estricto ? 'El familiar no tiene fecha de nacimiento registrada.' : null;
+            }
+            if (isset($condicion['edad_minima']) && $edad < (int) $condicion['edad_minima']) {
+                return sprintf(
+                    'El familiar tiene %d años y la edad mínima para este beneficio (%s) es %d años.',
+                    $edad,
+                    (string) $regla['clausula'],
+                    (int) $condicion['edad_minima']
+                );
+            }
+            if (isset($condicion['edad_maxima']) && $edad > (int) $condicion['edad_maxima']) {
+                return sprintf(
+                    'El familiar tiene %d años y supera la edad máxima de %d años (%s).',
+                    $edad,
+                    (int) $condicion['edad_maxima'],
+                    (string) $regla['clausula']
+                );
+            }
+        }
+
+        return null;
     }
 
     /**

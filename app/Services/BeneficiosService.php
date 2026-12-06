@@ -21,10 +21,14 @@ use InvalidArgumentException;
 final class BeneficiosService extends AbstractPrecargaService
 {
     private UtilidadesService $utilidades;
+    private ElegibilidadBeneficiosService $elegibilidadService;
 
-    public function __construct(?UtilidadesService $utilidades = null)
-    {
+    public function __construct(
+        ?UtilidadesService $utilidades = null,
+        ?ElegibilidadBeneficiosService $elegibilidadService = null
+    ) {
         $this->utilidades = $utilidades ?? new UtilidadesService();
+        $this->elegibilidadService = $elegibilidadService ?? new ElegibilidadBeneficiosService();
     }
 
     /**
@@ -33,45 +37,82 @@ final class BeneficiosService extends AbstractPrecargaService
      * - `max_anio`: máximo de entregas permitidas en un mismo año calendario (0 = múltiple por evento/comisión)
      * - `documentos`: lista de IDs `tpdocumentos_id` aceptados/requeridos ([] = sin soporte documental obligatorio)
      *
-     * @var array<int, array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, nota: string}>
+     * @var array<int, array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, permite_masivo?: bool, nota: string}>
      */
     private const REGLAS_CONTRATO = [
+        // #1 Asignación de Uniformes y Dotación de Trabajo [ACTIVO]
         1  => ['clausula' => 'Cláusula 11', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Dotación (hasta 3 entregas al año)',         'max_anio' => 3,  'documentos' => [],       'nota' => 'Dotación de uniformes según cargo y área de labores.'],
+        // #2 Gastos de Movilización Local [DESACTIVADO]
         2  => ['clausula' => 'Cláusula 12', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Por visita diaria o asignación mensual',     'max_anio' => 0,  'documentos' => [],       'nota' => 'Movilización local autorizada fuera de la sede natural.'],
+        // #3 Viáticos y Asignaciones de Viaje [DESACTIVADO]
         3  => ['clausula' => 'Cláusula 13', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por comisión de viaje',             'max_anio' => 0,  'documentos' => [],       'nota' => 'Viáticos conforme al Manual de Viáticos vigente.'],
-        4  => ['clausula' => 'Cláusula 14', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple según causal justificada',          'max_anio' => 0,  'documentos' => [],       'nota' => 'Permisos remunerados contractuales.'],
+        // #4 Permisos Remunerados (Estudios, Médicos, Personales y Familiares) [ACTIVO]
+        4  => ['clausula' => 'Cláusula 14', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple según causal justificada',          'max_anio' => 0,  'documentos' => [],       'permite_masivo' => false, 'nota' => 'Permisos remunerados contractuales por solicitud y causal justificada.'],
+        // #5 Prima de Profesionalización [DESACTIVADO]
         5  => ['clausula' => 'Cláusula 24', 'periodicidad' => 'escolar',    'etiqueta_periodicidad' => 'Por nivel académico acreditado',             'max_anio' => 2,  'documentos' => [8, 9],   'nota' => 'Exige consignar Título TSU, Universitario o Postgrado.'],
+        // #6 Prima por Antigüedad [DESACTIVADO]
         6  => ['clausula' => 'Cláusula 25', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual por escala de años',                 'max_anio' => 12, 'documentos' => [],       'nota' => 'Prima salarial mensual automática por antigüedad.'],
+        // #7 Evaluación de Desempeño y Eficiencia [DESACTIVADO]
         7  => ['clausula' => 'Cláusula 26', 'periodicidad' => 'semestral',  'etiqueta_periodicidad' => 'Semestral (2 evaluaciones al año)',          'max_anio' => 2,  'documentos' => [],       'nota' => 'Evaluación de desempeño funcionarial o eficiencia obrera.'],
+        // #8 Bono de Producción y Recaudación [DESACTIVADO]
         8  => ['clausula' => 'Cláusula 27', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Anual (primer trimestre)',                   'max_anio' => 1,  'documentos' => [],       'nota' => 'Compensación anual de producción y recaudación.'],
+        // #9 Compensación por Sustitución [DESACTIVADO]
         9  => ['clausula' => 'Cláusula 28', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual',                                    'max_anio' => 12, 'documentos' => [],       'nota' => 'Compensación mensual por sustitución adquirida.'],
+        // #10 Vacaciones Colectivas y Bono Vacacional [DESACTIVADO]
         10 => ['clausula' => 'Cláusula 29', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Anual',                                      'max_anio' => 1,  'documentos' => [],       'nota' => 'Disfrute vacacional y bono vacacional (85 días).'],
+        // #11 Bonificación de Fin de Año [DESACTIVADO]
         11 => ['clausula' => 'Cláusula 30', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Anual (primera quincena de noviembre)',      'max_anio' => 1,  'documentos' => [],       'nota' => 'Bonificación anual de fin de año (140 días).'],
+        // #12 Prestaciones Sociales e Intereses [DESACTIVADO]
         12 => ['clausula' => 'Cláusula 31', 'periodicidad' => 'semestral',  'etiqueta_periodicidad' => 'Trimestral / Anual (LOTTT)',                 'max_anio' => 4,  'documentos' => [],       'nota' => 'Depósitos de garantía e intereses de prestaciones sociales.'],
+        // #13 Beneficio de Alimentación (Tickets / Carga Electrónica) y Complemento [DESACTIVADO]
         13 => ['clausula' => 'Cláusula 32', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual',                                    'max_anio' => 12, 'documentos' => [],       'nota' => 'Beneficio de alimentación y complemento mensual.'],
+        // #14 Servicio de Comedores [ACTIVO]
         14 => ['clausula' => 'Cláusula 33', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Servicio continuo mensual',                  'max_anio' => 12, 'documentos' => [],       'nota' => 'Acceso gratuito al servicio institucional de comedores.'],
+        // #15 Aporte de Caja de Ahorros e Incentivo al Ahorro [DESACTIVADO]
         15 => ['clausula' => 'Cláusulas 34–35', 'periodicidad' => 'anual',  'etiqueta_periodicidad' => 'Aporte mensual e incentivo anual en junio',  'max_anio' => 12, 'documentos' => [13],     'nota' => 'Exige constancia de afiliación a Caja de Ahorros.'],
+        // #16 Bonificación por Años de Servicio (Quinquenios) [DESACTIVADO]
         16 => ['clausula' => 'Cláusula 36', 'periodicidad' => 'quinquenal', 'etiqueta_periodicidad' => 'Por quinquenio cumplido (cada 5 años)',      'max_anio' => 1,  'documentos' => [],       'nota' => 'Bonificación única por cada quinquenio de servicio.'],
+        // #17 Ayuda para Mantenimiento de Vehículos y Motos [ACTIVO]
         17 => ['clausula' => 'Cláusula 37', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Por dotación de repuestos / mensual',        'max_anio' => 12, 'documentos' => [16],     'nota' => 'Exige comprobante o solicitud de equipamiento para motorizados.'],
+        // #18 Plan Socialista de Ayuda y Solidaridad en Vivienda y Hábitat [DESACTIVADO]
         18 => ['clausula' => 'Cláusula 38', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Por solicitud habitacional',                 'max_anio' => 2,  'documentos' => [16],     'nota' => 'Exige comprobante de solicitud del Plan de Vivienda y Hábitat.'],
+        // #19 Servicio Médico Primario Preventivo y Primeros Auxilios [ACTIVO]
         19 => ['clausula' => 'Cláusula 39', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por consulta preventiva',           'max_anio' => 0,  'documentos' => [],       'nota' => 'Atención médica primaria y preventiva sin límite de consultas.'],
+        // #20 Ayudas Especiales para Tratamientos Correctivos (Lentes, Prótesis y Órtesis) [DESACTIVADO]
         20 => ['clausula' => 'Cláusula 40', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por prescripción médica / anual',   'max_anio' => 4,  'documentos' => [11],     'nota' => 'Lentes, prótesis, sillas de rueda u odontología; exige Informe Médico.'],
-        21 => ['clausula' => 'Cláusula 41', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por evento médico / año-póliza',    'max_anio' => 0,  'documentos' => [11, 22], 'nota' => 'Cobertura HCM, Vida o Funerarios; exige Informe Médico o Acta de Defunción.'],
+        // #21 Plan de Asistencia Médica (HCM, Póliza de Vida, Accidentes y Servicios Funerarios) [ACTIVO]
+        21 => ['clausula' => 'Cláusula 41', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por evento médico / año-póliza',    'max_anio' => 0,  'documentos' => [],       'nota' => 'Cobertura HCM, Vida o Funerarios para titular, cónyuge, padres e hijos ≤ 27 años (o con discapacidad).'],
+        // #22 Juegos Deportivos y Eventos de Recreación [DESACTIVADO]
         22 => ['clausula' => 'Cláusulas 43–44', 'periodicidad' => 'anual',  'etiqueta_periodicidad' => 'Anual / por evento recreativo',              'max_anio' => 4,  'documentos' => [],       'nota' => 'Participación en juegos deportivos regionales/nacionales y recreación.'],
+        // #23 Ayuda por Matrimonio o Unión Estable de Hecho [DESACTIVADO]
         23 => ['clausula' => 'Cláusula 45', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Por evento nupcial (1 unión estable)',       'max_anio' => 1,  'documentos' => [4, 5],   'nota' => 'Exige Acta de Matrimonio o Declaración de Unión Estable de Hecho.'],
+        // #24 Ayuda por Nacimiento y Adopción [DESACTIVADO]
         24 => ['clausula' => 'Cláusula 46', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple (por cada hijo nacido o adoptado)', 'max_anio' => 4,  'documentos' => [3, 14],  'nota' => 'Exige Partida de Nacimiento o Sentencia Judicial de Adopción.'],
+        // #25 Centro de Educación Inicial y Preescolar / Subsidio de Matriz y Mensualidad [ACTIVO]
         25 => ['clausula' => 'Cláusula 47', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Matrícula y mensualidades (hijos ≤ 6 años)', 'max_anio' => 13, 'documentos' => [6, 3],   'nota' => 'Exige Constancia de Inscripción o Partida de Nacimiento.'],
+        // #26 Prima por Hijos e Hijas [DESACTIVADO]
         26 => ['clausula' => 'Cláusula 48', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual por hijo registrado (≤ 6 años)',     'max_anio' => 12, 'documentos' => [3],      'nota' => 'Exige Partida de Nacimiento del hijo o hija registrado.'],
+        // #27 Ayuda a Hijos e Hijas con Discapacidad o Diversidad Funcional [DESACTIVADO]
         27 => ['clausula' => 'Cláusula 49', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Contribución social mensual',                'max_anio' => 12, 'documentos' => [10, 14], 'nota' => 'Exige Certificación CONAPDIS (y decisión judicial si es hermano).'],
+        // #28 Ayuda para Útiles Escolares [DESACTIVADO]
         28 => ['clausula' => 'Cláusula 50', 'periodicidad' => 'escolar',    'etiqueta_periodicidad' => 'Anual por inicio escolar (hijos ≤ 25 años)', 'max_anio' => 1,  'documentos' => [6],      'nota' => 'Exige Comprobante de Inscripción de la institución educativa.'],
+        // #29 Becas de Estudio para Hijos e Hijas [DESACTIVADO]
         29 => ['clausula' => 'Cláusula 51', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual / renovación escolar (12 meses)',    'max_anio' => 12, 'documentos' => [6],      'nota' => 'Exige Constancia de Estudio vigente para hijos hasta 25 años.'],
+        // #30 Ayuda para Juguetes y Día del Niño [DESACTIVADO]
         30 => ['clausula' => 'Cláusula 52', 'periodicidad' => 'semestral',  'etiqueta_periodicidad' => 'Hasta 2 entregas al año (Julio y Noviembre)','max_anio' => 2,  'documentos' => [],       'nota' => 'Día del Niño (julio) y Juguetes Navideños (noviembre) para hijos ≤ 12 años.'],
+        // #31 Plan Vacacional para Hijos e Hijas [ACTIVO]
         31 => ['clausula' => 'Cláusula 53', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Anual en vacaciones escolares (3 a 15 años)','max_anio' => 1,  'documentos' => [],       'nota' => 'Plan vacacional anual para hijos e hijas registrados.'],
+        // #32 Actividades de Fin de Año [ACTIVO]
         32 => ['clausula' => 'Cláusula 54', 'periodicidad' => 'anual',      'etiqueta_periodicidad' => 'Anual (fin de año)',                         'max_anio' => 1,  'documentos' => [],       'nota' => 'Actividades recreativas y navideñas de fin de año.'],
+        // #33 Suministro de Leche por Exposición a Sustancias Nocivas [ACTIVO]
         33 => ['clausula' => 'Cláusula 59', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Por jornada / mensual',                      'max_anio' => 12, 'documentos' => [],       'nota' => 'Suministro de leche a personal expuesto a sustancias nocivas o talleres.'],
+        // #34 Plan Integral de Formación, Autoformación y Mejoramiento Técnico-Profesional [ACTIVO]
         34 => ['clausula' => 'Cláusula 63', 'periodicidad' => 'semestral',  'etiqueta_periodicidad' => 'Mínimo 1 curso anual / semestral',           'max_anio' => 6,  'documentos' => [],       'nota' => 'Formación, autoformación y mejoramiento técnico-profesional.'],
+        // #35 Contribución para Adquisición de Textos y Útiles Escolares del Trabajador [DESACTIVADO]
         35 => ['clausula' => 'Cláusula 67', 'periodicidad' => 'escolar',    'etiqueta_periodicidad' => 'Por período escolar/académico',              'max_anio' => 3,  'documentos' => [6, 7],   'nota' => 'Exige Constancia de Inscripción y Horario Académico Certificado.'],
+        // #36 Beca o Contribución Social para Estudios de Pregrado y Postgrado [DESACTIVADO]
         36 => ['clausula' => 'Cláusula 68', 'periodicidad' => 'mensual',    'etiqueta_periodicidad' => 'Mensual durante el lapso de estudios',       'max_anio' => 12, 'documentos' => [6, 7],   'nota' => 'Beca universitaria del trabajador; exige Constancia de Estudio/Notas.'],
+        // #37 Bono Familiar, Medicinas y Plan de Esparcimiento para Jubilados y Pensionados [DESACTIVADO]
         37 => ['clausula' => 'Cláusulas 87–89', 'periodicidad' => 'mensual','etiqueta_periodicidad' => 'Mensual (bonos) y anual (esparcimiento)',    'max_anio' => 12, 'documentos' => [],       'nota' => 'Bono familiar, medicinas y recreación para jubilados y pensionados.'],
     ];
 
@@ -101,6 +142,7 @@ final class BeneficiosService extends AbstractPrecargaService
                 'etiqueta_periodicidad' => $regla['etiqueta_periodicidad'],
                 'max_anio' => $regla['max_anio'],
                 'destinatario' => $destinatariosPorBeneficio[$beneficioId] ?? TipoBeneficiosModel::DESTINATARIO_AMBOS,
+                'permite_masivo' => (bool) ($regla['permite_masivo'] ?? true),
                 'requiere_documento' => $docsDetalle !== [],
                 'documentos' => $docsDetalle,
                 'nota' => $regla['nota'],
@@ -563,11 +605,12 @@ final class BeneficiosService extends AbstractPrecargaService
             throw new InvalidArgumentException('La persona seleccionada no existe.', 422);
         }
 
-        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->where('tpbeneficio_id', $beneficioId)->exists()) {
-            throw new InvalidArgumentException('El tipo de beneficio seleccionado no existe.', 422);
-        }
-
+        $this->validarBeneficioActivo($beneficioId);
         $this->validarDestinatarioBeneficio($personaId, $beneficioId);
+        $motivoRechazo = $this->elegibilidadService->evaluarElegibilidadIndividual($personaId, $beneficioId, false);
+        if ($motivoRechazo !== null) {
+            throw new InvalidArgumentException($motivoRechazo, 422);
+        }
 
         $yaPendiente = DetalleBeneficioModel::query()
             ->where('persona_id', $personaId)
@@ -640,12 +683,17 @@ final class BeneficiosService extends AbstractPrecargaService
     /**
      * Genera en lote la precarga masiva pendiente (`estatus = 2`) para empleados activos o familiares elegibles.
      *
-     * @return array{insertados: int, total_pendientes: int, url_precarga: string}
+     * @return array{insertados: int, elegibles_encontrados: int, total_pendientes: int, url_precarga: string}
      */
     public function generarCargaMasiva(int $beneficioId, string $tipoAsignacion): array
     {
-        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->whereKey($beneficioId)->exists()) {
-            throw new InvalidArgumentException('Selecciona un tipo de beneficio válido.', 422);
+        $this->validarBeneficioActivo($beneficioId, 'Selecciona un tipo de beneficio válido.');
+
+        if ((self::REGLAS_CONTRATO[$beneficioId]['permite_masivo'] ?? true) === false) {
+            throw new InvalidArgumentException(
+                'Este beneficio se gestiona mediante solicitud individual y no admite carga masiva.',
+                422
+            );
         }
 
         if (!in_array($tipoAsignacion, ['empleado', 'familiar'], true)) {
@@ -654,16 +702,8 @@ final class BeneficiosService extends AbstractPrecargaService
 
         $this->validarDestinatarioTipoAsignacion($beneficioId, $tipoAsignacion);
 
-        $personaIds = $tipoAsignacion === 'empleado'
-            ? EmpleadosModel::query()
-                ->where('estatus_actual', 1)
-                ->pluck('persona_id')
-            : FamiliaresModel::query()
-                ->whereIn(
-                    'empleado_id',
-                    EmpleadosModel::query()->where('estatus_actual', 1)->select('empleado_id')
-                )
-                ->pluck('persona_id');
+        $personaIds = collect($this->elegibilidadService->filtrarPersonasElegiblesCargaMasiva($beneficioId, $tipoAsignacion));
+        $elegiblesEncontrados = $personaIds->count();
 
         $hoy = date('Y-m-d');
         $existentes = DetalleBeneficioModel::query()
@@ -697,6 +737,7 @@ final class BeneficiosService extends AbstractPrecargaService
 
         return [
             'insertados' => $filas->count(),
+            'elegibles_encontrados' => $elegiblesEncontrados,
             'total_pendientes' => $this->contarPendientes(),
             'url_precarga' => '/beneficios/precarga',
         ];
@@ -821,11 +862,12 @@ final class BeneficiosService extends AbstractPrecargaService
             throw new InvalidArgumentException('La persona seleccionada no existe.', 422);
         }
 
-        if ($beneficioId <= 0 || !TipoBeneficiosModel::query()->where('tpbeneficio_id', $beneficioId)->exists()) {
-            throw new InvalidArgumentException('El tipo de beneficio seleccionado no existe.', 422);
-        }
-
+        $this->validarBeneficioActivo($beneficioId);
         $this->validarDestinatarioBeneficio($personaId, $beneficioId);
+        $motivoRechazo = $this->elegibilidadService->evaluarElegibilidadIndividual($personaId, $beneficioId, false);
+        if ($motivoRechazo !== null) {
+            throw new InvalidArgumentException($motivoRechazo, 422);
+        }
 
         $solicitudLimpia = trim($fechaSolicitud);
         $fechaObj = DateTimeImmutable::createFromFormat('!Y-m-d', $solicitudLimpia);
@@ -911,7 +953,7 @@ final class BeneficiosService extends AbstractPrecargaService
     /**
      * Valida límites por periodicidad contractual permitiendo excluir un registro en edición.
      *
-     * @param array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, nota: string} $regla
+     * @param array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, permite_masivo?: bool, nota: string} $regla
      */
     private function validarPeriodicidadContractual(
         int $personaId,
@@ -991,7 +1033,7 @@ final class BeneficiosService extends AbstractPrecargaService
     /**
      * Verifica o almacena el recaudo documental obligatorio reutilizando `GestorDocumentos`.
      *
-     * @param array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, nota: string} $regla
+     * @param array{clausula: string, periodicidad: string, etiqueta_periodicidad: string, max_anio: int, documentos: list<int>, permite_masivo?: bool, nota: string} $regla
      * @param array<string, mixed>|null $archivoSoporte
      */
     private function procesarSoporteDocumental(
@@ -1058,6 +1100,29 @@ final class BeneficiosService extends AbstractPrecargaService
         }
 
         throw new InvalidArgumentException('La persona seleccionada debe estar vinculada como empleado titular o carga familiar.', 422);
+    }
+
+    /**
+     * Valida que el tipo de beneficio exista y no esté desactivado (`estatus = 0`).
+     */
+    private function validarBeneficioActivo(
+        int $beneficioId,
+        string $mensajeNoExiste = 'El tipo de beneficio seleccionado no existe.'
+    ): TipoBeneficiosModel {
+        $beneficio = $beneficioId > 0 ? TipoBeneficiosModel::query()->find($beneficioId) : null;
+        if (!$beneficio instanceof TipoBeneficiosModel) {
+            throw new InvalidArgumentException($mensajeNoExiste, 422);
+        }
+
+        $estatusRaw = $beneficio->getAttribute('estatus');
+        if ($estatusRaw !== null && (int) $estatusRaw === TipoBeneficiosModel::ESTATUS_INACTIVO) {
+            throw new InvalidArgumentException(
+                "El beneficio \"{$beneficio->tipo_beneficio}\" se encuentra desactivado en Tablas Maestras.",
+                422
+            );
+        }
+
+        return $beneficio;
     }
 
     /**

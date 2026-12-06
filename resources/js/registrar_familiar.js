@@ -8,7 +8,10 @@ import {
 } from "/js/components/alerta/alerta.js";
 import { crearBadge } from "/js/components/badge/crearBadge.js";
 import { renderTarjetaRecaudo } from "/js/components/recaudos/renderTarjetaRecaudo.js";
-import { inicializarSelectsPersonalizados } from "/js/components/select/selectPersonalizado.js";
+import {
+  inicializarSelectsPersonalizados,
+  reiniciarSelectPersonalizado,
+} from "/js/components/select/selectPersonalizado.js";
 import { calcularEdadTexto } from "/js/utils/edadHelpers.js";
 import {
   inicializarCampoFechaDobleFormato,
@@ -17,11 +20,16 @@ import {
   parsearFechaFlexible,
 } from "/js/utils/formatearFecha.js";
 import {
+  esParentescoHijoSeleccionado,
   filtrarRecaudosPorDiscapacidad,
+  filtrarRecaudosPorNivelEducativo,
+  sincronizarBloqueNivelEducativo,
+  sincronizarGeneroConParentesco,
   sincronizarPanelDiscapacidad,
   sincronizarReglaCedulaMenor,
   sincronizarVisibilidadTomoFolio,
   validarBloqueDiscapacidadFamiliar,
+  validarConcordanciaGeneroParentesco,
 } from "/js/utils/reglasFamiliar.js";
 
 const renderTarjetaRecaudoFamiliar = (recaudo) =>
@@ -61,8 +69,8 @@ const leerRecaudoDiscapacidadBase = (formulario) => {
   }
 };
 
-// Recibe el formulario; valida campos obligatorios visibles y bloque condicional de discapacidad.
-const validarCamposRequeridos = (formulario) => {
+// Recibe el formulario; valida campos obligatorios visibles, concordancia género-parentesco y discapacidad.
+const validarCamposRequeridos = (formulario, generoTitular = "") => {
   let valido = true;
   formulario.querySelectorAll("[required]").forEach((campo) => {
     if (campo.closest(".hidden")) return;
@@ -77,6 +85,19 @@ const validarCamposRequeridos = (formulario) => {
       formulario,
       "Completa todos los campos obligatorios del familiar.",
     );
+    return false;
+  }
+
+  const selectParentesco = formulario.querySelector("#parentesco_id");
+  const selectGenero = formulario.querySelector("#genero");
+  const errorGenero = validarConcordanciaGeneroParentesco(
+    selectParentesco,
+    selectGenero,
+    generoTitular,
+  );
+  if (errorGenero) {
+    InputUI.establecerInvalido(selectGenero, errorGenero);
+    notificarErrorFormulario(formulario, errorGenero);
     return false;
   }
 
@@ -120,6 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const selectEmpleado = document.getElementById("empleado_id");
   const selectParentesco = document.getElementById("parentesco_id");
+  const selectGenero = document.getElementById("genero");
   const inputFechaNac = document.getElementById("fecha_nacimiento");
   const inputFechaNacIso = document.getElementById("fecha_nacimiento_iso");
   const inputEdadVisual = document.getElementById("edad_familiar");
@@ -130,6 +152,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const bloquesTomoFolio = Array.from(
     document.querySelectorAll("[data-bloque-tomo-folio]"),
   );
+  const bloqueParentesco = document.querySelector("[data-bloque-parentesco]");
+  const bloqueNivelEducativo = document.querySelector("[data-bloque-nivel-educativo]");
+  const selectNivelEducativo = document.getElementById("nivel_educativo");
   const btnToggleDisc = document.getElementById("btn-toggle-discapacidad-familiar");
   const inputTieneDisc = document.getElementById("tiene_discapacidad");
   const panelDisc = document.getElementById("panel-discapacidad-familiar");
@@ -145,13 +170,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const formulario = document.getElementById("formulario-registrar-familiar");
   const recaudosPorParentesco = leerMapaRecaudos(formulario);
   const recaudoDiscapacidadBase = leerRecaudoDiscapacidadBase(formulario);
+  let generoTitularActual = "";
 
   // Recibe el ID de parentesco; renderiza los recaudos filtrando el documento de discapacidad según estado activo.
   const actualizarRecaudos = (parentescoId) => {
     if (!contenedorRecaudos) return;
     const base = recaudosPorParentesco[String(parentescoId || "")] || [];
     const tieneDiscapacidad = inputTieneDisc?.value === "1";
-    const lista =
+    const conDiscapacidad =
       base.length > 0
         ? filtrarRecaudosPorDiscapacidad(
             base,
@@ -159,6 +185,11 @@ document.addEventListener("DOMContentLoaded", () => {
             recaudoDiscapacidadBase,
           )
         : [];
+    const lista = filtrarRecaudosPorNivelEducativo(
+      conDiscapacidad,
+      esParentescoHijoSeleccionado(selectParentesco),
+      selectNivelEducativo?.value || "",
+    );
     contenedorRecaudos.innerHTML = renderRecaudosFamiliar(lista);
     if (Array.isArray(lista) && lista.length > 0) {
       InputValidador.archivo(".atlas-doc-fam-input", { tamanoMaximoMB: 5 });
@@ -186,6 +217,18 @@ document.addEventListener("DOMContentLoaded", () => {
       inputTomo,
       inputFolio,
     });
+    sincronizarBloqueNivelEducativo({
+      selectParentesco,
+      bloqueParentesco,
+      bloqueNivelEducativo,
+      selectNivelEducativo,
+      alOcultar: () => reiniciarSelectPersonalizado(selectNivelEducativo),
+    });
+    sincronizarGeneroConParentesco({
+      selectParentesco,
+      selectGenero,
+      generoTitular: generoTitularActual,
+    });
   };
 
   inicializarCampoFechaDobleFormato(inputFechaNac, {
@@ -200,7 +243,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const cargarResumenTitular = async (empleadoId) => {
     if (!empleadoId) {
+      generoTitularActual = "";
       tarjetaTitular?.classList.add("hidden");
+      sincronizarGeneroConParentesco({
+        selectParentesco,
+        selectGenero,
+        generoTitular: generoTitularActual,
+      });
       return;
     }
 
@@ -211,12 +260,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (res.aborted) return;
     if (!res.ok || !res.data?.ok || !res.data?.data) {
+      generoTitularActual = "";
       tarjetaTitular?.classList.add("hidden");
+      sincronizarGeneroConParentesco({
+        selectParentesco,
+        selectGenero,
+        generoTitular: generoTitularActual,
+      });
       return;
     }
 
     const emp = res.data.data;
     const persona = emp.persona || {};
+    generoTitularActual = String(persona.genero || "");
     const cedula =
       persona.nacionalidad && persona.cedula
         ? `${String(persona.nacionalidad).toUpperCase()}-${persona.cedula}`
@@ -231,11 +287,19 @@ document.addEventListener("DOMContentLoaded", () => {
       [emp.cargo, emp.departamento].filter(Boolean).join(" · ") ||
       "Sin asignar";
     tarjetaTitular?.classList.remove("hidden");
+    sincronizarGeneroConParentesco({
+      selectParentesco,
+      selectGenero,
+      generoTitular: generoTitularActual,
+    });
   };
 
   selectParentesco?.addEventListener("change", () => {
     sincronizarReglasDinamicas();
     actualizarRecaudos(selectParentesco.value);
+  });
+  selectNivelEducativo?.addEventListener("change", () => {
+    actualizarRecaudos(selectParentesco?.value);
   });
   inputFechaNac?.addEventListener("change", sincronizarReglasDinamicas);
   inputFechaNac?.addEventListener("input", sincronizarReglasDinamicas);
@@ -264,7 +328,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   formulario?.addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    if (enviando || !validarCamposRequeridos(formulario)) return;
+    if (enviando || !validarCamposRequeridos(formulario, generoTitularActual)) return;
 
     const btnSubmit = formulario.querySelector('button[type="submit"]');
     const textoSpan = btnSubmit?.querySelector("span");
@@ -305,6 +369,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btn-limpiar-familiar")
     ?.addEventListener("click", () => {
       limpiarAlertaFormulario(formulario);
+      generoTitularActual = "";
       if (inputEdadVisual) inputEdadVisual.value = "";
       tarjetaTitular?.classList.add("hidden");
       sincronizarPanelDiscapacidad({
@@ -315,6 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
         camposRequeridos: camposRequeridosDisc,
       });
       setTimeout(() => {
+        reiniciarSelectPersonalizado(selectNivelEducativo);
         sincronizarReglasDinamicas();
         actualizarRecaudos(selectParentesco?.value);
       }, 0);

@@ -13,9 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $tpbeneficio_id
  * @property string $tipo_beneficio
  * @property string $destinatario Ámbito de aplicación: 'empleado' | 'familiar' | 'ambos'
+ * @property int $estatus 1 = Activo, 0 = Desactivado
  */
 class TipoBeneficiosModel extends Model
 {
+    public const ESTATUS_ACTIVO = 1;
+    public const ESTATUS_INACTIVO = 0;
+
     public const DESTINATARIO_EMPLEADO = 'empleado';
     public const DESTINATARIO_FAMILIAR = 'familiar';
     public const DESTINATARIO_AMBOS = 'ambos';
@@ -46,6 +50,7 @@ class TipoBeneficiosModel extends Model
     protected $fillable = [
         'tipo_beneficio',
         'destinatario',
+        'estatus',
     ];
 
     /** @var array<string, string> */
@@ -53,6 +58,7 @@ class TipoBeneficiosModel extends Model
         'tpbeneficio_id' => 'integer',
         'tipo_beneficio' => 'string',
         'destinatario' => 'string',
+        'estatus' => 'integer',
     ];
 
     /**

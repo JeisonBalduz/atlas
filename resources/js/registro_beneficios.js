@@ -540,10 +540,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const empleados = Boolean(chkEmpleados?.checked);
     const familiares = Boolean(chkFamiliares?.checked);
     const destinatario = empleados && !familiares ? 'empleado' : familiares && !empleados ? 'familiar' : '';
+    const catalogoMasivo = catalogoBeneficiosMeta.filter(
+      (item) => reglasPorBeneficio[String(item.tpbeneficio_id)]?.permite_masivo !== false
+    );
 
     aplicarFiltroDestinatarioASelect({
       select: selectMasivoBeneficio,
-      catalogo: catalogoBeneficiosMeta,
+      catalogo: catalogoMasivo,
       destinatario,
       placeholder: destinatario
         ? 'Seleccionar beneficio aplicable...'

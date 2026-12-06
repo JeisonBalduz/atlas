@@ -201,32 +201,6 @@
                 </p>
             </div>
 
-            <div class="space-y-1.5">
-                <label
-                    for="edad_familiar"
-                    class="block text-sm font-medium text-zinc-900">
-                    Edad
-                </label>
-                <input
-                    id="edad_familiar"
-                    type="text"
-                    readonly
-                    placeholder="Calculada automáticamente"
-                    aria-describedby="edad_familiar_ayuda"
-                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-medium text-zinc-700 outline-none cursor-not-allowed"
-                />
-                <p id="edad_familiar_ayuda" class="text-xs text-zinc-500 mt-1">La edad se calcula con la fecha de nacimiento</p>
-            </div>
-
-            @component('components.select', [
-                'label' => 'Género',
-                'id' => 'genero',
-                'name' => 'genero',
-                'required' => true,
-                'options' => $generos ?? ['Masculino' => 'Masculino', 'Femenino' => 'Femenino'],
-            ])
-            @endcomponent
-
             @component('components.select', [
                 'label' => 'Estado civil',
                 'id' => 'estado_civil_id',
@@ -236,15 +210,34 @@
             ])
             @endcomponent
 
-            @component('components.select', [
-                'label' => 'Parentesco',
-                'id' => 'parentesco_id',
-                'name' => 'parentesco_id',
-                'required' => true,
-                'search' => true,
-                'options' => $parentescos ?? [],
-            ])
-            @endcomponent
+            <div data-bloque-parentesco class="sm:col-span-2">
+                @component('components.select', [
+                    'label' => 'Parentesco',
+                    'id' => 'parentesco_id',
+                    'name' => 'parentesco_id',
+                    'required' => true,
+                    'search' => true,
+                    'options' => $parentescos ?? [],
+                ])
+                @endcomponent
+            </div>
+
+            <div data-bloque-nivel-educativo class="hidden">
+                @component('components.select', [
+                    'label' => 'Nivel educativo',
+                    'id' => 'nivel_educativo',
+                    'name' => 'nivel_educativo',
+                    'placeholder' => 'Seleccionar nivel educativo...',
+                    'required' => true,
+                    'options' => [
+                        'Primaria' => 'Primaria',
+                        'Secundaria' => 'Secundaria',
+                        'Universidad' => 'Universidad',
+                        'Ninguno' => 'Ninguno',
+                    ],
+                ])
+                @endcomponent
+            </div>
 
             <div data-bloque-tomo-folio>
                 @component('components.input', [
@@ -270,6 +263,37 @@
                     'required' => true,
                 ])
                 @endcomponent
+            </div>
+
+            <div class="space-y-1.5">
+                <label
+                    for="edad_familiar"
+                    class="block text-sm font-medium text-zinc-900">
+                    Edad
+                </label>
+                <input
+                    id="edad_familiar"
+                    type="text"
+                    readonly
+                    placeholder="Calculada automáticamente"
+                    aria-describedby="edad_familiar_ayuda"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-medium text-zinc-700 outline-none cursor-not-allowed"
+                />
+                <p id="edad_familiar_ayuda" class="text-xs text-zinc-500 mt-1">La edad se calcula con la fecha de nacimiento</p>
+            </div>
+
+            <div class="space-y-1">
+                @component('components.select', [
+                    'label' => 'Género',
+                    'id' => 'genero',
+                    'name' => 'genero',
+                    'placeholder' => 'Se asigna según parentesco...',
+                    'required' => true,
+                    'locked' => true,
+                    'options' => $generos ?? ['Masculino' => 'Masculino', 'Femenino' => 'Femenino'],
+                ])
+                @endcomponent
+                <p class="text-xs text-zinc-500">Se asigna automáticamente al elegir el parentesco</p>
             </div>
         </div>
 

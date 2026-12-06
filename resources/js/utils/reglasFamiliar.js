@@ -1,4 +1,5 @@
 import { InputUI } from "/js/class/validator/InputUI.js";
+import { actualizarOpcionesSelect } from "/js/components/select/selectPersonalizado.js";
 import { calcularEdadAnios } from "/js/utils/edadHelpers.js";
 import { fechaVisualAIso } from "/js/utils/formatearFecha.js";
 
@@ -162,5 +163,191 @@ export const validarBloqueDiscapacidadFamiliar = (formulario) => {
     return "La fecha de vencimiento del carnet no puede ser menor que la fecha de emisión.";
   }
 
+  return null;
+};
+
+const METADATA_NIVEL_EDUCATIVO = {
+  Primaria: {
+    etiqueta: "Constancia de Estudio — Primaria",
+    motivo: "Opcional · Constancia de estudio o inscripción de educación primaria.",
+  },
+  Secundaria: {
+    etiqueta: "Constancia de Estudio — Secundaria",
+    motivo: "Opcional · Constancia de estudio o inscripción de educación secundaria/media.",
+  },
+  Universidad: {
+    etiqueta: "Constancia de Estudio — Universidad",
+    motivo: "Opcional · Constancia de estudio o inscripción universitaria (hasta 27 años).",
+  },
+};
+
+// Retorna true únicamente si el usuario seleccionó explícitamente Hijo o Hija.
+export const esParentescoHijoSeleccionado = (selectParentesco) => {
+  if (!selectParentesco) return false;
+  const valor = String(selectParentesco.value || "").trim();
+  if (!valor) return false;
+  return esParentescoHijo(selectParentesco);
+};
+
+// Muestra u oculta el selector de Nivel Educativo solo cuando el parentesco es Hijo o Hija.
+export const sincronizarBloqueNivelEducativo = ({
+  selectParentesco,
+  bloqueParentesco = null,
+  bloqueNivelEducativo,
+  selectNivelEducativo,
+  alOcultar = null,
+}) => {
+  const mostrar = esParentescoHijoSeleccionado(selectParentesco);
+  bloqueNivelEducativo?.classList.toggle("hidden", !mostrar);
+  bloqueParentesco?.classList.toggle("sm:col-span-2", !mostrar);
+
+  if (selectNivelEducativo) {
+    selectNivelEducativo.required = mostrar;
+    selectNivelEducativo.disabled = !mostrar;
+    if (!mostrar) {
+      if (selectNivelEducativo.value) {
+        selectNivelEducativo.value = "";
+        if (typeof alOcultar === "function") alOcultar();
+      }
+      InputUI.establecerNeutral(selectNivelEducativo);
+    }
+  }
+
+  return mostrar;
+};
+
+// Filtra/personaliza el recaudo de Constancia de Estudio (tipo_documento_id = 6) según el nivel educativo elegido.
+// Siempre garantiza obligatorio: false. Si es 'Ninguno' o vacío, oculta el campo de documento de estudio.
+export const filtrarRecaudosPorNivelEducativo = (
+  listaRecaudos,
+  esHijo,
+  nivelEducativo,
+) => {
+  const base = Array.isArray(listaRecaudos) ? listaRecaudos : [];
+  const sinEstudio = base.filter((rec) => Number(rec.tipo_documento_id) !== 6);
+
+  if (!esHijo) {
+    return base;
+  }
+
+  const nivel = String(nivelEducativo || "").trim();
+  const meta = METADATA_NIVEL_EDUCATIVO[nivel];
+  if (!meta) {
+    // 'Ninguno' o sin seleccionar: no muestra campo de documento escolar
+    return sinEstudio;
+  }
+
+  const existente = base.find((rec) => Number(rec.tipo_documento_id) === 6);
+  const recaudoEstudio = {
+    ...(existente || {
+      tipo_documento_id: 6,
+      nombre: "Constancia de Estudio",
+      grupo: "familiar",
+      es_titular: false,
+      cargado: false,
+    }),
+    tipo_documento_id: 6,
+    etiqueta: meta.etiqueta,
+    motivo: meta.motivo,
+    condicion: meta.motivo,
+    obligatorio: false,
+  };
+
+  return [...sinEstudio, recaudoEstudio];
+};
+
+// Normaliza valores de género ('M'/'Masculino' -> 'Masculino', 'F'/'Femenino' -> 'Femenino').
+export const normalizarGeneroTexto = (genero) => {
+  const limpio = String(genero || "").trim().toLowerCase();
+  if (limpio === "m" || limpio === "masculino") return "Masculino";
+  if (limpio === "f" || limpio === "femenino") return "Femenino";
+  return "";
+};
+
+// Determina el género obligatorio según el parentesco seleccionado y, en Cónyuge, el género del titular.
+export const resolverGeneroEsperadoParentesco = (selectParentesco, generoTitular = "") => {
+  if (!selectParentesco) return { esperado: "", etiqueta: "", motivo: "" };
+  const valor = String(selectParentesco.value || "").trim();
+  if (!valor) return { esperado: "", etiqueta: "", motivo: "" };
+
+  const opcion = selectParentesco.options?.[selectParentesco.selectedIndex];
+  const etiqueta = String(opcion?.textContent || "").trim();
+  const clave = etiqueta.toLowerCase();
+
+  if (/^(madre|hija|hermana)$/i.test(clave) || ["1", "4", "7"].includes(valor)) {
+    return {
+      esperado: "Femenino",
+      etiqueta: etiqueta || "seleccionado",
+      motivo: `El género debe ser Femenino cuando el parentesco es ${etiqueta || "seleccionado"}.`,
+    };
+  }
+
+  if (/^(padre|hijo|hermano)$/i.test(clave) || ["2", "3", "5"].includes(valor)) {
+    return {
+      esperado: "Masculino",
+      etiqueta: etiqueta || "seleccionado",
+      motivo: `El género debe ser Masculino cuando el parentesco es ${etiqueta || "seleccionado"}.`,
+    };
+  }
+
+  if (clave.includes("nyug") || valor === "6") {
+    const titularNorm = normalizarGeneroTexto(generoTitular);
+    if (titularNorm === "Masculino") {
+      return {
+        esperado: "Femenino",
+        etiqueta: etiqueta || "Cónyuge",
+        motivo: "Para un trabajador de género Masculino, el cónyuge debe ser Femenino.",
+      };
+    }
+    if (titularNorm === "Femenino") {
+      return {
+        esperado: "Masculino",
+        etiqueta: etiqueta || "Cónyuge",
+        motivo: "Para una trabajadora de género Femenino, el cónyuge debe ser Masculino.",
+      };
+    }
+  }
+
+  return { esperado: "", etiqueta, motivo: "" };
+};
+
+// Sincroniza las opciones y selección del select #genero según el parentesco y género del trabajador titular.
+export const sincronizarGeneroConParentesco = ({
+  selectParentesco,
+  selectGenero,
+  generoTitular = "",
+}) => {
+  if (!selectGenero) return "";
+  const { esperado } = resolverGeneroEsperadoParentesco(selectParentesco, generoTitular);
+
+  if (esperado === "Femenino" || esperado === "Masculino") {
+    actualizarOpcionesSelect(selectGenero, { [esperado]: esperado }, esperado);
+    InputUI.establecerValido(selectGenero);
+    return esperado;
+  }
+
+  actualizarOpcionesSelect(
+    selectGenero,
+    { Masculino: "Masculino", Femenino: "Femenino" },
+    "",
+  );
+  InputUI.establecerNeutral(selectGenero);
+  return "";
+};
+
+// Valida que el género seleccionado concuerde con el parentesco y el género del trabajador titular.
+export const validarConcordanciaGeneroParentesco = (
+  selectParentesco,
+  selectGenero,
+  generoTitular = "",
+) => {
+  if (!selectGenero) return null;
+  const { esperado, motivo } = resolverGeneroEsperadoParentesco(selectParentesco, generoTitular);
+  if (!esperado) return null;
+
+  const actual = normalizarGeneroTexto(selectGenero.value);
+  if (actual !== esperado) {
+    return motivo;
+  }
   return null;
 };

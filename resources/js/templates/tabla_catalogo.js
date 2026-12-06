@@ -174,8 +174,9 @@ export const construirConfigCatalogos = (estadosMapa) => ({
   tipo_beneficios: {
     titulo: 'Tabla Maestra de Tipos de Beneficio',
     claveId: 'tpbeneficio_id',
-    tieneActivo: false,
-    filtros: {},
+    tieneActivo: true,
+    campoActivo: 'estatus',
+    filtros: { activo: true },
     campos: [
       { nombre: 'tipo_beneficio', etiqueta: 'Nombre del beneficio', tipo: 'text', requerido: true, maximo: 100 },
       {
@@ -188,6 +189,14 @@ export const construirConfigCatalogos = (estadosMapa) => ({
           familiar: 'Solo Familiares',
           ambos: 'Ambos (Empleado y Familiar)',
         },
+      },
+      {
+        nombre: 'estatus',
+        etiqueta: 'Registro activo',
+        tituloColumna: 'Estatus',
+        tipo: 'checkbox',
+        requerido: false,
+        valorDefecto: true,
       },
     ],
   },
@@ -288,8 +297,8 @@ export const construirConfigCatalogos = (estadosMapa) => ({
 export const construirColumnasCatalogo = (config, estadosMapa) => {
   const cols = config.campos.map((campo) => {
     if (campo.tipo === 'checkbox') {
-      const esActivoCol = campo.nombre === 'activo';
-      const etiquetaCol = esActivoCol ? 'Estado' : campo.etiqueta;
+      const esActivoCol = campo.nombre === 'activo' || campo.nombre === 'estatus';
+      const etiquetaCol = campo.tituloColumna || (esActivoCol ? (campo.nombre === 'estatus' ? 'Estatus' : 'Estado') : campo.etiqueta);
       const textoSi = campo.textoActivo || 'Activo';
       const textoNo = campo.textoInactivo || 'Inactivo';
       const varSi = esActivoCol ? 'green' : 'sky';
@@ -299,10 +308,16 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
         data: campo.nombre,
         title: etiquetaCol,
         className: 'text-center',
-        render: (valor) =>
-          esActivoCol
-            ? crearBadgeEstatus(valor ? textoSi : textoNo, { estatusActual: valor ? 1 : 0 })
-            : crearBadge(valor ? textoSi : textoNo, valor ? varSi : varNo),
+        defaultContent: esActivoCol ? crearBadgeEstatus(textoSi, { estatusActual: 1 }) : crearBadge(textoNo, varNo),
+        render: (valor) => {
+          const marcado =
+            esActivoCol && (valor === undefined || valor === null)
+              ? true
+              : Number(valor) === 1 || valor === true || valor === 'true';
+          return esActivoCol
+            ? crearBadgeEstatus(marcado ? textoSi : textoNo, { estatusActual: marcado ? 1 : 0 })
+            : crearBadge(marcado ? textoSi : textoNo, marcado ? varSi : varNo);
+        },
       };
     }
 
@@ -383,7 +398,9 @@ export const construirColumnasCatalogo = (config, estadosMapa) => {
           separadorSuperior: true,
         };
       } else {
-        const esInactivo = fila.activo === false;
+        const campoActivo = config.campoActivo || 'activo';
+        const valorActivo = fila[campoActivo];
+        const esInactivo = valorActivo === false || Number(valorActivo) === 0;
         itemAccionSecundaria = esInactivo
           ? {
               accion: 'activar',

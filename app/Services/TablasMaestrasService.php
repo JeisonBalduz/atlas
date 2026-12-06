@@ -40,7 +40,7 @@ use InvalidArgumentException;
  */
 final class TablasMaestrasService
 {
-    /** @var array<string, array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool}> */
+    /** @var array<string, array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool, campo_activo?: string, activo_entero?: bool}> */
     private const DEFINICIONES = [
         'estatus' => ['modelo' => EstatusModel::class, 'campo' => 'estatus', 'limite' => 50, 'tiene_activo' => true],
         'dependencias' => ['modelo' => DependenciasModel::class, 'campo' => 'dependencia', 'limite' => 100, 'tiene_activo' => true],
@@ -58,7 +58,7 @@ final class TablasMaestrasService
         'tipo_institucion_emisora' => ['modelo' => TipoInstitucionEmisoraModel::class, 'campo' => 'institucion', 'limite' => 100, 'tiene_activo' => false],
         'tipo_documentos' => ['modelo' => TipoDocumentosModel::class, 'campo' => 'tipo_documentos', 'limite' => 150, 'tiene_activo' => false],
         'tipo_parentesco' => ['modelo' => TipoParentescoModel::class, 'campo' => 'parentesco', 'limite' => 50, 'tiene_activo' => false],
-        'tipo_beneficios' => ['modelo' => TipoBeneficiosModel::class, 'campo' => 'tipo_beneficio', 'limite' => 100, 'tiene_activo' => false],
+        'tipo_beneficios' => ['modelo' => TipoBeneficiosModel::class, 'campo' => 'tipo_beneficio', 'limite' => 100, 'tiene_activo' => true, 'campo_activo' => 'estatus', 'activo_entero' => true],
         'tipo_discapacidad' => ['modelo' => TipoDiscapacidadModel::class, 'campo' => 'tipo_discapacidad', 'limite' => 100, 'tiene_activo' => false],
         'grado_discapacidad' => ['modelo' => GradoDiscapacidadModel::class, 'campo' => 'nombre_gradodis', 'limite' => 100, 'tiene_activo' => false],
         'tipo_patologias' => ['modelo' => TipoPatologiasModel::class, 'campo' => 'tipo_patologia', 'limite' => 100, 'tiene_activo' => false],
@@ -153,7 +153,9 @@ final class TablasMaestrasService
         $registro = $this->buscarORomper($definicion, $registroId);
 
         if ($definicion['tiene_activo']) {
-            $registro->setAttribute('activo', false);
+            $campoActivo = $definicion['campo_activo'] ?? 'activo';
+            $valorInactivo = !empty($definicion['activo_entero']) ? 0 : false;
+            $registro->setAttribute($campoActivo, $valorInactivo);
             $registro->save();
 
             return ['desactivado' => true, 'data' => $registro->toArray()];
@@ -165,7 +167,7 @@ final class TablasMaestrasService
     }
 
     /**
-     * Reactiva lógicamente un registro en una tabla maestra con columna `activo`.
+     * Reactiva lógicamente un registro en una tabla maestra con columna `activo` o `estatus`.
      *
      * @return array<string, mixed>
      */
@@ -176,8 +178,10 @@ final class TablasMaestrasService
             throw new InvalidArgumentException('Tabla maestra no reconocida o sin soporte de activación.', 404);
         }
 
+        $campoActivo = $definicion['campo_activo'] ?? 'activo';
+        $valorActivo = !empty($definicion['activo_entero']) ? 1 : true;
         $registro = $this->buscarORomper($definicion, $registroId);
-        $registro->setAttribute('activo', true);
+        $registro->setAttribute($campoActivo, $valorActivo);
         $registro->save();
         $this->cargarRelaciones($tipo, $registro);
 
@@ -185,7 +189,7 @@ final class TablasMaestrasService
     }
 
     /**
-     * @return array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool}
+     * @return array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool, campo_activo?: string, activo_entero?: bool}
      */
     private function definicion(string $tipo): array
     {
@@ -198,7 +202,7 @@ final class TablasMaestrasService
     }
 
     /**
-     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool} $definicion
+     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool, campo_activo?: string, activo_entero?: bool} $definicion
      */
     private function buscarORomper(array $definicion, int $registroId): Model
     {
@@ -214,16 +218,18 @@ final class TablasMaestrasService
 
     /**
      * @param Builder<Model> $query
-     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool} $definicion
+     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool, campo_activo?: string, activo_entero?: bool} $definicion
      */
     private function aplicarFiltros(Builder $query, string $tipo, array $definicion, LimpiarInputs $input): void
     {
         if ($definicion['tiene_activo']) {
-            $activo = $input->get('activo');
+            $campoActivo = $definicion['campo_activo'] ?? 'activo';
+            $esEntero = !empty($definicion['activo_entero']);
+            $activo = $input->get('activo') ?? $input->get($campoActivo);
             if ($activo === '1' || $activo === 1 || $activo === true || $activo === 'true') {
-                $query->where('activo', true);
+                $query->where($campoActivo, $esEntero ? 1 : true);
             } elseif ($activo === '0' || $activo === 0 || $activo === false || $activo === 'false') {
-                $query->where('activo', false);
+                $query->where($campoActivo, $esEntero ? 0 : false);
             }
         }
 
@@ -261,7 +267,7 @@ final class TablasMaestrasService
     }
 
     /**
-     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool} $definicion
+     * @param array{modelo: class-string<Model>, campo: string, limite: int, tiene_activo: bool, campo_activo?: string, activo_entero?: bool} $definicion
      * @return array<string, mixed>
      */
     private function construirPayload(string $tipo, array $definicion, LimpiarInputs $input, ?Model $registro): array
@@ -278,11 +284,14 @@ final class TablasMaestrasService
         $payload = [$campo => $valor];
 
         if ($definicion['tiene_activo']) {
-            $activoRaw = $input->get('activo');
+            $campoActivo = $definicion['campo_activo'] ?? 'activo';
+            $esEntero = !empty($definicion['activo_entero']);
+            $activoRaw = $input->get($campoActivo) ?? $input->get('activo');
             if ($activoRaw !== null) {
-                $payload['activo'] = filter_var($activoRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $activoRaw;
+                $boolVal = filter_var($activoRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $activoRaw;
+                $payload[$campoActivo] = $esEntero ? ($boolVal ? 1 : 0) : $boolVal;
             } elseif ($esCreacion) {
-                $payload['activo'] = true;
+                $payload[$campoActivo] = $esEntero ? 1 : true;
             }
         }
 

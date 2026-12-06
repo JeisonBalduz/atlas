@@ -479,20 +479,30 @@ final class CatalogosService
     /**
      * @return array<int|string, string>
      */
-    public function tiposBeneficio(): array
+    public function tiposBeneficio(bool $soloActivos = true): array
     {
-        if (isset($this->memo['tipos_beneficio'])) {
+        $clave = 'tipos_beneficio_' . ($soloActivos ? '1' : '0');
+        if (isset($this->memo[$clave])) {
             /** @var array<int|string, string> */
-            return $this->memo['tipos_beneficio'];
+            return $this->memo[$clave];
         }
 
-        /** @var array<int|string, string> $datos */
-        $datos = TipoBeneficiosModel::query()
-            ->orderBy('tipo_beneficio')
-            ->pluck('tipo_beneficio', 'tpbeneficio_id')
-            ->all();
+        try {
+            $query = TipoBeneficiosModel::query()->orderBy('tipo_beneficio');
+            if ($soloActivos) {
+                $query->where('estatus', TipoBeneficiosModel::ESTATUS_ACTIVO);
+            }
+            /** @var array<int|string, string> $datos */
+            $datos = $query->pluck('tipo_beneficio', 'tpbeneficio_id')->all();
+        } catch (\Throwable) {
+            /** @var array<int|string, string> $datos */
+            $datos = TipoBeneficiosModel::query()
+                ->orderBy('tipo_beneficio')
+                ->pluck('tipo_beneficio', 'tpbeneficio_id')
+                ->all();
+        }
 
-        return $this->memo['tipos_beneficio'] = $datos;
+        return $this->memo[$clave] = $datos;
     }
 
     /**
@@ -500,21 +510,30 @@ final class CatalogosService
      *
      * @return list<array{tpbeneficio_id: int, tipo_beneficio: string, destinatario: string}>
      */
-    public function tiposBeneficioConDestinatario(): array
+    public function tiposBeneficioConDestinatario(bool $soloActivos = true): array
     {
-        if (isset($this->memo['tipos_beneficio_meta'])) {
+        $clave = 'tipos_beneficio_meta_' . ($soloActivos ? '1' : '0');
+        if (isset($this->memo[$clave])) {
             /** @var list<array{tpbeneficio_id: int, tipo_beneficio: string, destinatario: string}> */
-            return $this->memo['tipos_beneficio_meta'];
+            return $this->memo[$clave];
         }
 
         try {
-            $filas = TipoBeneficiosModel::query()
-                ->orderBy('tipo_beneficio')
-                ->get(['tpbeneficio_id', 'tipo_beneficio', 'destinatario']);
+            $query = TipoBeneficiosModel::query()->orderBy('tipo_beneficio');
+            if ($soloActivos) {
+                $query->where('estatus', TipoBeneficiosModel::ESTATUS_ACTIVO);
+            }
+            $filas = $query->get(['tpbeneficio_id', 'tipo_beneficio', 'destinatario']);
         } catch (\Throwable) {
-            $filas = TipoBeneficiosModel::query()
-                ->orderBy('tipo_beneficio')
-                ->get(['tpbeneficio_id', 'tipo_beneficio']);
+            try {
+                $filas = TipoBeneficiosModel::query()
+                    ->orderBy('tipo_beneficio')
+                    ->get(['tpbeneficio_id', 'tipo_beneficio', 'destinatario']);
+            } catch (\Throwable) {
+                $filas = TipoBeneficiosModel::query()
+                    ->orderBy('tipo_beneficio')
+                    ->get(['tpbeneficio_id', 'tipo_beneficio']);
+            }
         }
 
         $salida = [];
@@ -530,7 +549,7 @@ final class CatalogosService
             ];
         }
 
-        return $this->memo['tipos_beneficio_meta'] = $salida;
+        return $this->memo[$clave] = $salida;
     }
 
     public function contarEmpleadosActivos(): int
@@ -1065,20 +1084,24 @@ final class CatalogosService
 
         $reglas = [];
 
-        if (in_array($parentescoId, [3, 4], true)) {
+        $nombreParentesco = function_exists('mb_strtolower')
+            ? mb_strtolower(trim((string) ($this->tiposParentesco()[$parentescoId] ?? '')), 'UTF-8')
+            : strtolower(trim((string) ($this->tiposParentesco()[$parentescoId] ?? '')));
+
+        if (in_array($parentescoId, [3, 4], true) || preg_match('/^hij[oa]\b/u', $nombreParentesco) === 1) {
             $reglas[] = ['id' => 3, 'obligatorio' => true, 'condicion' => 'Obligatorio · Filiación de hijo/hija', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 1, 'obligatorio' => false, 'condicion' => 'Opcional si es menor sin cédula', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 6, 'obligatorio' => false, 'condicion' => 'Condicional · Estudios / Becas / HCM (hasta 27 años)', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 10, 'etiqueta' => 'Certificado CONAPDIS / Informe Médico IVSS', 'obligatorio' => false, 'condicion' => 'Opcional · Soporte de discapacidad (CONAPDIS / IVSS)', 'grupo' => 'discapacidad'];
             $reglas[] = ['id' => 14, 'obligatorio' => false, 'condicion' => 'Condicional · Sentencia de adopción o tutela (Cláusula 46)', 'grupo' => 'familiar'];
-        } elseif (in_array($parentescoId, [1, 2], true)) {
+        } elseif (in_array($parentescoId, [1, 2], true) || preg_match('/^(madre|padre)\b/u', $nombreParentesco) === 1) {
             $reglas[] = ['id' => 1, 'obligatorio' => true, 'condicion' => 'Obligatorio · Cédula del padre/madre', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 2, 'obligatorio' => true, 'condicion' => 'Filiación con el trabajador titular (HCM)', 'grupo' => 'titular'];
-        } elseif ($parentescoId === 6) {
+        } elseif ($parentescoId === 6 || str_contains($nombreParentesco, 'nyug')) {
             $reglas[] = ['id' => 1, 'obligatorio' => true, 'condicion' => 'Obligatorio · Cédula del cónyuge o pareja', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 4, 'obligatorio' => false, 'condicion' => 'Requerido si existe matrimonio civil (Cláusula 45)', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 5, 'obligatorio' => false, 'condicion' => 'Requerido si es Unión Estable de Hecho (Cláusula 45)', 'grupo' => 'familiar'];
-        } elseif ($parentescoId === 5) {
+        } elseif (in_array($parentescoId, [5, 7], true) || preg_match('/^herman[oa]\b/u', $nombreParentesco) === 1) {
             $reglas[] = ['id' => 1, 'obligatorio' => true, 'condicion' => 'Obligatorio · Cédula del familiar', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 14, 'obligatorio' => true, 'condicion' => 'Decisión judicial de tutela / dependencia (Cláusula 49)', 'grupo' => 'familiar'];
             $reglas[] = ['id' => 10, 'etiqueta' => 'Certificado CONAPDIS / Informe Médico IVSS', 'obligatorio' => false, 'condicion' => 'Opcional · Soporte de discapacidad (CONAPDIS / IVSS)', 'grupo' => 'discapacidad'];

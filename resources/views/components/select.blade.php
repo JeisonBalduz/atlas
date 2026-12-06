@@ -33,16 +33,19 @@
         </select>
 
         {{-- Botón Disparador del Select --}}
+        @php
+            $estaBloqueado = ($disabled ?? false) || ($locked ?? false);
+        @endphp
         <button type="button"
             id="{{ $id }}-trigger"
-            class="custom-select-trigger w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg hover:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black transition duration-200 cursor-pointer"
-            {{ $disabled ?? false ? 'disabled' : '' }}>
+            class="custom-select-trigger w-full flex items-center justify-between px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black transition duration-200 {{ $estaBloqueado ? 'bg-slate-100 text-zinc-700 cursor-not-allowed' : 'bg-white hover:border-zinc-400 cursor-pointer' }}"
+            {{ $estaBloqueado ? 'disabled' : '' }}>
             <div class="custom-select-display flex items-center gap-2.5 truncate">
                 <span class="text-xs text-zinc-400 truncate">{{ $placeholder ?? 'Seleccionar opción...' }}</span>
             </div>
 
             <i data-lucide="chevron-down"
-                class="w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ml-2"></i>
+                class="w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ml-2 {{ $estaBloqueado ? 'opacity-40' : '' }}"></i>
         </button>
 
         {{-- Menú Desplegable con Buscador y Filtro (Top Layer para no quedar debajo de ninguna card) --}}

@@ -198,6 +198,7 @@ final class ActualizacionModulosAtlasTest extends TestCase
             'genero' => 'Masculino',
             'tomo' => '12',
             'folio' => '345',
+            'nivel_educativo' => 'Primaria',
             'tiene_discapacidad' => '1',
             'tipo_discapacidad' => 'Visual',
             'grado_discapacidad_id' => '1',

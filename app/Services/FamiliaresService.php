@@ -93,7 +93,7 @@ final class FamiliaresService
      * @param array<string, mixed> $archivos
      * @return array<string, mixed>
      */
-    public function registrar(LimpiarInputs $input, array $archivos): array
+    public function registrar(LimpiarInputs $input, array $archivos, bool $requiereUploadHttp = true): array
     {
         $empleadoId = $input->entero('empleado_id', 0);
         $parentescoId = $input->entero('parentesco_id', 0);
@@ -141,10 +141,28 @@ final class FamiliaresService
         $primerApellido = substr($input->cadena('primer_apellido'), 0, 100);
         $segundoApellido = substr($input->cadena('segundo_apellido'), 0, 100);
         $genero = substr($input->cadena('genero', 'Masculino'), 0, 20);
+        $this->validarConcordanciaGeneroParentesco($parentescoId, $genero, $empleadoId);
 
         $entradaArchivo = $archivos['archivo'] ?? null;
         $documentosPorTipo = CatalogosService::normalizarArchivosPorTipo($archivos);
         $tipoDocumentoId = $input->enteroPositivoONulo('tipo_documento_id');
+
+        $nivelEducativoRaw = trim($input->cadena('nivel_educativo', ''));
+        $nivelesValidos = ['Primaria', 'Secundaria', 'Universidad', 'Ninguno'];
+        $nivelEducativo = in_array($nivelEducativoRaw, $nivelesValidos, true) ? $nivelEducativoRaw : '';
+
+        if ($this->esParentescoHijo($parentescoId) && $nivelEducativo === '') {
+            throw new InvalidArgumentException('El nivel educativo es obligatorio para hijos e hijas.', 422);
+        }
+
+        if (!$this->esParentescoHijo($parentescoId) || $nivelEducativo === '' || $nivelEducativo === 'Ninguno') {
+            unset($documentosPorTipo[6]);
+        } elseif (isset($documentosPorTipo[6]) && is_string($documentosPorTipo[6]['name'] ?? null)) {
+            $nombreBase = trim((string) $documentosPorTipo[6]['name']);
+            if ($nombreBase !== '' && !str_starts_with($nombreBase, $nivelEducativo . '_')) {
+                $documentosPorTipo[6]['name'] = $nivelEducativo . '_' . $nombreBase;
+            }
+        }
 
         $conexion = (new FamiliaresModel())->getConnection();
 
@@ -166,7 +184,8 @@ final class FamiliaresService
             $discapacidadValidada,
             $entradaArchivo,
             $tipoDocumentoId,
-            $documentosPorTipo
+            $documentosPorTipo,
+            $requiereUploadHttp
         ): array {
             $persona = PersonasModel::query()
                 ->where('nacionalidad', $nacionalidad)
@@ -212,11 +231,11 @@ final class FamiliaresService
             $familiaId = (int) $familiar->familia_id;
             if ($this->gestorDocumentos !== null) {
                 if (is_array($entradaArchivo) && ($entradaArchivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE && $tipoDocumentoId !== null) {
-                    $documentosIds[] = (int) $this->gestorDocumentos->subir($entradaArchivo, $tipoDocumentoId, $empleadoId, $familiaId)->documentos_id;
+                    $documentosIds[] = (int) $this->gestorDocumentos->subir($entradaArchivo, $tipoDocumentoId, $empleadoId, $familiaId, $requiereUploadHttp)->documentos_id;
                 }
 
                 foreach ($documentosPorTipo as $tipoDocId => $archivoDoc) {
-                    $documentosIds[] = (int) $this->gestorDocumentos->subir($archivoDoc, (int) $tipoDocId, $empleadoId, $familiaId)->documentos_id;
+                    $documentosIds[] = (int) $this->gestorDocumentos->subir($archivoDoc, (int) $tipoDocId, $empleadoId, $familiaId, $requiereUploadHttp)->documentos_id;
                 }
             }
 
@@ -320,6 +339,9 @@ final class FamiliaresService
         $primerApellido = substr($input->cadena('primer_apellido', (string) $personaActual->primer_apellido), 0, 100);
         $segundoApellido = substr($input->cadena('segundo_apellido', (string) $personaActual->segundo_apellido), 0, 100);
         $genero = substr($input->cadena('genero', (string) $personaActual->genero), 0, 20);
+        if ($genero !== '') {
+            $this->validarConcordanciaGeneroParentesco($parentescoId, $genero, $nuevoEmpleadoId);
+        }
         $documentosPorTipo = CatalogosService::normalizarArchivosPorTipo($archivos);
 
         $documentosIds = $familiar->getConnection()->transaction(function () use (
@@ -523,5 +545,79 @@ final class FamiliaresService
             $tomoStr !== '' ? (int) $tomoStr : ($tomoEnviado === null ? $tomoActual : 0),
             $folioStr !== '' ? (int) $folioStr : ($folioEnviado === null ? $folioActual : 0),
         ];
+    }
+
+    private function normalizarGeneroTexto(string $genero): ?string
+    {
+        $limpio = function_exists('mb_strtolower')
+            ? mb_strtolower(trim($genero), 'UTF-8')
+            : strtolower(trim($genero));
+
+        return match ($limpio) {
+            'm', 'masculino' => 'Masculino',
+            'f', 'femenino' => 'Femenino',
+            default => null,
+        };
+    }
+
+    /**
+     * Valida que el género del familiar concuerde con su parentesco y, en el caso de Cónyuge,
+     * sea opuesto al género del empleado titular.
+     */
+    private function validarConcordanciaGeneroParentesco(int $parentescoId, string $generoFamiliar, int $empleadoId): void
+    {
+        $generoNorm = $this->normalizarGeneroTexto($generoFamiliar);
+        if ($generoNorm === null) {
+            throw new InvalidArgumentException('El género seleccionado para el familiar no es válido.', 422);
+        }
+
+        $nombreRaw = (string) (TipoParentescoModel::query()->whereKey($parentescoId)->value('parentesco') ?? '');
+        $fallbacks = [
+            1 => 'Madre',
+            2 => 'Padre',
+            3 => 'Hijo',
+            4 => 'Hija',
+            5 => 'Hermano',
+            6 => 'Cónyuge',
+            7 => 'Hermana',
+        ];
+        $etiqueta = trim($nombreRaw) !== '' ? trim($nombreRaw) : ($fallbacks[$parentescoId] ?? '');
+        $clave = function_exists('mb_strtolower')
+            ? mb_strtolower($etiqueta, 'UTF-8')
+            : strtolower($etiqueta);
+
+        $generoEsperado = null;
+        if (preg_match('/^(madre|hija|hermana)$/u', $clave) === 1) {
+            $generoEsperado = 'Femenino';
+        } elseif (preg_match('/^(padre|hijo|hermano)$/u', $clave) === 1) {
+            $generoEsperado = 'Masculino';
+        } elseif (str_contains($clave, 'nyug') || $parentescoId === 6) {
+            $empleado = EmpleadosModel::query()->with('persona:persona_id,genero')->find($empleadoId);
+            $personaTitular = $empleado instanceof EmpleadosModel ? $empleado->getRelationValue('persona') : null;
+            $generoTitular = $personaTitular instanceof PersonasModel
+                ? $this->normalizarGeneroTexto((string) $personaTitular->genero)
+                : null;
+
+            if ($generoTitular === 'Masculino') {
+                $generoEsperado = 'Femenino';
+            } elseif ($generoTitular === 'Femenino') {
+                $generoEsperado = 'Masculino';
+            }
+        }
+
+        if ($generoEsperado !== null && $generoNorm !== $generoEsperado) {
+            if (str_contains($clave, 'nyug') || $parentescoId === 6) {
+                $opuesto = $generoEsperado === 'Femenino' ? 'Masculino' : 'Femenino';
+                throw new InvalidArgumentException(
+                    "Para un trabajador de género {$opuesto}, el cónyuge debe ser de género {$generoEsperado}.",
+                    422
+                );
+            }
+
+            throw new InvalidArgumentException(
+                "El género del familiar debe ser {$generoEsperado} cuando el parentesco es {$etiqueta}.",
+                422
+            );
+        }
     }
 }

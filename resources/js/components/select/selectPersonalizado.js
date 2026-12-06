@@ -307,6 +307,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
   // Recibe el evento click del botón disparador; alterna el menú personalizado sin activar el select nativo.
   botonDisparador.addEventListener('click', (evento) => {
     evento.stopPropagation();
+    if (botonDisparador.disabled) return;
     estaAbierto ? cerrarDesplegable() : abrirDesplegable();
   });
 

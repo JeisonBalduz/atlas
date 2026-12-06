@@ -31,13 +31,16 @@ const renderCampoFormularioCatalogo = (campo, registroEditar) => {
   const idCampo = `modal-catalogo-${campo.nombre}`;
 
   if (campo.tipo === 'checkbox') {
-    const marcado = registroEditar ? Boolean(valorActual) : (campo.valorDefecto ?? true);
+    const marcado =
+      registroEditar && valorActual !== ''
+        ? Number(valorActual) === 1 || valorActual === true || valorActual === 'true'
+        : (campo.valorDefecto ?? true);
     return crearCheck({
       id: idCampo,
       nombre: campo.nombre,
       etiqueta: campo.etiqueta,
       descripcion:
-        campo.nombre === 'activo'
+        campo.nombre === 'activo' || campo.nombre === 'estatus'
           ? 'Define si este registro aparece habilitado en los selectores de formularios.'
           : campo.descripcionCheck || 'Disponible inmediatamente en los formularios de Atlas.',
       marcado,

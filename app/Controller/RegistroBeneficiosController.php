@@ -176,12 +176,17 @@ final class RegistroBeneficiosController extends BaseController
         try {
             $resultado = $this->beneficiosService->generarCargaMasiva($beneficioId, $tipoAsignacion);
             $insertados = (int) ($resultado['insertados'] ?? 0);
+            $elegibles = (int) ($resultado['elegibles_encontrados'] ?? 0);
+
+            $mensaje = $insertados > 0
+                ? "Precarga generada con {$insertados} beneficiario(s) elegible(s) pendientes por aprobar."
+                : ($elegibles === 0
+                    ? 'Ningún beneficiario cumple los requisitos contractuales de este beneficio para la carga masiva.'
+                    : 'Todos los beneficiarios elegibles ya fueron agregados a la precarga o solicitados hoy.');
 
             $this->jsonOk(
                 $resultado,
-                $insertados > 0
-                    ? "Precarga generada con {$insertados} beneficiarios pendientes por aprobar."
-                    : 'No hay beneficiarios nuevos por agregar a la precarga.',
+                $mensaje,
                 201
             );
         } catch (Throwable $excepcion) {

@@ -7,6 +7,11 @@ import {
   notificarExitoFormulario,
 } from '/js/components/alerta/alerta.js';
 import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
+import {
+  clonarEstadoCargando,
+  clonarEstadoError,
+  clonarEstadoVacio,
+} from '/js/components/modal/estadosModal.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import {
   crearMarkupSelectPersonalizado,
@@ -144,19 +149,22 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   let promesaPermisosPorRol = null;
-  const asegurarPermisosPorRol = async () => {
-    if (permisosPorRol.size > 0) return;
+  const asegurarPermisosPorRol = async (forzar = false) => {
+    if (!forzar && permisosPorRol.size > 0) return true;
     if (promesaPermisosPorRol) return promesaPermisosPorRol;
 
     promesaPermisosPorRol = (async () => {
       const res = await Solicitud.get('/api/roles');
-      if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) return;
+      if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) {
+        return false;
+      }
 
       const nuevoMapa = new Map();
       res.data.data.forEach((rol) => {
         nuevoMapa.set(Number(rol.rol_id), new Set((rol.permiso_ids || []).map(Number)));
       });
       permisosPorRol = nuevoMapa;
+      return true;
     })().finally(() => {
       promesaPermisosPorRol = null;
     });
@@ -164,10 +172,20 @@ document.addEventListener('DOMContentLoaded', () => {
     return promesaPermisosPorRol;
   };
 
+  const actualizarBotonesMarcarPermisos = (habilitados) => {
+    formCrear?.querySelectorAll('[data-marcar-permisos]').forEach((boton) => {
+      boton.disabled = !habilitados;
+      boton.classList.toggle('opacity-50', !habilitados);
+      boton.classList.toggle('cursor-not-allowed', !habilitados);
+      boton.classList.toggle('cursor-pointer', habilitados);
+    });
+  };
+
   const pintarPermisosDelRolEnCrear = async (rolId) => {
     if (!contenedorPermisosCrear) return;
     const id = Number(rolId || 0);
     if (!id) {
+      actualizarBotonesMarcarPermisos(false);
       contenedorPermisosCrear.replaceChildren(
         clonarEstadoVacio({
           icono: 'key-round',
@@ -175,13 +193,29 @@ document.addEventListener('DOMContentLoaded', () => {
         })
       );
       contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
+      window.lucide?.createIcons({ root: contenedorPermisosCrear });
       return;
     }
 
+    actualizarBotonesMarcarPermisos(false);
     contenedorPermisosCrear.replaceChildren(clonarEstadoCargando('Cargando permisos del rol...'));
     contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
 
-    await asegurarPermisosPorRol();
+    const okCarga = await asegurarPermisosPorRol();
+    if (Number(selectCrearRol?.value || 0) !== id) return;
+
+    if (!okCarga) {
+      contenedorPermisosCrear.replaceChildren(
+        clonarEstadoError({
+          titulo: 'No se pudieron consultar los permisos del rol',
+          mensaje: 'Intenta seleccionar nuevamente el rol o recargar la página.',
+        })
+      );
+      contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
+      window.lucide?.createIcons({ root: contenedorPermisosCrear });
+      return;
+    }
+
     const idsRol = Array.from(permisosPorRol.get(id) || []);
 
     if (idsRol.length === 0) {
@@ -192,10 +226,12 @@ document.addEventListener('DOMContentLoaded', () => {
         })
       );
       contenedorPermisosCrear.firstElementChild?.classList.add('col-span-full');
+      window.lucide?.createIcons({ root: contenedorPermisosCrear });
       return;
     }
 
     contenedorPermisosCrear.innerHTML = renderGruposPermisos(catalogoPermisos, idsRol, true);
+    actualizarBotonesMarcarPermisos(true);
   };
 
   const abrirModalPermisosUsuario = async (usuario) => {
@@ -431,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formCrear?.reset();
     limpiarAlertaFormulario(formCrear);
     pintarPermisosDelRolEnCrear(0);
-    asegurarPermisosPorRol();
+    asegurarPermisosPorRol(true);
     modalCrear.abrir({
       mostrarConfirmar: true,
       textoConfirmar: 'Crear usuario',
@@ -446,11 +482,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   formCrear?.addEventListener('click', (evento) => {
     const btn = evento.target.closest('[data-marcar-permisos]');
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     const marcar = btn.dataset.marcarPermisos === '1';
     contenedorPermisosCrear
       ?.querySelectorAll('input[name="permiso_ids[]"]')
-      .forEach((chk) => (chk.checked = marcar));
+      .forEach((chk) => {
+        chk.checked = marcar;
+      });
   });
 
   cargarUsuarios();
