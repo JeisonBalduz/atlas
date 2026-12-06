@@ -174,8 +174,9 @@ final class ValidadorDisponibilidadEmpleado
     }
 
     /**
-     * Verifica si el empleado se encuentra en un período de vacaciones colectivas activo hoy
-     * o si sus fechas se solapan con una jornada colectiva registrada (excluyendo precarga sin aprobar).
+     * Verifica si el empleado se encuentra actualmente en un período de vacaciones colectivas en curso
+     * para la fecha de referencia (`fecha_inicio <= fecha_referencia <= fecha_fin`), excluyendo precarga sin aprobar
+     * y períodos colectivos futuros que aún no han iniciado.
      *
      * @return array{
      *     periodo_vacaciones_id: int,
@@ -201,29 +202,14 @@ final class ValidadorDisponibilidadEmpleado
             $fechaCorte = date('Y-m-d');
         }
 
-        $inicioRango = FechaHelper::aIso($fechaInicioRango);
-        $finRango = FechaHelper::aIso($fechaFinRango);
-        $tieneRango = $inicioRango !== '' && $finRango !== '';
-
         $filaColectiva = DB::table('periodo_vacaciones')
             ->where('empleado_id', $empleadoId)
             ->where('es_colectiva', true)
             ->where('estado_vacaciones', '!=', PeriodoVacacionesModel::ESTADO_PRECARGA)
             ->whereNotNull('fecha_inicio')
             ->whereNotNull('fecha_fin')
-            ->where(static function ($consultaColectiva) use ($fechaCorte, $tieneRango, $inicioRango, $finRango): void {
-                $consultaColectiva->where(static function ($colectivaHoy) use ($fechaCorte): void {
-                    $colectivaHoy->whereDate('fecha_inicio', '<=', $fechaCorte)
-                        ->whereDate('fecha_fin', '>=', $fechaCorte);
-                });
-
-                if ($tieneRango) {
-                    $consultaColectiva->orWhere(static function ($colectivaSolapada) use ($inicioRango, $finRango): void {
-                        $colectivaSolapada->whereDate('fecha_inicio', '<=', $finRango)
-                            ->whereDate('fecha_fin', '>=', $inicioRango);
-                    });
-                }
-            })
+            ->whereDate('fecha_inicio', '<=', $fechaCorte)
+            ->whereDate('fecha_fin', '>=', $fechaCorte)
             ->orderByDesc('fecha_fin')
             ->first([
                 'periodo_vacaciones_id',
@@ -342,8 +328,8 @@ final class ValidadorDisponibilidadEmpleado
             ];
         }
 
-        // 3. Vacaciones colectivas activas o solapadas
-        $vacacionColectiva = $this->obtenerVacacionColectivaActiva($empleadoId, $hoy, $fechaInicio, $fechaFinal);
+        // 3. Vacaciones colectivas en curso actualmente (solo bloquea cuando ya inició el período colectivo)
+        $vacacionColectiva = $this->obtenerVacacionColectivaActiva($empleadoId, $hoy);
         if ($vacacionColectiva !== null) {
             return [
                 'disponible' => false,

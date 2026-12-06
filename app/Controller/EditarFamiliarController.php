@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Http\LimpiarInputs;
 use App\Model\Beneficios\DetalleDiscapacidadModel;
+use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\FamiliaresModel;
 use App\Model\Personas\PersonasModel;
 use App\Services\CatalogosService;
@@ -47,7 +48,13 @@ final class EditarFamiliarController extends BaseController
         }
 
         $familiar = FamiliaresModel::query()
-            ->with(['persona.detallesDiscapacidad.gradoDiscapacidad', 'empleado.persona', 'empleado.cargo', 'tipoParentesco'])
+            ->with([
+                'persona.detallesDiscapacidad.gradoDiscapacidad',
+                'empleado.persona',
+                'empleado.cargo',
+                'empleado.departamento',
+                'tipoParentesco',
+            ])
             ->find((int) $idRaw);
 
         if (!$familiar instanceof FamiliaresModel || !$familiar->persona instanceof PersonasModel) {
@@ -77,6 +84,19 @@ final class EditarFamiliarController extends BaseController
             $discapacidadActual = null;
         }
 
+        $recaudoDiscapacidad = $this->catalogos->recaudoDiscapacidadUnificado((int) $persona->persona_id);
+        $recaudosBaseActual = $recaudosPorParentesco[(string) $familiar->parentesco_id]
+            ?? $this->catalogos->recaudosParaFamiliar(
+                (int) $familiar->parentesco_id,
+                (int) $persona->persona_id,
+                $personaTitularId
+            );
+        $recaudosActuales = $this->filtrarRecaudosIniciales(
+            $recaudosBaseActual,
+            $discapacidadActual !== null,
+            $recaudoDiscapacidad
+        );
+
         $tiposDiscMap = [];
         foreach ($this->catalogos->tiposDiscapacidad() as $nombreTipo) {
             $tiposDiscMap[(string) $nombreTipo] = (string) $nombreTipo;
@@ -85,30 +105,50 @@ final class EditarFamiliarController extends BaseController
         $fechaNacIso = $persona->fecha_nacimiento !== null
             ? $persona->fecha_nacimiento->format('Y-m-d')
             : null;
+        $edadCalculada = $this->utilidades->calcularEdad($fechaNacIso);
+        $empleadosPreseleccionados = $this->catalogos->empleadoParaSelectPorId((int) $familiar->empleado_id);
+        $generoActual = $persona->genero !== '' ? $persona->genero : (string) ($familiar->genero ?? '');
+
+        $cargoPartes = array_values(array_filter([
+            (string) ($familiar->empleado?->cargo?->cargo ?? ''),
+            (string) ($familiar->empleado?->departamento?->departamento ?? ''),
+        ], static fn (string $valor): bool => trim($valor) !== ''));
+
+        $titularObj = (object) [
+            'empleado_id' => (int) $familiar->empleado_id,
+            'persona_id' => $personaTitularId,
+            'nombre' => CatalogosService::nombreCompletoPersona($titularPersona),
+            'cedula' => $titularPersona instanceof PersonasModel
+                ? strtoupper((string) $titularPersona->nacionalidad) . '-' . (string) $titularPersona->cedula
+                : '',
+            'cargo' => implode(' · ', $cargoPartes),
+        ];
+
+        $etiquetaParentesco = strtolower(trim((string) ($parentescos[(int) $familiar->parentesco_id] ?? '')));
+        $esParentescoHijo = $etiquetaParentesco !== ''
+            ? (bool) preg_match('/^hij[oa]\b/u', $etiquetaParentesco)
+            : in_array((int) $familiar->parentesco_id, [3, 4], true);
 
         $this->renderVista('editar_familiar', [
             'familiar' => $familiar,
             'persona' => $persona,
-            'edadVisual' => $this->utilidades->calcularEdad($fechaNacIso),
-            'titular' => [
-                'empleado_id' => (int) $familiar->empleado_id,
-                'persona_id' => $personaTitularId,
-                'nombre' => CatalogosService::nombreCompletoPersona($titularPersona),
-                'cedula' => $titularPersona instanceof PersonasModel
-                    ? strtoupper((string) $titularPersona->nacionalidad) . '-' . (string) $titularPersona->cedula
-                    : '',
-                'cargo' => (string) ($familiar->empleado?->cargo?->cargo ?? ''),
-            ],
-            'empleados' => $this->catalogos->empleadoParaSelectPorId((int) $familiar->empleado_id),
+            'edadVisual' => $edadCalculada,
+            'edadCalculada' => $edadCalculada,
+            'titular' => $titularObj,
+            'empleados' => $empleadosPreseleccionados,
+            'empleados_preseleccionados' => $empleadosPreseleccionados,
             'estados_civiles' => $this->catalogos->estadosCiviles(),
             'parentescos' => $parentescos,
+            'es_parentesco_hijo' => $esParentescoHijo,
             'tipos_documentos' => $this->catalogos->tiposDocumentos(),
+            'recaudos' => $recaudosActuales,
             'recaudos_por_parentesco' => $recaudosPorParentesco,
-            'recaudo_discapacidad' => $this->catalogos->recaudoDiscapacidadUnificado((int) $persona->persona_id),
+            'recaudo_discapacidad' => $recaudoDiscapacidad,
             'discapacidad' => $discapacidadActual,
             'tipos_discapacidad' => $tiposDiscMap,
             'grados_discapacidad' => $this->catalogos->gradosDiscapacidad(),
-            'generos' => $this->catalogos->generos($persona->genero !== '' ? $persona->genero : $familiar->genero),
+            'generos' => $this->catalogos->generos($generoActual),
+            'genero_actual' => $generoActual,
         ]);
     }
 
@@ -132,14 +172,62 @@ final class EditarFamiliarController extends BaseController
         $parentescoId = is_numeric($query['parentesco_id'] ?? null)
             ? (int) $query['parentesco_id']
             : (int) $familiar->parentesco_id;
+
         $personaTitularId = $familiar->empleado?->persona instanceof PersonasModel
             ? (int) $familiar->empleado->persona->persona_id
             : 0;
+
+        if (is_numeric($query['empleado_id'] ?? null) && (int) $query['empleado_id'] > 0) {
+            $titularPersonaQuery = EmpleadosModel::query()
+                ->where('empleado_id', (int) $query['empleado_id'])
+                ->value('persona_id');
+            if (is_numeric($titularPersonaQuery) && (int) $titularPersonaQuery > 0) {
+                $personaTitularId = (int) $titularPersonaQuery;
+            }
+        }
 
         $this->jsonOk([
             'recaudos' => $this->catalogos->recaudosParaFamiliar($parentescoId, (int) $familiar->persona_id, $personaTitularId),
             'recaudo_discapacidad' => $this->catalogos->recaudoDiscapacidadUnificado((int) $familiar->persona_id),
         ]);
+    }
+
+    /**
+     * Aplica la misma regla de visibilidad del recaudo de discapacidad (ID 10) usada en el frontend.
+     *
+     * @param list<array<string, mixed>> $recaudosBase
+     * @param array<string, mixed> $recaudoDiscapacidad
+     * @return list<array<string, mixed>>
+     */
+    private function filtrarRecaudosIniciales(
+        array $recaudosBase,
+        bool $tieneDiscapacidad,
+        array $recaudoDiscapacidad
+    ): array {
+        $sinDiscapacidad = array_values(array_filter(
+            $recaudosBase,
+            static fn (array $rec): bool => (int) ($rec['tipo_documento_id'] ?? 0) !== 10
+        ));
+
+        if (!$tieneDiscapacidad) {
+            return $sinDiscapacidad;
+        }
+
+        $existente = null;
+        foreach ($recaudosBase as $rec) {
+            if ((int) ($rec['tipo_documento_id'] ?? 0) === 10) {
+                $existente = $rec;
+                break;
+            }
+        }
+
+        $recaudoDisc = $existente ?? $recaudoDiscapacidad;
+        $recaudoDisc['etiqueta'] = 'Certificado CONAPDIS / Informe Médico IVSS';
+        $recaudoDisc['obligatorio'] = false;
+
+        $sinDiscapacidad[] = $recaudoDisc;
+
+        return $sinDiscapacidad;
     }
 
     /**
