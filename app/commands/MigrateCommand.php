@@ -33,6 +33,8 @@ class MigrateCommand extends AbstractBaseCommand
     public function __construct(array $config)
     {
         parent::__construct('migrate', 'Apply pending SQL migrations from migrations/', $config);
+        $this->option('--rollback', 'Revert the last applied migration (or --steps=N)', null, false);
+        $this->option('--steps', 'Number of migrations to revert with --rollback', 'intval', 1);
     }
 
     public function execute(): void
@@ -62,8 +64,15 @@ class MigrateCommand extends AbstractBaseCommand
         $driver = strtolower((string) $appConfig->get('database.driver', 'sqlite'));
         $this->ensureMigrationsTable($db, $driver);
 
+        $esRollback = (bool) ($this->values()['rollback'] ?? false);
+        if ($esRollback) {
+            $pasos = max(1, (int) ($this->values()['steps'] ?? 1));
+            $this->ejecutarRollback($db, $migrationsDir, $pasos, $io);
+            return;
+        }
+
         $applied = $this->getAppliedNames($db);
-        $files = $this->listMigrationFiles($migrationsDir, $driver);
+        $files = self::listMigrationFiles($migrationsDir, $driver);
 
         $pending = 0;
         foreach ($files as $file) {
@@ -79,10 +88,16 @@ class MigrateCommand extends AbstractBaseCommand
                 continue;
             }
 
+            $sqlUp = self::extraerSeccionMigracion($sql, 'up');
+            if (trim($sqlUp) === '') {
+                $io->info("Skipping {$name} (empty Up section).", true);
+                continue;
+            }
+
             $io->info("Applying {$name}...", true);
 
             try {
-                $this->applyMigration($db, $name, $sql);
+                $this->applyMigration($db, $name, $sqlUp);
                 $io->ok("  applied {$name}", true);
             } catch (PDOException $e) {
                 $io->error("  failed {$name}: " . $e->getMessage(), true);
@@ -165,6 +180,17 @@ class MigrateCommand extends AbstractBaseCommand
 
     private function ensureMigrationsTable(SimplePdo $db, string $driver): void
     {
+        if ($driver === 'pgsql') {
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS _migrations (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255) NOT NULL UNIQUE,
+                    applied_at VARCHAR(64) NOT NULL
+                )'
+            );
+            return;
+        }
+
         if ($driver === 'mysql') {
             $db->exec(
                 'CREATE TABLE IF NOT EXISTS `_migrations` (
@@ -237,33 +263,194 @@ class MigrateCommand extends AbstractBaseCommand
     }
 
     /**
+     * Extrae la sección `-- +migrate Up` o `-- +migrate Down` de un archivo SQL.
+     */
+    public static function extraerSeccionMigracion(string $sql, string $seccion = 'up'): string
+    {
+        $hayMarcadores = (bool) preg_match('/^--\s*\+migrate\s+(Up|Down)\b/im', $sql);
+        if (!$hayMarcadores) {
+            return strtolower($seccion) === 'down' ? '' : $sql;
+        }
+
+        $lines = preg_split('/\R/u', $sql) ?: [];
+        $actual = '';
+        $recolectar = [];
+        $objetivo = strtolower($seccion);
+
+        foreach ($lines as $line) {
+            if (preg_match('/^--\s*\+migrate\s+(Up|Down)\b/i', trim($line), $m)) {
+                $actual = strtolower($m[1]);
+                continue;
+            }
+            if ($actual === $objetivo) {
+                $recolectar[] = $line;
+            }
+        }
+
+        return implode("\n", $recolectar);
+    }
+
+    /**
+     * Revierte las últimas `$pasos` migraciones aplicadas ejecutando su bloque `-- +migrate Down`.
+     */
+    private function ejecutarRollback(SimplePdo $db, string $migrationsDir, int $pasos, mixed $io): void
+    {
+        $aplicadas = $db->fetchAll('SELECT name FROM _migrations ORDER BY name DESC LIMIT ' . $pasos);
+        if (empty($aplicadas)) {
+            $io->info('No applied migrations to rollback.', true);
+            return;
+        }
+
+        foreach ($aplicadas as $fila) {
+            $name = (string) ($fila['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $file = $migrationsDir . DIRECTORY_SEPARATOR . $name;
+            if (!is_file($file)) {
+                $io->error("Migration file not found for rollback: {$name}", true);
+                return;
+            }
+            $sql = file_get_contents($file);
+            if ($sql === false) {
+                $io->error("Unable to read migration for rollback: {$name}", true);
+                return;
+            }
+            $sqlDown = self::extraerSeccionMigracion($sql, 'down');
+            if (trim($sqlDown) === '') {
+                $io->error("No Down section defined in {$name}", true);
+                return;
+            }
+
+            $io->info("Reverting {$name}...", true);
+            $driver = $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
+            $useTransaction = in_array($driver, ['sqlite', 'mysql', 'pgsql'], true);
+            if ($useTransaction) {
+                $db->beginTransaction();
+            }
+
+            try {
+                foreach ($this->splitSql($sqlDown) as $statement) {
+                    $db->exec($statement);
+                }
+                $stmt = $db->prepare('DELETE FROM _migrations WHERE name = ?');
+                $stmt->execute([$name]);
+                if ($useTransaction && $db->inTransaction()) {
+                    $db->commit();
+                }
+                $io->ok("  reverted {$name}", true);
+            } catch (\Throwable $e) {
+                if ($useTransaction && $db->inTransaction()) {
+                    $db->rollBack();
+                }
+                $io->error("  rollback failed {$name}: " . $e->getMessage(), true);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Divide un script SQL en sentencias respetando cadenas `'...'` y bloques dollar-quoted `$$...$$` / `$tag$...$tag$`.
+     *
      * @return array<int,string>
      */
     private function splitSql(string $sql): array
     {
-        // Strip line comments
-        $lines = preg_split('/\R/u', $sql);
-        $cleaned = [];
-        if ($lines !== false) {
-            foreach ($lines as $line) {
-                $trim = ltrim($line);
-                if (strpos($trim, '--') === 0) {
+        $len = strlen($sql);
+        $out = [];
+        $buf = '';
+        $inSingle = false;
+        $inLineComment = false;
+        $inBlockComment = false;
+        $dollarTag = null;
+
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            $next = $i + 1 < $len ? $sql[$i + 1] : '';
+
+            if ($inLineComment) {
+                if ($ch === "\n") {
+                    $inLineComment = false;
+                    $buf .= $ch;
+                }
+                continue;
+            }
+
+            if ($inBlockComment) {
+                if ($ch === '*' && $next === '/') {
+                    $inBlockComment = false;
+                    $i++;
+                }
+                continue;
+            }
+
+            if ($dollarTag !== null) {
+                $tagLen = strlen($dollarTag);
+                if (substr($sql, $i, $tagLen) === $dollarTag) {
+                    $buf .= $dollarTag;
+                    $i += $tagLen - 1;
+                    $dollarTag = null;
                     continue;
                 }
-                $cleaned[] = $line;
+                $buf .= $ch;
+                continue;
             }
-        }
-        $body = implode("\n", $cleaned);
 
-        $parts = preg_split('/;\s*[\r\n]+/u', $body);
-        $out = [];
-        if ($parts !== false) {
-            foreach ($parts as $part) {
-                $part = trim($part);
-                if ($part !== '') {
-                    $out[] = $part;
+            if ($inSingle) {
+                $buf .= $ch;
+                if ($ch === "'" && $next === "'") {
+                    $buf .= $next;
+                    $i++;
+                    continue;
+                }
+                if ($ch === "'") {
+                    $inSingle = false;
+                }
+                continue;
+            }
+
+            if ($ch === '-' && $next === '-') {
+                $inLineComment = true;
+                $i++;
+                continue;
+            }
+
+            if ($ch === '/' && $next === '*') {
+                $inBlockComment = true;
+                $i++;
+                continue;
+            }
+
+            if ($ch === "'") {
+                $inSingle = true;
+                $buf .= $ch;
+                continue;
+            }
+
+            if ($ch === '$') {
+                if (preg_match('/^\$[A-Za-z_0-9]*\$/', substr($sql, $i), $m)) {
+                    $dollarTag = $m[0];
+                    $buf .= $dollarTag;
+                    $i += strlen($dollarTag) - 1;
+                    continue;
                 }
             }
+
+            if ($ch === ';') {
+                $stmt = trim($buf);
+                if ($stmt !== '') {
+                    $out[] = $stmt;
+                }
+                $buf = '';
+                continue;
+            }
+
+            $buf .= $ch;
+        }
+
+        $tail = trim($buf);
+        if ($tail !== '') {
+            $out[] = $tail;
         }
 
         return $out;
