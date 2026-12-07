@@ -292,6 +292,18 @@ export const construirConfigCatalogos = (estadosMapa) => ({
       { nombre: 'activo', etiqueta: 'Registro activo', tipo: 'checkbox', requerido: false, valorDefecto: true },
     ],
   },
+  parametros_sistema: {
+    titulo: 'Tabla Maestra de Parámetros del Sistema',
+    claveId: 'parametro_id',
+    tieneActivo: false,
+    filtros: {},
+    campos: [
+      { nombre: 'nombre', etiqueta: 'Parámetro', tipo: 'text', requerido: true, maximo: 150 },
+      { nombre: 'clave', etiqueta: 'Clave interna', tipo: 'text', requerido: true, maximo: 100 },
+      { nombre: 'valor', etiqueta: 'Valor configurado', tipo: 'text', requerido: true, maximo: 255 },
+      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea', requerido: false, maximo: 255 },
+    ],
+  },
 });
 
 export const construirColumnasCatalogo = (config, estadosMapa) => {

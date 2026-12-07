@@ -250,15 +250,15 @@
                     aria-expanded="false"
                     class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
-                    <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                    <span>Colectivas</span>
+                    <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Opciones</span>
                     <i data-lucide="chevron-down" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 </button>
 
                 <div
                     id="menu-dropdown-colectivas"
                     role="menu"
-                    class="hidden absolute right-0 mt-2 w-52 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                    class="hidden absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
                 >
                     <button
                         type="button"
@@ -278,17 +278,26 @@
                         <i data-lucide="sun" class="h-4 w-4 text-yellow-600 shrink-0" aria-hidden="true"></i>
                         <span>Semana Santa</span>
                     </button>
+                    <a
+                        href="/vacaciones/detalles"
+                        id="opcion-detalles-vacaciones"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors border-t border-slate-100 mt-1 pt-2"
+                    >
+                        <i data-lucide="calendar-search" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                        <span>Detalles</span>
+                    </a>
+                    <button
+                        type="button"
+                        id="opcion-suspender-vacaciones"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-yellow-800 hover:bg-yellow-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="pause-circle" class="h-4 w-4 text-yellow-600 shrink-0" aria-hidden="true"></i>
+                        <span>Suspender</span>
+                    </button>
                 </div>
             </div>
-
-            <a
-                href="/vacaciones/detalles"
-                id="btn-detalles-vacaciones"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
-            >
-                <i data-lucide="calendar-search" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Detalles</span>
-            </a>
         @endslot
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
@@ -669,6 +678,73 @@
                 placeholder="Motivo de la suspensión"
                 class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
             />
+        </div>
+    </form>
+</template>
+
+{{-- Plantilla HTML para seleccionar y suspender vacaciones desde el menú global Opciones --}}
+<template id="tpl-form-suspender-vacaciones-global">
+    <form id="form-suspender-vacaciones-global" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <div id="susp-global-slot-select"></div>
+
+        <div id="susp-global-estado-vacio" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-zinc-500">
+            No existen solicitudes de vacaciones activas o pendientes disponibles para suspender.
+        </div>
+
+        <div id="susp-global-detalle-campos" class="hidden space-y-4">
+            <div data-slot-alerta-suspender></div>
+            <div>
+                <label for="susp-global-fecha-corte" class="block text-sm font-medium text-zinc-900 mb-1.5">Fecha hasta donde disfrutó</label>
+                <div class="relative">
+                    <input
+                        id="susp-global-fecha-corte"
+                        type="text"
+                        placeholder="Fecha"
+                        autocomplete="off"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                    />
+                    <input type="hidden" id="susp-global-fecha-corte-iso" name="fecha_corte" />
+                </div>
+                <p id="susp-global-fecha-corte-error" class="mt-1 text-xs text-red-600 hidden"></p>
+                <p data-susp-rango-ayuda class="mt-1 text-xs text-zinc-500"></p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="susp-global-dias-disfrutados" class="block text-sm font-medium text-zinc-900 mb-1.5">Días disfrutados</label>
+                    <input
+                        id="susp-global-dias-disfrutados"
+                        name="dias_disfrutados"
+                        type="text"
+                        readonly
+                        value="0"
+                        class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 cursor-not-allowed outline-none"
+                    />
+                </div>
+                <div>
+                    <label for="susp-global-dias-reintegrar" class="block text-sm font-medium text-zinc-900 mb-1.5">Días a reintegrar</label>
+                    <input
+                        id="susp-global-dias-reintegrar"
+                        name="dias_reintegrar"
+                        type="text"
+                        readonly
+                        class="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-green-800 cursor-not-allowed outline-none"
+                    />
+                </div>
+            </div>
+            <div>
+                <label for="susp-global-observacion" class="block text-sm font-medium text-zinc-900 mb-1.5">Motivo de suspensión</label>
+                <input
+                    id="susp-global-observacion"
+                    name="observacion"
+                    type="text"
+                    maxlength="200"
+                    placeholder="Motivo de la suspensión"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white"
+                />
+            </div>
         </div>
     </form>
 </template>

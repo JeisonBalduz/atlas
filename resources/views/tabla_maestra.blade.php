@@ -144,6 +144,10 @@
                 class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Días Feriados
             </button>
+            <button type="button" role="tab" data-catalogo="parametros_sistema" aria-selected="false"
+                class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                Parámetros del Sistema
+            </button>
         </div>
     </nav>
 

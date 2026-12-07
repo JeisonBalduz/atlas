@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Controller\RegistroAusenciaController;
 use App\Http\LimpiarInputs;
 use App\Model\Personas\DocumentosModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\PersonasModel;
+use App\Services\AusenciasRepososService;
+use App\Utils\Config;
+use flight\Engine;
 use InvalidArgumentException;
 use App\Model\Seguridad\PermisosModel;
 use App\Model\Seguridad\RolModel;
@@ -237,7 +241,7 @@ final class TareasPlanEjecucionTest extends TestCase
         $maestras = new TablasMaestrasService();
 
         $listado = $maestras->listar('tipo_beneficios', LimpiarInputs::desdeArray([]));
-        self::assertCount(8, $listado);
+        self::assertCount(7, $listado);
 
         $desactivado = $maestras->eliminarODesactivar('tipo_beneficios', 2);
         self::assertTrue($desactivado['desactivado']);
@@ -411,10 +415,10 @@ final class TareasPlanEjecucionTest extends TestCase
             self::assertSame(422, $e->getCode());
         }
 
-        // 2. Permisos Remunerados (#4) no admite carga masiva
+        // 2. Beneficio #4 (Permisos Remunerados) ya fue eliminado del catálogo de beneficios y debe rechazarse
         try {
             $beneficiosService->generarCargaMasiva(4, 'empleado');
-            self::fail('Debió rechazar carga masiva para Permisos Remunerados (#4).');
+            self::fail('Debió rechazar el beneficio eliminado #4.');
         } catch (InvalidArgumentException $e) {
             self::assertSame(422, $e->getCode());
         }
@@ -545,6 +549,163 @@ final class TareasPlanEjecucionTest extends TestCase
         } catch (InvalidArgumentException $e) {
             self::assertSame(422, $e->getCode());
         }
+    }
+
+    public function testLimiteMensualPermisosConfigurableYAlerta(): void
+    {
+        $ausenciasService = new AusenciasRepososService();
+        $tablasService = new TablasMaestrasService();
+        $mesActual = date('Y-m');
+
+        self::assertSame(4, $ausenciasService->obtenerLimitePermisosMensuales());
+
+        // Registrar 4 permisos en el mes actual
+        for ($i = 1; $i <= 4; $i++) {
+            $dia = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            $this->capsule->table('ausencia_justificada')->insert([
+                'empleado_id' => 1,
+                'fecha_inicio' => "{$mesActual}-{$dia}",
+                'fecha_fin' => "{$mesActual}-{$dia}",
+                'dias_ausencia' => 1,
+                'tipo_ausencia' => 1,
+            ]);
+        }
+
+        $estado = $ausenciasService->obtenerEstadoLimitePermisosMensuales(1, "{$mesActual}-10");
+        self::assertSame(4, $estado['usados']);
+        self::assertSame(4, $estado['limite']);
+        self::assertSame(0, $estado['restantes']);
+        self::assertTrue($estado['alcanzado']);
+        self::assertSame('culmino sus permisos del mes', $estado['mensaje']);
+
+        // 5to permiso en el mismo mes debe rechazarse en el controlador con HTTP 422 y mensaje exacto
+        $captura = (object) ['codigo' => 0, 'json' => []];
+        $app = $this->crearMockEngineAusencia([
+            'empleado_id' => 1,
+            'fecha_inicio' => "{$mesActual}-15",
+            'fecha_fin' => "{$mesActual}-15",
+            'dias_ausencia' => 1,
+            'tipo_ausencia' => 1,
+            'tppermiso_id' => 1,
+            'motivo' => 'Trámite personal',
+            'remunerable' => true,
+        ], $captura);
+
+        $controller = new RegistroAusenciaController(
+            $app,
+            new Config([]),
+            $this->catalogos,
+            $ausenciasService
+        );
+        $controller->store();
+        self::assertSame(422, $captura->codigo, json_encode($captura->json) ?: '');
+        self::assertSame('culmino sus permisos del mes', $captura->json['message'] ?? '');
+
+        // Endpoint estadoPermisosEmpleado reporta alcanzado = true
+        $capturaEstado = (object) ['codigo' => 0, 'json' => []];
+        $appEstado = $this->crearMockEngineAusencia([], $capturaEstado, ['fecha' => "{$mesActual}-15"]);
+        (new RegistroAusenciaController($appEstado, new Config([]), $this->catalogos, $ausenciasService))->estadoPermisosEmpleado('1');
+        self::assertSame(200, $capturaEstado->codigo);
+        self::assertTrue($capturaEstado->json['data']['alcanzado'] ?? false);
+
+        // Aumentar límite a 5 desde Tablas Maestras (parametros_sistema)
+        $tablasService->actualizar('parametros_sistema', 1, LimpiarInputs::desdeArray([
+            'nombre' => 'Límite mensual de permisos por empleado',
+            'clave' => 'limite_permisos_mensuales',
+            'valor' => '5',
+        ]));
+
+        self::assertSame(5, $ausenciasService->obtenerLimitePermisosMensuales());
+        $estadoAmpliado = $ausenciasService->obtenerEstadoLimitePermisosMensuales(1, "{$mesActual}-15");
+        self::assertFalse($estadoAmpliado['alcanzado']);
+        self::assertSame(1, $estadoAmpliado['restantes']);
+
+        // Un mes diferente no está bloqueado
+        $otroMes = date('Y-m', strtotime('+1 month'));
+        $estadoOtroMes = $ausenciasService->obtenerEstadoLimitePermisosMensuales(1, "{$otroMes}-05");
+        self::assertFalse($estadoOtroMes['alcanzado']);
+        self::assertSame(0, $estadoOtroMes['usados']);
+
+        // Valor inválido en parametros_sistema se rechaza con 422
+        try {
+            $tablasService->actualizar('parametros_sistema', 1, LimpiarInputs::desdeArray([
+                'valor' => '0',
+            ]));
+            self::fail('Debió rechazar un límite mensual menor a 1.');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame(422, $e->getCode());
+        }
+
+        // Verificar que listarVigentesPorTrabajador() devuelve TODAS las solicitudes del mismo empleado (y filtra correctamente)
+        $this->capsule->table('ausencia_justificada')->insert([
+            'empleado_id' => 1,
+            'fecha_inicio' => "{$mesActual}-20",
+            'fecha_fin' => "{$mesActual}-22",
+            'dias_ausencia' => 3,
+            'tipo_ausencia' => 2,
+        ]);
+
+        $todas = $ausenciasService->listarVigentesPorTrabajador(['tipo_ausencia' => 'todos']);
+        self::assertCount(5, $todas);
+
+        $soloPermisos = $ausenciasService->listarVigentesPorTrabajador(['tipo_ausencia' => 'Permiso']);
+        self::assertCount(4, $soloPermisos);
+
+        $soloReposos = $ausenciasService->listarVigentesPorTrabajador(['tipo_ausencia' => 'Reposo']);
+        self::assertCount(1, $soloReposos);
+    }
+
+    /**
+     * @param array<string, mixed> $postData
+     * @param array<string, mixed> $queryData
+     * @return Engine<object>
+     */
+    private function crearMockEngineAusencia(array $postData, object $captura, array $queryData = []): Engine
+    {
+        $_POST = $postData;
+        $_GET = $queryData;
+        $_FILES = [];
+
+        $request = new class ($postData, $queryData) {
+            /** @var object */
+            public object $data;
+            /** @var object */
+            public object $files;
+            /** @var \ArrayObject<string, mixed> */
+            public \ArrayObject $query;
+
+            /**
+             * @param array<string, mixed> $postData
+             * @param array<string, mixed> $queryData
+             */
+            public function __construct(array $postData, array $queryData)
+            {
+                $this->data = new class ($postData) {
+                    /** @param array<string, mixed> $d */
+                    public function __construct(private array $d) {}
+                    /** @return array<string, mixed> */
+                    public function getData(): array { return $this->d; }
+                };
+                $this->files = new class {
+                    /** @return array<string, mixed> */
+                    public function getData(): array { return []; }
+                };
+                $this->query = new \ArrayObject($queryData);
+            }
+        };
+
+        $mock = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'json'])
+            ->getMock();
+
+        $mock->method('request')->willReturn($request);
+        $mock->method('json')->willReturnCallback(static function (mixed $data, int $code = 200) use ($captura): void {
+            $captura->codigo = $code;
+            $captura->json = is_array($data) ? $data : [];
+        });
+
+        return $mock;
     }
 
     /**
@@ -720,6 +881,82 @@ final class TareasPlanEjecucionTest extends TestCase
             $table->date('fecha_aprobada')->nullable();
             $table->smallInteger('estatus')->default(2);
         });
+
+        $schema->create('parametros_sistema', static function (Blueprint $table): void {
+            $table->increments('parametro_id');
+            $table->string('clave')->unique();
+            $table->string('nombre');
+            $table->string('valor');
+            $table->string('descripcion')->nullable();
+            $table->dateTime('actualizado_en')->nullable();
+        });
+
+        $schema->create('ausencia_justificada', static function (Blueprint $table): void {
+            $table->increments('ausencia_id');
+            $table->integer('empleado_id');
+            $table->integer('familia_id')->nullable();
+            $table->date('fecha_inicio');
+            $table->date('fecha_fin');
+            $table->integer('dias_ausencia');
+            $table->integer('tipo_ausencia');
+        });
+
+        $schema->create('tipo_permisos', static function (Blueprint $table): void {
+            $table->increments('tppermiso_id');
+            $table->string('permiso');
+        });
+
+        $schema->create('detalle_permiso', static function (Blueprint $table): void {
+            $table->increments('dtpermiso_id');
+            $table->integer('ausencia_id');
+            $table->integer('tppermiso_id');
+            $table->string('motivo');
+            $table->boolean('remunerable')->default(true);
+            $table->dateTime('fecha_solicitud')->nullable();
+        });
+
+        $schema->create('tipo_reposos', static function (Blueprint $table): void {
+            $table->increments('tpreposo_id');
+            $table->string('reposo');
+        });
+
+        $schema->create('tipo_institucion_emisora', static function (Blueprint $table): void {
+            $table->increments('tpinstitucion_emisora_id');
+            $table->string('institucion');
+        });
+
+        $schema->create('detalle_reposo', static function (Blueprint $table): void {
+            $table->increments('dtreposo_id');
+            $table->integer('ausencia_id');
+            $table->integer('tpreposo_id');
+            $table->string('descripcion')->nullable();
+            $table->integer('tipo_institucion_emisora_id')->nullable();
+            $table->dateTime('fecha_solicitud')->nullable();
+            $table->string('doctor')->nullable();
+        });
+
+        $schema->create('historial_ausencias', static function (Blueprint $table): void {
+            $table->increments('historial_id');
+            $table->integer('ausencia_id');
+            $table->string('tipo_evento');
+            $table->date('fecha_inicio')->nullable();
+            $table->date('fecha_fin')->nullable();
+            $table->integer('dias_ausencia')->nullable();
+            $table->string('observacion')->nullable();
+            $table->integer('documento_id')->nullable();
+            $table->dateTime('fecha_registro')->nullable();
+        });
+
+        $schema->create('solicitud_vacaciones', static function (Blueprint $table): void {
+            $table->increments('solicitud_vacaciones_id');
+            $table->integer('dias_solicitado');
+            $table->integer('dias_afectados')->default(0);
+            $table->date('fecha_inicio');
+            $table->date('fecha_final');
+            $table->integer('estatus')->default(1);
+            $table->integer('empleado_id');
+            $table->boolean('gerencia')->default(false);
+        });
     }
 
     private function poblarDatosBase(): void
@@ -817,12 +1054,24 @@ final class TareasPlanEjecucionTest extends TestCase
         $this->capsule->table('tipo_beneficios')->insert([
             ['tpbeneficio_id' => 1, 'tipo_beneficio' => 'Uniformes', 'destinatario' => 'empleado', 'estatus' => 1],
             ['tpbeneficio_id' => 2, 'tipo_beneficio' => 'Viáticos', 'destinatario' => 'empleado', 'estatus' => 1],
-            ['tpbeneficio_id' => 4, 'tipo_beneficio' => 'Permisos Remunerados', 'destinatario' => 'empleado', 'estatus' => 1],
             ['tpbeneficio_id' => 21, 'tipo_beneficio' => 'HCM y Funerarios', 'destinatario' => 'ambos', 'estatus' => 1],
             ['tpbeneficio_id' => 25, 'tipo_beneficio' => 'Preescolar INCES', 'destinatario' => 'familiar', 'estatus' => 1],
             ['tpbeneficio_id' => 30, 'tipo_beneficio' => 'Juguetes (Desactivado)', 'destinatario' => 'familiar', 'estatus' => 0],
             ['tpbeneficio_id' => 31, 'tipo_beneficio' => 'Plan Vacacional', 'destinatario' => 'familiar', 'estatus' => 1],
             ['tpbeneficio_id' => 33, 'tipo_beneficio' => 'Suministro de Leche', 'destinatario' => 'empleado', 'estatus' => 1],
+        ]);
+
+        $this->capsule->table('parametros_sistema')->insert([
+            'parametro_id' => 1,
+            'clave' => 'limite_permisos_mensuales',
+            'nombre' => 'Límite mensual de permisos por empleado',
+            'valor' => '4',
+            'descripcion' => 'Tope mensual configurable de permisos.',
+        ]);
+
+        $this->capsule->table('tipo_permisos')->insert([
+            'tppermiso_id' => 1,
+            'permiso' => 'Personal',
         ]);
     }
 

@@ -46,8 +46,7 @@ final class BeneficiosService extends AbstractPrecargaService
         2  => ['clausula' => 'Cláusula 12', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Por visita diaria o asignación mensual',     'max_anio' => 0,  'documentos' => [],       'nota' => 'Movilización local autorizada fuera de la sede natural.'],
         // #3 Viáticos y Asignaciones de Viaje [DESACTIVADO]
         3  => ['clausula' => 'Cláusula 13', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple por comisión de viaje',             'max_anio' => 0,  'documentos' => [],       'nota' => 'Viáticos conforme al Manual de Viáticos vigente.'],
-        // #4 Permisos Remunerados (Estudios, Médicos, Personales y Familiares) [ACTIVO]
-        4  => ['clausula' => 'Cláusula 14', 'periodicidad' => 'evento',     'etiqueta_periodicidad' => 'Múltiple según causal justificada',          'max_anio' => 0,  'documentos' => [],       'permite_masivo' => false, 'nota' => 'Permisos remunerados contractuales por solicitud y causal justificada.'],
+        // #4 (Permisos Remunerados) eliminado de beneficios: se gestiona en su módulo propio de Ausencias/Permisos.
         // #5 Prima de Profesionalización [DESACTIVADO]
         5  => ['clausula' => 'Cláusula 24', 'periodicidad' => 'escolar',    'etiqueta_periodicidad' => 'Por nivel académico acreditado',             'max_anio' => 2,  'documentos' => [8, 9],   'nota' => 'Exige consignar Título TSU, Universitario o Postgrado.'],
         // #6 Prima por Antigüedad [DESACTIVADO]

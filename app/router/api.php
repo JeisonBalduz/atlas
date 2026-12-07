@@ -76,6 +76,7 @@ $router->group('/api', function (Router $router): void {
     $router->get('/ausencias/historial-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'historialEmpleado']);
     $router->get('/ausencias/verificar-cruce-vacaciones', [RegistroAusenciaController::class, 'verificarCruceVacaciones']);
     $router->get('/ausencias/familiares-empleado/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'familiaresEmpleado']);
+    $router->get('/ausencias/estado-permisos/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'estadoPermisosEmpleado']);
     $router->post('/ausencias/extender/@id:[0-9]+', [RegistroAusenciaController::class, 'extenderReposo']);
     $router->post('/ausencias/expediente-medico/@empleadoId:[0-9]+', [RegistroAusenciaController::class, 'subirForma1408']);
     $router->post('/ausencias/historial-documento/@historialId:[0-9]+', [RegistroAusenciaController::class, 'adjuntarDocumentoHistorial']);
@@ -99,6 +100,7 @@ $router->group('/api', function (Router $router): void {
     $router->post('/vacaciones/colectivas/precarga/aprobar', [RegistroVacacionesController::class, 'aprobarPrecargaColectivas']);
     $router->post('/vacaciones/colectivas/precarga/cancelar', [RegistroVacacionesController::class, 'cancelarPrecargaColectivas']);
     $router->get('/vacaciones/saldo/@empleadoId:[0-9]+', [RegistroVacacionesController::class, 'saldo']);
+    $router->get('/vacaciones/suspendibles', [RegistroVacacionesController::class, 'listarSuspendibles']);
     $router->post('/vacaciones/estatus/@id:[0-9]+', [RegistroVacacionesController::class, 'cambiarEstatus']);
     $router->get('/vacaciones/@id:[0-9]+', [RegistroVacacionesController::class, 'show']);
     $router->post('/vacaciones', [RegistroVacacionesController::class, 'store']);

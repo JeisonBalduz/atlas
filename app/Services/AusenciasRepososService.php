@@ -30,6 +30,106 @@ final class AusenciasRepososService extends BaseVistaService
     public const MAX_EXTENSIONES_REPOSO = 4;
     public const MAX_TOTAL_REPOSOS = 5;
     public const UMBRAL_EXPEDIENTE_MEDICO = 4;
+    public const CLAVE_LIMITE_PERMISOS_MENSUALES = 'limite_permisos_mensuales';
+    public const LIMITE_PERMISOS_MENSUALES_DEFAULT = 4;
+    public const MENSAJE_LIMITE_PERMISOS_MES = 'culmino sus permisos del mes';
+
+    /**
+     * Obtiene el límite mensual configurable de permisos desde `parametros_sistema` (respaldo: 4).
+     */
+    public function obtenerLimitePermisosMensuales(): int
+    {
+        try {
+            $valor = DB::table('parametros_sistema')
+                ->where('clave', self::CLAVE_LIMITE_PERMISOS_MENSUALES)
+                ->value('valor');
+
+            if (is_numeric($valor) && (int) $valor >= 1) {
+                return (int) $valor;
+            }
+        } catch (\Throwable) {
+            // Respaldo seguro si la tabla aún no existe en entornos aislados
+        }
+
+        return self::LIMITE_PERMISOS_MENSUALES_DEFAULT;
+    }
+
+    /**
+     * Cuenta cuántos permisos (`tipo_ausencia = 1`) tiene registrados un trabajador en el mes
+     * calendario correspondiente a `$fechaReferencia` (o el mes actual si se omite).
+     */
+    public function contarPermisosMensualesEmpleado(
+        int $empleadoId,
+        ?string $fechaReferencia = null,
+        ?int $excluirAusenciaId = null
+    ): int {
+        if ($empleadoId <= 0) {
+            return 0;
+        }
+
+        $fechaIso = FechaHelper::aIso($fechaReferencia);
+        $fechaBase = $fechaIso !== ''
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $fechaIso)
+            : new DateTimeImmutable('today');
+
+        if (!$fechaBase instanceof DateTimeImmutable) {
+            $fechaBase = new DateTimeImmutable('today');
+        }
+
+        $inicioMes = $fechaBase->format('Y-m-01');
+        $finMes = $fechaBase->format('Y-m-t');
+
+        $consulta = DB::table('ausencia_justificada')
+            ->where('empleado_id', $empleadoId)
+            ->where('tipo_ausencia', AusenciaJustificadaModel::TIPO_PERMISO)
+            ->whereBetween('fecha_inicio', [$inicioMes, $finMes]);
+
+        if ($excluirAusenciaId !== null && $excluirAusenciaId > 0) {
+            $consulta->where('ausencia_id', '!=', $excluirAusenciaId);
+        }
+
+        return (int) $consulta->count();
+    }
+
+    /**
+     * Evalúa el estado mensual de permisos de un trabajador frente al límite configurable.
+     *
+     * @return array{
+     *     usados: int,
+     *     limite: int,
+     *     restantes: int,
+     *     alcanzado: bool,
+     *     mes: string,
+     *     mensaje: string
+     * }
+     */
+    public function obtenerEstadoLimitePermisosMensuales(
+        int $empleadoId,
+        ?string $fechaReferencia = null,
+        ?int $excluirAusenciaId = null
+    ): array {
+        $fechaIso = FechaHelper::aIso($fechaReferencia);
+        $fechaBase = $fechaIso !== ''
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $fechaIso)
+            : new DateTimeImmutable('today');
+
+        if (!$fechaBase instanceof DateTimeImmutable) {
+            $fechaBase = new DateTimeImmutable('today');
+        }
+
+        $limite = $this->obtenerLimitePermisosMensuales();
+        $usados = $this->contarPermisosMensualesEmpleado($empleadoId, $fechaBase->format('Y-m-d'), $excluirAusenciaId);
+        $alcanzado = $usados >= $limite;
+
+        return [
+            'usados' => $usados,
+            'limite' => $limite,
+            'restantes' => max(0, $limite - $usados),
+            'alcanzado' => $alcanzado,
+            'mes' => $fechaBase->format('m-Y'),
+            'mensaje' => self::MENSAJE_LIMITE_PERMISOS_MES,
+        ];
+    }
 
     /**
      * Cuenta cuántas extensiones (`tipo_evento = 'EXTENSION'`) tiene registradas un reposo específico.
@@ -345,45 +445,35 @@ final class AusenciasRepososService extends BaseVistaService
     }
 
     /**
-     * Lista únicamente el registro más actual por trabajador (`DISTINCT ON (aj.empleado_id)`)
-     * ordenando por `fecha_fin DESC, ausencia_id DESC`, con soporte de filtros por tipo y rango de fechas.
+     * Lista todas las solicitudes de ausencias justificadas (permisos y reposos)
+     * ordenadas por `fecha_fin DESC, ausencia_id DESC`, con soporte de filtros por tipo y rango de fechas.
      *
      * @param array<string, mixed> $filtros
      * @return list<array<string, mixed>>
      */
     public function listarVigentesPorTrabajador(array $filtros = []): array
     {
-        // PostgreSQL DISTINCT ON devuelve exactamente el último registro vigente de cada trabajador
-        $subSql = DB::table('ausencia_justificada AS aj')
-            ->selectRaw('DISTINCT ON (aj.empleado_id) aj.ausencia_id');
+        $query = $this->consultaBaseAusencias(false);
 
         $tipo = trim((string) ($filtros['tipo_ausencia'] ?? ''));
         if ($tipo !== '' && strtolower($tipo) !== 'todos') {
             $tipoInt = strcasecmp($tipo, 'Reposo') === 0 || $tipo === '2'
                 ? AusenciaJustificadaModel::TIPO_REPOSO
                 : AusenciaJustificadaModel::TIPO_PERMISO;
-            $subSql->where('aj.tipo_ausencia', $tipoInt);
+            $query->where('aj.tipo_ausencia', $tipoInt);
         }
 
         if (!empty($filtros['fecha_inicio'])) {
-            $subSql->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
+            $query->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
         }
         if (!empty($filtros['fecha_fin'])) {
-            $subSql->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
+            $query->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
         }
 
-        $subSql
-            ->orderBy('aj.empleado_id')
-            ->orderByDesc('aj.fecha_fin')
-            ->orderByDesc('aj.ausencia_id');
-
-        $filas = $this->consultaBaseAusencias(false)
-            ->whereIn('aj.ausencia_id', static function (QueryBuilder $sub) use ($subSql): void {
-                $sub->fromSub($subSql, 'vigentes')->select('vigentes.ausencia_id');
-            })
+        $filas = $query
             ->orderByDesc('aj.fecha_fin')
             ->orderByDesc('aj.ausencia_id')
-            ->limit(250)
+            ->limit(1000)
             ->get()
             ->all();
 

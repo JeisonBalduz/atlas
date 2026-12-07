@@ -118,16 +118,7 @@ final class ElegibilidadBeneficiosService
                 'motivo_base' => 'Personal activo en comisión de viaje institucional.',
             ],
         ],
-        // #4 Permisos Remunerados (Estudios, Médicos, Personales y Familiares) [ACTIVO]
-        4 => [
-            'ambito' => 'empleado',
-            'clausula' => 'Cláusula 14',
-            'empleado' => [
-                'requiere_activo' => true,
-                'permite_jubilado' => false,
-                'motivo_base' => 'Personal activo en nómina para permisos remunerados contractuales.',
-            ],
-        ],
+        // #4 (Permisos Remunerados) eliminado de beneficios: se gestiona en su módulo propio de Ausencias/Permisos.
         // #5 Prima de Profesionalización [DESACTIVADO]
         5 => [
             'ambito' => 'empleado',

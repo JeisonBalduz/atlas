@@ -159,6 +159,26 @@ final class RegistroAusenciaController extends BaseController
     }
 
     /**
+     * [GET] Devuelve el conteo de permisos usados en el mes y si el empleado alcanzó el límite mensual.
+     */
+    public function estadoPermisosEmpleado(string $empleadoId): void
+    {
+        $id = $this->idPositivo($empleadoId, 'empleado');
+        if ($id === null) {
+            return;
+        }
+
+        $query = $this->app->request()->query;
+        $fecha = is_string($query['fecha'] ?? null) ? trim($query['fecha']) : null;
+
+        try {
+            $this->jsonOk($this->ausenciasService->obtenerEstadoLimitePermisosMensuales($id, $fecha));
+        } catch (Throwable) {
+            $this->jsonError('No se pudo consultar el límite mensual de permisos del trabajador.', 500);
+        }
+    }
+
+    /**
      * [GET] Pre-verifica si un rango de fechas de reposo médico se cruza con vacaciones activas del trabajador.
      */
     public function verificarCruceVacaciones(): void
@@ -252,6 +272,12 @@ final class RegistroAusenciaController extends BaseController
                         $this->vacacionesService->construirMensajeBloqueoPermisoPorVacaciones($vacacionVigente),
                         422
                     );
+                }
+
+                // Regla de negocio: límite mensual configurable de permisos por empleado
+                $estadoLimite = $this->ausenciasService->obtenerEstadoLimitePermisosMensuales($empleadoId, $fechaInicio);
+                if ($estadoLimite['alcanzado']) {
+                    throw new InvalidArgumentException(AusenciasRepososService::MENSAJE_LIMITE_PERMISOS_MES, 422);
                 }
             }
 
@@ -531,6 +557,18 @@ final class RegistroAusenciaController extends BaseController
             ];
             if (array_key_exists('tipo_institucion_emisora_id', $input->todo())) {
                 $detalle['tipo_institucion_emisora_id'] = $input->get('tipo_institucion_emisora_id');
+            }
+
+            $ausenciaActual = AusenciaJustificadaModel::query()->find($ausenciaId);
+            if ($ausenciaActual instanceof AusenciaJustificadaModel && (int) $ausenciaActual->tipo_ausencia === AusenciaJustificadaModel::TIPO_PERMISO) {
+                $estadoLimite = $this->ausenciasService->obtenerEstadoLimitePermisosMensuales(
+                    (int) $ausenciaActual->empleado_id,
+                    $fechaInicio,
+                    $ausenciaId
+                );
+                if ($estadoLimite['alcanzado']) {
+                    throw new InvalidArgumentException(AusenciasRepososService::MENSAJE_LIMITE_PERMISOS_MES, 422);
+                }
             }
 
             $actualizada = $this->ausenciasService->actualizarAusencia(

@@ -302,6 +302,46 @@ final class RegistroVacacionesController extends BaseController
     }
 
     /**
+     * [GET] Lista solicitudes de vacaciones aptas para suspensión (Pendiente = 1, Aprobada RRHH = 2, Aprobada Gerencia = 4).
+     */
+    public function listarSuspendibles(): void
+    {
+        try {
+            $this->vacacionesService->sincronizarVacacionesTerminadas();
+            $filas = $this->vacacionesService->listarSolicitudesVacaciones(['limite' => 250]);
+
+            $datos = [];
+            foreach ($filas as $filaObj) {
+                $fila = (array) $filaObj;
+                $estatus = isset($fila['estatus']) ? (int) $fila['estatus'] : 0;
+                if (!in_array($estatus, [
+                    SolicitudVacacionesModel::ESTATUS_PENDIENTE,
+                    SolicitudVacacionesModel::ESTATUS_APROBADA_TH,
+                    SolicitudVacacionesModel::ESTATUS_APROBADA_GERENCIA,
+                ], true)) {
+                    continue;
+                }
+
+                $datos[] = [
+                    'solicitud_vacaciones_id' => (int) ($fila['solicitud_vacaciones_id'] ?? 0),
+                    'empleado_id' => (int) ($fila['empleado_id'] ?? 0),
+                    'cedula' => (string) ($fila['cedula'] ?? '—'),
+                    'nombre_completo' => (string) ($fila['nombre_completo'] ?? '—'),
+                    'dias_solicitado' => (int) ($fila['dias_solicitado'] ?? 0),
+                    'fecha_inicio' => (string) ($fila['fecha_inicio'] ?? ''),
+                    'fecha_final' => (string) ($fila['fecha_final'] ?? ''),
+                    'estatus' => $estatus,
+                    'estatus_descripcion' => (string) ($fila['estatus_descripcion'] ?? 'Pendiente'),
+                ];
+            }
+
+            $this->jsonOk($datos);
+        } catch (Throwable) {
+            $this->jsonError('No se pudieron consultar las solicitudes de vacaciones suspendibles.', 500);
+        }
+    }
+
+    /**
      * [GET] Lista los días feriados aplicables (nacionales, contractuales INCES y móviles) desde PostgreSQL.
      */
     public function feriados(): void

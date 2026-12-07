@@ -388,6 +388,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const finIso = rangoFechas?.fin?.obtenerIso() || '';
     const dias = calcularDiasEntreFechas(inicioIso, finIso);
     if (inputDias) inputDias.value = dias > 0 ? String(dias) : '';
+
+    const empId = Number(selectEmpleadoPrincipal?.value || 0);
+    const mesInicio = inicioIso ? inicioIso.slice(0, 7) : '';
+    if (empId > 0 && mesInicio && mesInicio !== ultimoMesConsultadoPermisos) {
+      consultarEstadoPermisosEmpleado(empId, inicioIso);
+    }
   };
 
   const selectEmpleadoPrincipal = document.getElementById('empleado_id');
@@ -397,11 +403,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const ayudaFamiliar = document.getElementById('ayuda-familiar-ausencia');
   const alertaPermisoVacacion = document.getElementById('alerta-permiso-vacacion-vigente');
   const textoAlertaPermisoVacacion = document.getElementById('texto-alerta-permiso-vacacion');
+  const alertaLimitePermisos = document.getElementById('alerta-limite-permisos-mes');
+  const textoAlertaLimitePermisos = document.getElementById('texto-alerta-limite-permisos');
   let vacacionVigenteAusencia = null;
+  let estadoLimitePermisosMes = null;
+  let ultimoMesConsultadoPermisos = '';
 
   /**
-   * Muestra u oculta la alerta de vacaciones vigentes y bloquea el envío solo cuando
-   * la modalidad seleccionada es Permiso (tipo 1); los reposos médicos sí se permiten.
+   * Muestra u oculta las alertas de bloqueo (vacaciones vigentes y límite mensual de permisos)
+   * cuando la modalidad seleccionada es Permiso (tipo 1); los reposos médicos sí se permiten.
    *
    * @returns {void}
    */
@@ -409,9 +419,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const tipoActual = Number(document.querySelector('input[name="tipo_ausencia"]:checked')?.value || 1);
     const formularioAusencia = document.getElementById('formulario-ausencia');
     const botonSubmit = formularioAusencia?.querySelector('button[type="submit"]');
-    const bloquear = tipoActual === 1 && Boolean(vacacionVigenteAusencia);
+    const bloquearPorVacaciones = tipoActual === 1 && Boolean(vacacionVigenteAusencia);
+    const bloquearPorLimite = tipoActual === 1 && Boolean(estadoLimitePermisosMes?.alcanzado);
+    const bloquear = bloquearPorVacaciones || bloquearPorLimite;
 
-    if (bloquear) {
+    if (bloquearPorVacaciones) {
       const fechaFinVisual = vacacionVigenteAusencia.fecha_final_visual || formatearFecha(vacacionVigenteAusencia.fecha_final);
       if (textoAlertaPermisoVacacion) {
         textoAlertaPermisoVacacion.textContent =
@@ -424,11 +436,48 @@ document.addEventListener('DOMContentLoaded', () => {
       alertaPermisoVacacion?.classList.add('hidden');
     }
 
+    if (bloquearPorLimite) {
+      const mesMatch = String(estadoLimitePermisosMes.mes || '').match(/^(\d{4})-(\d{2})$/);
+      const mesTexto = mesMatch ? `${mesMatch[2]}-${mesMatch[1]}` : String(estadoLimitePermisosMes.mes || '');
+      if (textoAlertaLimitePermisos) {
+        textoAlertaLimitePermisos.textContent =
+          `El trabajador ya registró ${estadoLimitePermisosMes.usados} de ${estadoLimitePermisosMes.limite} permisos permitidos en el mes (${mesTexto}).`;
+      }
+      alertaLimitePermisos?.classList.remove('hidden');
+      window.lucide?.createIcons();
+    } else {
+      if (textoAlertaLimitePermisos) textoAlertaLimitePermisos.textContent = '';
+      alertaLimitePermisos?.classList.add('hidden');
+    }
+
     if (botonSubmit && !enviando) {
       botonSubmit.disabled = bloquear;
       botonSubmit.classList.toggle('opacity-60', bloquear);
       botonSubmit.classList.toggle('cursor-not-allowed', bloquear);
     }
+  };
+
+  /**
+   * Consulta si el trabajador seleccionado alcanzó su límite mensual de permisos.
+   *
+   * @param {number} empleadoId
+   * @param {string} [fechaIso='']
+   * @returns {Promise<void>}
+   */
+  const consultarEstadoPermisosEmpleado = async (empleadoId, fechaIso = '') => {
+    estadoLimitePermisosMes = null;
+    ultimoMesConsultadoPermisos = fechaIso ? fechaIso.slice(0, 7) : new Date().toISOString().slice(0, 7);
+    sincronizarAlertaVacacionPermiso();
+    if (!empleadoId) return;
+
+    const respuesta = await Solicitud.get(`/api/ausencias/estado-permisos/${empleadoId}`, {
+      params: fechaIso ? { fecha: fechaIso } : {},
+      claveCancelacion: 'estado-permisos-mes',
+    });
+    if (respuesta.aborted) return;
+
+    estadoLimitePermisosMes = respuesta.ok && respuesta.data?.ok ? respuesta.data.data || null : null;
+    sincronizarAlertaVacacionPermiso();
   };
 
   /**
@@ -524,6 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const empId = Number(selectEmpleadoPrincipal.value || 0);
     cargarFamiliaresEmpleado(empId);
     consultarVacacionesVigentesEmpleado(empId);
+    consultarEstadoPermisosEmpleado(empId, rangoFechas?.inicio?.obtenerIso() || '');
   });
 
   const rangoFechas = inicializarRangoFechasDobleFormato(inputInicio, inputFin, {
@@ -1162,6 +1212,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (tipo === 1 && estadoLimitePermisosMes?.alcanzado) {
+      notificarErrorFormulario(formulario, 'culmino sus permisos del mes');
+      return;
+    }
+
     const datosFormulario = new FormData();
     datosFormulario.append('tipo_ausencia', String(tipo));
     datosFormulario.append('empleado_id', String(empleadoId));
@@ -1298,6 +1353,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       limpiarAlertaFormulario(formulario);
       vacacionVigenteAusencia = null;
+      estadoLimitePermisosMes = null;
+      ultimoMesConsultadoPermisos = '';
       alternarBloques();
       await cargarAusencias();
     } finally {

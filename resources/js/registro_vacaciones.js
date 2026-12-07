@@ -10,7 +10,10 @@ import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { refrescarReglasCalendario } from '/js/components/calendario/calendario.js';
 import { clonarEstadoCargando, clonarEstadoError } from '/js/components/modal/estadosModal.js';
 import { Modal } from '/js/components/modal/Modal.js';
-import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
+import {
+  crearMarkupSelectPersonalizado,
+  inicializarSelectsPersonalizados,
+} from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import {
   columnasTablaVacaciones,
@@ -1061,6 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const menuDropdownColectivas = document.getElementById('menu-dropdown-colectivas');
   const opcionColectivas = document.getElementById('opcion-vacaciones-colectivas');
   const opcionSemanaSanta = document.getElementById('opcion-vacaciones-semana-santa');
+  const opcionSuspenderGlobal = document.getElementById('opcion-suspender-vacaciones');
 
   /**
    * Alterna la visibilidad del menú desplegable Colectivas / Semana Santa.
@@ -1367,6 +1371,213 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         mostrarToast('success', res.data.message || 'Semana Santa aplicada correctamente.');
+        await refrescarTablaYSaldo();
+        return true;
+      },
+    });
+  });
+
+  /**
+   * Abre el modal global de suspensión desde el menú Opciones, cargando las solicitudes
+   * suspendibles y permitiendo elegir al trabajador y la fecha de corte.
+   */
+  opcionSuspenderGlobal?.addEventListener('click', async () => {
+    alternarDropdownColectivas(false);
+
+    const resLista = await Solicitud.get('/api/vacaciones/suspendibles', {
+      claveCancelacion: 'vacaciones-suspendibles',
+    });
+
+    if (resLista.aborted) return;
+    if (!resLista.ok || !resLista.data?.ok) {
+      mostrarToast('error', resLista.message || 'No se pudieron consultar las vacaciones suspendibles.');
+      return;
+    }
+
+    const lista = Array.isArray(resLista.data.data) ? resLista.data.data : [];
+    const tpl = document.getElementById('tpl-form-suspender-vacaciones-global');
+    if (!(tpl instanceof HTMLTemplateElement)) return;
+
+    const frag = tpl.content.cloneNode(true);
+    const mapaRegistros = new Map();
+    const opcionesSelect = {};
+    lista.forEach((item) => {
+      const clave = String(item.solicitud_vacaciones_id);
+      mapaRegistros.set(clave, item);
+      opcionesSelect[clave] = `${item.nombre_completo} (${item.cedula}) · ${formatearFecha(item.fecha_inicio)} al ${formatearFecha(item.fecha_final)} [${item.estatus_descripcion}]`;
+    });
+
+    let ctrlCorteGlobal = null;
+    let registroActivo = null;
+
+    modalAccion.abrir({
+      titulo: 'Suspender vacaciones de un trabajador',
+      subtitulo: 'Selecciona una solicitud activa o pendiente y define la fecha hasta donde disfrutó.',
+      contenidoNodo: frag,
+      mostrarConfirmar: lista.length > 0,
+      textoConfirmar: 'Suspender y reintegrar',
+      varianteConfirmar: 'green',
+      alAbrir: (dlg) => {
+        const slotSelect = dlg.querySelector('#susp-global-slot-select');
+        const estadoVacio = dlg.querySelector('#susp-global-estado-vacio');
+        const bloqueDetalle = dlg.querySelector('#susp-global-detalle-campos');
+        const slotAlerta = dlg.querySelector('[data-slot-alerta-suspender]');
+        const inputCorte = dlg.querySelector('#susp-global-fecha-corte');
+        const inputCorteIso = dlg.querySelector('#susp-global-fecha-corte-iso');
+        const txtAyuda = dlg.querySelector('[data-susp-rango-ayuda]');
+        const inputDisfrutados = dlg.querySelector('#susp-global-dias-disfrutados');
+        const inputReintegrar = dlg.querySelector('#susp-global-dias-reintegrar');
+        const nodoErrorCorte = dlg.querySelector('#susp-global-fecha-corte-error');
+
+        if (lista.length === 0) {
+          estadoVacio?.classList.remove('hidden');
+          return;
+        }
+
+        if (slotSelect) {
+          slotSelect.innerHTML = crearMarkupSelectPersonalizado({
+            id: 'susp-global-solicitud-id',
+            nombre: 'solicitud_vacaciones_id',
+            etiqueta: 'Trabajador y solicitud de vacaciones *',
+            opciones: opcionesSelect,
+            placeholder: 'Buscar trabajador por nombre o cédula...',
+            requerido: true,
+            buscador: true,
+          });
+          inicializarSelectsPersonalizados(dlg);
+        }
+
+        const selectSolicitud = dlg.querySelector('#susp-global-solicitud-id');
+
+        const recalcularSuspensionGlobal = () => {
+          if (!registroActivo) return false;
+          const fechaInicioSol = parsearFechaFlexible(registroActivo.fecha_inicio)?.iso || '';
+          const fechaFinalSol = parsearFechaFlexible(registroActivo.fecha_final)?.iso || '';
+          const totalSolicitado = Math.max(0, Number(registroActivo.dias_solicitado || 0));
+          const fechaCorte =
+            ctrlCorteGlobal?.obtenerIso() ||
+            parsearFechaFlexible(inputCorteIso?.value || inputCorte?.value)?.iso ||
+            '';
+
+          toggleMensajeCampo(nodoErrorCorte, '');
+
+          if (!esFechaIsoValida(fechaCorte) || fechaCorte < fechaInicioSol || fechaCorte > fechaFinalSol) {
+            if (inputDisfrutados) inputDisfrutados.value = '0';
+            if (inputReintegrar) inputReintegrar.value = String(totalSolicitado);
+            toggleMensajeCampo(
+              nodoErrorCorte,
+              `La fecha debe estar entre ${formatearFecha(fechaInicioSol)} y ${formatearFecha(fechaFinalSol)}.`
+            );
+            return false;
+          }
+
+          const disfrutados = calcularDiasDisfrutadosHastaCorte(
+            fechaInicioSol,
+            fechaFinalSol,
+            fechaCorte,
+            totalSolicitado
+          );
+          const reintegrar = Math.max(0, totalSolicitado - disfrutados);
+
+          if (inputDisfrutados) inputDisfrutados.value = String(disfrutados);
+          if (inputReintegrar) inputReintegrar.value = String(reintegrar);
+          return true;
+        };
+
+        inputCorte?.addEventListener('input', recalcularSuspensionGlobal);
+        inputCorte?.addEventListener('change', recalcularSuspensionGlobal);
+
+        selectSolicitud?.addEventListener('change', () => {
+          const elegido = mapaRegistros.get(String(selectSolicitud.value || '')) || null;
+          registroActivo = elegido;
+
+          if (!elegido) {
+            bloqueDetalle?.classList.add('hidden');
+            return;
+          }
+
+          const fechaInicioSol = parsearFechaFlexible(elegido.fecha_inicio)?.iso || '';
+          const fechaFinalSol = parsearFechaFlexible(elegido.fecha_final)?.iso || '';
+          const totalDias = Number(elegido.dias_solicitado || 0);
+
+          if (slotAlerta) {
+            slotAlerta.innerHTML = crearAlertaConfirmacion({
+              variante: 'yellow',
+              icono: 'pause-circle',
+              mensajeHtml: `Al suspender la solicitud de <strong>${elegido.nombre_completo}</strong> por ${totalDias} días hábiles del <strong>${formatearFecha(fechaInicioSol)}</strong> al <strong>${formatearFecha(fechaFinalSol)}</strong>, los días no disfrutados se reintegrarán automáticamente a sus períodos abiertos.`,
+            });
+          }
+
+          if (txtAyuda) {
+            txtAyuda.textContent = `Rango válido: ${formatearFecha(fechaInicioSol)} al ${formatearFecha(fechaFinalSol)}. Indica la fecha hasta donde disfrutó; los días restantes se reintegrarán al saldo.`;
+          }
+
+          if (inputCorte) inputCorte.value = fechaIsoAVisual(fechaInicioSol);
+          if (inputCorteIso) inputCorteIso.value = fechaInicioSol;
+
+          ctrlCorteGlobal?.cal?.destroy?.();
+          ctrlCorteGlobal = inicializarCampoFechaDobleFormato(inputCorte, {
+            inputIso: inputCorteIso,
+            soloHabiles: true,
+            minDate: fechaInicioSol,
+            maxDate: fechaFinalSol,
+            alSeleccionar: recalcularSuspensionGlobal,
+          });
+
+          bloqueDetalle?.classList.remove('hidden');
+          recalcularSuspensionGlobal();
+          window.lucide?.createIcons();
+        });
+      },
+      alConfirmar: async (dlg) => {
+        const form = dlg.querySelector('#form-suspender-vacaciones-global');
+        const selectSolicitud = dlg.querySelector('#susp-global-solicitud-id');
+        const solicitudId = Number(selectSolicitud?.value || 0);
+
+        if (!solicitudId || !registroActivo) {
+          notificarErrorFormulario(form, 'Selecciona un trabajador y su solicitud de vacaciones a suspender.');
+          return false;
+        }
+
+        const fechaInicioSol = parsearFechaFlexible(registroActivo.fecha_inicio)?.iso || '';
+        const fechaFinalSol = parsearFechaFlexible(registroActivo.fecha_final)?.iso || '';
+        const totalSolicitado = Math.max(0, Number(registroActivo.dias_solicitado || 0));
+        const inputCorte = dlg.querySelector('#susp-global-fecha-corte');
+        const inputCorteIso = dlg.querySelector('#susp-global-fecha-corte-iso');
+        const fechaCorte =
+          ctrlCorteGlobal?.obtenerIso() ||
+          parsearFechaFlexible(inputCorteIso?.value || inputCorte?.value)?.iso ||
+          '';
+        const observacion = form?.elements?.observacion?.value?.trim() || '';
+
+        if (!esFechaIsoValida(fechaCorte) || fechaCorte < fechaInicioSol || fechaCorte > fechaFinalSol) {
+          notificarErrorFormulario(
+            form,
+            `La fecha hasta donde disfrutó debe estar entre ${formatearFecha(fechaInicioSol)} y ${formatearFecha(fechaFinalSol)}.`
+          );
+          return false;
+        }
+
+        const disfrutados = calcularDiasDisfrutadosHastaCorte(
+          fechaInicioSol,
+          fechaFinalSol,
+          fechaCorte,
+          totalSolicitado
+        );
+
+        const res = await Solicitud.post(`/api/vacaciones/estatus/${solicitudId}`, {
+          estatus: 7,
+          fecha_corte: fechaCorte,
+          dias_disfrutados: disfrutados,
+          observacion,
+        });
+
+        if (!res.ok || !res.data?.ok) {
+          notificarErrorFormulario(form, res.message || 'No se pudo suspender la vacación.');
+          return false;
+        }
+
+        mostrarToast('success', res.data.message || 'Vacación suspendida y días reintegrados.');
         await refrescarTablaYSaldo();
         return true;
       },

@@ -19,6 +19,7 @@ use App\Model\Catalogos\DependenciasModel;
 use App\Model\Catalogos\EstadoCivilModel;
 use App\Model\Catalogos\EstatusModel;
 use App\Model\Catalogos\NivelAcademicosModel;
+use App\Model\Catalogos\ParametroSistemaModel;
 use App\Model\Catalogos\TipoDocumentosModel;
 use App\Model\Catalogos\TipoParentescoModel;
 use App\Model\Movimientos\TipoEgresosModel;
@@ -67,6 +68,7 @@ final class TablasMaestrasService
         'tipo_sanciones' => ['modelo' => TipoSancionesModel::class, 'campo' => 'tipo_sancion', 'limite' => 100, 'tiene_activo' => false],
         'tipo_tramite' => ['modelo' => TipoTramiteModel::class, 'campo' => 'tipo_tramite', 'limite' => 100, 'tiene_activo' => false],
         'dias_feriados' => ['modelo' => DiasFeriadosModel::class, 'campo' => 'descripcion', 'limite' => 150, 'tiene_activo' => true],
+        'parametros_sistema' => ['modelo' => ParametroSistemaModel::class, 'campo' => 'nombre', 'limite' => 150, 'tiene_activo' => false],
     ];
 
     /** @var array<string, list<string>> */
@@ -418,6 +420,31 @@ final class TablasMaestrasService
                 throw new InvalidArgumentException('El destinatario del beneficio debe ser empleado, familiar o ambos.', 422);
             }
             $payload['destinatario'] = $destinatario;
+        }
+
+        if ($tipo === 'parametros_sistema') {
+            $clavePorDefecto = $esCreacion ? '' : (string) $registro->getAttribute('clave');
+            $clave = strtolower(trim((string) ($input->get('clave') ?? $clavePorDefecto)));
+            if ($clave === '' || !preg_match('/^[a-z0-9_]+$/', $clave)) {
+                throw new InvalidArgumentException("El campo 'clave' es obligatorio y solo admite letras minúsculas, números y guion bajo.", 422);
+            }
+
+            $valorPorDefecto = $esCreacion ? '' : (string) $registro->getAttribute('valor');
+            $valorParam = trim((string) ($input->get('valor') ?? $valorPorDefecto));
+            if ($valorParam === '') {
+                throw new InvalidArgumentException("El campo 'valor' es obligatorio.", 422);
+            }
+
+            if ($clave === 'limite_permisos_mensuales' && (!ctype_digit($valorParam) || (int) $valorParam < 1)) {
+                throw new InvalidArgumentException('El límite mensual de permisos debe ser un número entero mayor o igual a 1.', 422);
+            }
+
+            $payload['clave'] = substr($clave, 0, 100);
+            $payload['valor'] = substr($valorParam, 0, 255);
+            $descripcionParam = $input->get('descripcion');
+            if ($descripcionParam !== null) {
+                $payload['descripcion'] = substr(trim((string) $descripcionParam), 0, 255);
+            }
         }
 
         return $payload;

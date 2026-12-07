@@ -114,6 +114,21 @@
                 </div>
             </article>
 
+            {{-- Alerta de bloqueo cuando el trabajador alcanza el límite mensual de permisos --}}
+            <article
+                id="alerta-limite-permisos-mes"
+                role="alert"
+                class="hidden rounded-xl border border-red-700 bg-red-600 p-4 text-sm text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+            >
+                <div class="flex items-start gap-3">
+                    <i data-lucide="shield-alert" class="mt-0.5 h-5 w-5 shrink-0 text-white" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        <p class="font-semibold text-white">culmino sus permisos del mes</p>
+                        <p id="texto-alerta-limite-permisos" class="text-xs leading-relaxed text-white"></p>
+                    </div>
+                </div>
+            </article>
+
             {{-- Asignación opcional a un familiar del trabajador --}}
             <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <label class="flex items-center justify-between gap-3 cursor-pointer">
