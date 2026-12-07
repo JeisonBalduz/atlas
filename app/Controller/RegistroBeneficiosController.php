@@ -58,9 +58,13 @@ final class RegistroBeneficiosController extends BaseController
      */
     public function renderPrecarga(): void
     {
+        $tiposDocumentos = $this->catalogos->tiposDocumentos();
+
         $this->renderVista('precarga_beneficios', [
             'tipos_beneficio' => $this->catalogos->tiposBeneficio(),
             'tipos_beneficio_meta' => $this->catalogos->tiposBeneficioConDestinatario(),
+            'tipos_documentos' => $tiposDocumentos,
+            'reglas_beneficios' => $this->beneficiosService->obtenerReglasParaCliente($tiposDocumentos),
             'departamentos' => $this->catalogos->departamentos(true),
             'dependencias' => $this->catalogos->dependencias(true),
             'total_pendientes' => $this->beneficiosService->contarPendientes(),
@@ -73,8 +77,10 @@ final class RegistroBeneficiosController extends BaseController
         $busqueda = trim((string) ($query['q'] ?? ''));
         $limite = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 30;
         $soloEmpleados = in_array((string) ($query['solo_empleados'] ?? ''), ['1', 'true'], true);
+        $tipoRaw = strtolower(trim((string) ($query['tipo_persona'] ?? '')));
+        $tipoPersona = in_array($tipoRaw, ['empleado', 'familiar'], true) ? $tipoRaw : null;
 
-        $this->jsonOk($this->catalogos->buscarPersonasParaSelect($busqueda, $limite, $soloEmpleados));
+        $this->jsonOk($this->catalogos->buscarPersonasParaSelect($busqueda, $limite, $soloEmpleados, $tipoPersona));
     }
 
     /**
@@ -323,6 +329,11 @@ final class RegistroBeneficiosController extends BaseController
         $input = new LimpiarInputs();
         $personaId = (int) $input->get('persona_id', 0);
         $beneficioId = (int) $input->get('beneficio_id', 0);
+        $tipoRaw = strtolower(trim((string) $input->get('tipo_persona', '')));
+        $tipoPersona = in_array($tipoRaw, ['empleado', 'familiar'], true) ? $tipoRaw : null;
+        $tipoDocRaw = $input->get('tipo_documento_id');
+        $tipoDocumentoId = is_numeric($tipoDocRaw) && (int) $tipoDocRaw > 0 ? (int) $tipoDocRaw : null;
+        $archivoSoporte = $this->archivoSubido('archivo_soporte');
 
         if ($personaId <= 0 || $beneficioId <= 0) {
             $this->jsonError('Selecciona una persona y un tipo de beneficio válidos.', 422);
@@ -330,7 +341,15 @@ final class RegistroBeneficiosController extends BaseController
         }
 
         try {
-            $registro = $this->beneficiosService->agregarAPrecarga($personaId, $beneficioId);
+            $registro = $this->beneficiosService->agregarAPrecarga(
+                $personaId,
+                $beneficioId,
+                $archivoSoporte,
+                $tipoDocumentoId,
+                $this->resolverGestorDocumentos(),
+                true,
+                $tipoPersona
+            );
             $this->jsonOk([
                 'dtbeneficio_id' => (int) $registro->dtbeneficio_id,
                 'total_pendientes' => $this->beneficiosService->contarPendientes(),

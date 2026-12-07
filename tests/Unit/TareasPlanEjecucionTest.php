@@ -466,6 +466,87 @@ final class TareasPlanEjecucionTest extends TestCase
         self::assertGreaterThan(0, (int) $hcmDisc->dtbeneficio_id);
     }
 
+    public function testPrecargaBeneficiosRespetaFiltrosYValidacionesContractuales(): void
+    {
+        $catalogos = new CatalogosService();
+        $beneficiosService = new BeneficiosService();
+
+        $this->capsule->table('personas')->insert([
+            ['persona_id' => 10, 'primer_nombre' => 'Sofia', 'segundo_nombre' => 'Ana', 'primer_apellido' => 'Rojas', 'segundo_apellido' => 'Diaz', 'genero' => 'Femenino', 'cedula' => 900010010, 'nacionalidad' => 'V', 'fecha_nacimiento' => date('Y-m-d', strtotime('-4 years'))],
+            ['persona_id' => 12, 'primer_nombre' => 'Marcos', 'segundo_nombre' => 'Luis', 'primer_apellido' => 'Rojas', 'segundo_apellido' => 'Diaz', 'genero' => 'Masculino', 'cedula' => 22001222, 'nacionalidad' => 'V', 'fecha_nacimiento' => date('Y-m-d', strtotime('-30 years'))],
+            ['persona_id' => 99, 'primer_nombre' => 'Externo', 'segundo_nombre' => 'SinRol', 'primer_apellido' => 'Rojas', 'segundo_apellido' => 'Nulo', 'genero' => 'Masculino', 'cedula' => 99999999, 'nacionalidad' => 'V', 'fecha_nacimiento' => '1990-01-01'],
+        ]);
+        $this->capsule->table('familiares')->insert([
+            ['familia_id' => 10, 'empleado_id' => 1, 'persona_id' => 10, 'parentesco_id' => 4], // Hija 4 años
+            ['familia_id' => 12, 'empleado_id' => 1, 'persona_id' => 12, 'parentesco_id' => 3], // Hijo 30 años
+        ]);
+
+        // 1. Filtro /api/select/personas distingue empleados vs familiares y excluye personas sin rol
+        $soloEmpleados = $catalogos->buscarPersonasParaSelect('Rojas', 20, false, 'empleado');
+        self::assertCount(1, $soloEmpleados);
+        self::assertSame('1', $soloEmpleados[0]['value']);
+        self::assertSame('empleado', $soloEmpleados[0]['tipo_persona']);
+
+        $soloFamiliares = $catalogos->buscarPersonasParaSelect('Rojas', 20, false, 'familiar');
+        $idsFamiliares = array_column($soloFamiliares, 'value');
+        self::assertEqualsCanonicalizing(['10', '12'], $idsFamiliares);
+        foreach ($soloFamiliares as $itemFam) {
+            self::assertSame('familiar', $itemFam['tipo_persona']);
+        }
+
+        $todos = $catalogos->buscarPersonasParaSelect('Rojas', 20, false, null);
+        $idsTodos = array_column($todos, 'value');
+        self::assertNotContains('99', $idsTodos);
+
+        // 2. Mismatch entre filtro/destinatario y beneficio debe rechazarse (422)
+        try {
+            $beneficiosService->agregarAPrecarga(1, 25, null, null, null, false, 'empleado');
+            self::fail('Debió rechazar un beneficio exclusivo de familiar para un empleado.');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame(422, $e->getCode());
+        }
+
+        // 3. Elegibilidad por edad en precarga: Hijo de 30 años rechazado para Plan Vacacional (#31: 3-15)
+        try {
+            $beneficiosService->agregarAPrecarga(12, 31, null, null, null, false, 'familiar');
+            self::fail('Debió rechazar Plan Vacacional para hijo de 30 años.');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame(422, $e->getCode());
+        }
+
+        // 4. Soporte documental obligatorio en precarga: Preescolar (#25) exige Constancia/Partida Vigente
+        try {
+            $beneficiosService->agregarAPrecarga(10, 25, null, null, null, false, 'familiar');
+            self::fail('Debió exigir soporte documental vigente para Preescolar (#25) en precarga.');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame(422, $e->getCode());
+        }
+
+        $this->capsule->table('documentos')->insert([
+            'tipo_documento_id' => 6,
+            'persona_id' => 10,
+            'codigo' => 'DOC-PRE-10',
+            'ruta' => 'DocumentosInces/EMP-001/familiares/10/06-constancia/constancia.pdf',
+            'estatus_documento' => 'Vigente',
+            'nombre_original' => 'constancia.pdf',
+            'tamano' => 1024,
+            'formato' => 'pdf',
+            'fecha_subida' => date('Y-m-d H:i:s'),
+        ]);
+
+        $precargaPreescolar = $beneficiosService->agregarAPrecarga(10, 25, null, null, null, false, 'familiar');
+        self::assertGreaterThan(0, (int) $precargaPreescolar->dtbeneficio_id);
+
+        // 5. Periodicidad contractual en precarga: beneficio mensual (#33) ya otorgado este mes debe rechazarse
+        $beneficiosService->registrar(1, 33, date('Y-m-d'));
+        try {
+            $beneficiosService->agregarAPrecarga(1, 33, null, null, null, false, 'empleado');
+            self::fail('Debió rechazar Suministro de Leche (#33) en precarga si ya fue asignado en el mismo mes.');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame(422, $e->getCode());
+        }
+    }
+
     /**
      * @param list<array<string, mixed>> $nodos
      * @return list<string>

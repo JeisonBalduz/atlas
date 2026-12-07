@@ -641,16 +641,25 @@ final class CatalogosService
 
     /**
      * Busca personas por nombre o cédula para selectores remotos.
-     * Si `$soloEmpleados` es `true`, filtra estrictamente trabajadores activos en nómina.
+     * Permite filtrar estrictamente empleados (`solo_empleados=1` o `tipo_persona=empleado`)
+     * o únicamente carga familiar (`tipo_persona=familiar`).
      *
-     * @return list<array{value: string, label: string, sublabel: string}>
+     * @return list<array{value: string, label: string, sublabel: string, tipo_persona: string}>
      */
-    public function buscarPersonasParaSelect(string $busqueda = '', int $limite = 30, bool $soloEmpleados = false): array
-    {
+    public function buscarPersonasParaSelect(
+        string $busqueda = '',
+        int $limite = 30,
+        bool $soloEmpleados = false,
+        ?string $tipoPersona = null
+    ): array {
         $limiteSeguro = max(1, min($limite, 50));
+        $tipoNormalizado = $soloEmpleados
+            ? 'empleado'
+            : strtolower(trim((string) ($tipoPersona ?? '')));
+        $tipoFiltro = in_array($tipoNormalizado, ['empleado', 'familiar'], true) ? $tipoNormalizado : null;
         $query = PersonasModel::query();
 
-        if ($soloEmpleados) {
+        if ($tipoFiltro === 'empleado') {
             // Filtrar únicamente personas vinculadas a empleados activos
             $query->join('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
                 ->where('empleados.estatus_actual', 1)
@@ -664,10 +673,28 @@ final class CatalogosService
                     'personas.cedula',
                     'empleados.empleado_id',
                 ]);
+        } elseif ($tipoFiltro === 'familiar') {
+            // Filtrar únicamente personas registradas como carga familiar
+            $query->join('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
+                ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+                ->select([
+                    'personas.persona_id',
+                    'personas.primer_nombre',
+                    'personas.segundo_nombre',
+                    'personas.primer_apellido',
+                    'personas.segundo_apellido',
+                    'personas.nacionalidad',
+                    'personas.cedula',
+                    'tipo_parentesco.parentesco',
+                ]);
         } else {
             $query->leftJoin('empleados', 'empleados.persona_id', '=', 'personas.persona_id')
                 ->leftJoin('familiares', 'familiares.persona_id', '=', 'personas.persona_id')
                 ->leftJoin('tipo_parentesco', 'tipo_parentesco.parentesco_id', '=', 'familiares.parentesco_id')
+                ->where(static function ($subconsulta): void {
+                    $subconsulta->whereNotNull('empleados.empleado_id')
+                        ->orWhereNotNull('familiares.familia_id');
+                })
                 ->select([
                     'personas.persona_id',
                     'personas.primer_nombre',
@@ -689,7 +716,7 @@ final class CatalogosService
             ->orderBy('personas.primer_nombre')
             ->limit($limiteSeguro)
             ->get()
-            ->map(static fn (object $fila): array => self::formatearPersonaFila($fila))
+            ->map(static fn (object $fila): array => self::formatearPersonaFila($fila, $tipoFiltro))
             ->unique('value')
             ->values()
             ->all();
@@ -1298,15 +1325,19 @@ final class CatalogosService
     /**
      * @return array{value: string, label: string, sublabel: string, tipo_persona: string}
      */
-    private static function formatearPersonaFila(object $fila): array
+    private static function formatearPersonaFila(object $fila, ?string $tipoForzado = null): array
     {
         $cedula = self::formatearCedula($fila->nacionalidad ?? 'V', $fila->cedula ?? '');
-        $esEmpleado = !empty($fila->empleado_id);
+        $esEmpleado = $tipoForzado !== null
+            ? $tipoForzado === 'empleado'
+            : !empty($fila->empleado_id);
         $rol = 'Persona';
         if ($esEmpleado) {
             $rol = 'Titular';
         } elseif (!empty($fila->parentesco)) {
             $rol = (string) $fila->parentesco;
+        } elseif ($tipoForzado === 'familiar') {
+            $rol = 'Familiar';
         }
 
         $nombre = self::formatearNombre(

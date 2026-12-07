@@ -1113,11 +1113,37 @@ final class ElegibilidadBeneficiosService
     public function evaluarElegibilidadIndividual(
         int $personaId,
         int $beneficioId,
-        bool $estricto = false
+        bool $estricto = false,
+        ?string $tipoPersonaFiltro = null
     ): ?string {
         $regla = self::REGLAS_ELEGIBILIDAD[$beneficioId] ?? null;
         if ($regla === null || $personaId <= 0) {
             return null;
+        }
+
+        $rolSolicitado = strtolower(trim((string) ($tipoPersonaFiltro ?? '')));
+
+        if ($rolSolicitado === 'empleado') {
+            $emp = DB::table('empleados')->where('persona_id', $personaId)->first();
+            if ($emp === null) {
+                return 'La persona seleccionada no figura como empleado titular.';
+            }
+            $datosEmp = $this->construirDatosBasicosEmpleado($emp);
+            return $this->motivoRechazoEmpleado($beneficioId, $datosEmp, $regla);
+        }
+
+        if ($rolSolicitado === 'familiar') {
+            $fam = DB::table('familiares')->where('persona_id', $personaId)->first();
+            if ($fam === null) {
+                return 'La persona seleccionada no figura como familiar registrado.';
+            }
+            $empTitular = DB::table('empleados')->where('empleado_id', (int) $fam->empleado_id)->first();
+            if ($empTitular === null) {
+                return 'El trabajador titular asociado al familiar no existe.';
+            }
+            $datosTitular = $this->construirDatosBasicosEmpleado($empTitular);
+            $datosFam = $this->construirDatosBasicosFamiliar($fam);
+            return $this->motivoRechazoFamiliar($datosFam, $datosTitular, $regla, $estricto);
         }
 
         $emp = DB::table('empleados')->where('persona_id', $personaId)->first();

@@ -171,7 +171,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
   const listaOpciones = contenedor.querySelector('.custom-select-options');
   const iconoChevron = botonDisparador?.querySelector('[data-lucide="chevron-down"]') || botonDisparador?.querySelector('svg');
   const visualizador = botonDisparador?.querySelector('.custom-select-display');
-  const remoteUrl = (contenedor.dataset.remoteUrl || '').trim();
+  const obtenerRemoteUrl = () => (contenedor.dataset.remoteUrl || '').trim();
 
   if (!selectNativo || !botonDisparador || !menuDesplegable || !visualizador) return;
 
@@ -202,18 +202,20 @@ const vincularSelectIndividual = (contenedor, indice) => {
   };
 
   const cargarOpcionesRemotas = async (consulta) => {
-    if (!remoteUrl || !listaOpciones) return;
+    const urlRemota = obtenerRemoteUrl();
+    if (!urlRemota || !listaOpciones) return;
     const terminoConsulta = String(consulta || '').trim();
+    const claveCache = `${urlRemota}::${terminoConsulta}`;
 
-    if (cacheTerminosRemotos.has(terminoConsulta)) {
-      renderizarOpcionesRemotas(cacheTerminosRemotos.get(terminoConsulta));
+    if (cacheTerminosRemotos.has(claveCache)) {
+      renderizarOpcionesRemotas(cacheTerminosRemotos.get(claveCache));
       return;
     }
 
     const numeroSolicitud = ++secuenciaRemota;
     listaOpciones.innerHTML = '<div class="px-3 py-4 text-center text-xs text-zinc-400">Buscando registros...</div>';
 
-    const res = await Solicitud.get(remoteUrl, {
+    const res = await Solicitud.get(urlRemota, {
       params: { q: terminoConsulta, limit: 30 },
       claveCancelacion: claveRemota,
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -230,7 +232,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
       const primeraClave = cacheTerminosRemotos.keys().next().value;
       cacheTerminosRemotos.delete(primeraClave);
     }
-    cacheTerminosRemotos.set(terminoConsulta, items);
+    cacheTerminosRemotos.set(claveCache, items);
     renderizarOpcionesRemotas(items);
   };
 
@@ -297,9 +299,9 @@ const vincularSelectIndividual = (contenedor, indice) => {
 
     if (campoBusqueda) {
       campoBusqueda.value = '';
-      remoteUrl ? cargarOpcionesRemotas('') : filtrarElementosLocales(menuDesplegable, '');
+      obtenerRemoteUrl() ? cargarOpcionesRemotas('') : filtrarElementosLocales(menuDesplegable, '');
       setTimeout(() => campoBusqueda.focus(), 40);
-    } else if (remoteUrl) {
+    } else if (obtenerRemoteUrl()) {
       cargarOpcionesRemotas('');
     }
   };
@@ -336,7 +338,7 @@ const vincularSelectIndividual = (contenedor, indice) => {
   if (campoBusqueda) {
     campoBusqueda.addEventListener('input', (evento) => {
       const consulta = evento.target.value;
-      if (!remoteUrl) return filtrarElementosLocales(menuDesplegable, consulta);
+      if (!obtenerRemoteUrl()) return filtrarElementosLocales(menuDesplegable, consulta);
       clearTimeout(timerDebounce);
       timerDebounce = setTimeout(() => cargarOpcionesRemotas(consulta), 180);
     });

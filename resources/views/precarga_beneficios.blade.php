@@ -187,6 +187,8 @@
     'varianteConfirmar' => 'green',
 ])
     <form id="form-agregar-persona-precarga"
+        enctype="multipart/form-data"
+        data-reglas="{{ json_encode($reglas_beneficios ?? [], JSON_UNESCAPED_UNICODE) }}"
         data-beneficios-meta="{{ json_encode($tipos_beneficio_meta ?? [], JSON_UNESCAPED_UNICODE) }}"
         class="space-y-4"
         novalidate>
@@ -194,10 +196,24 @@
         @endcomponent
 
         @component('components.select', [
-            'label' => 'Empleado o Familiar',
+            'label' => '1. Tipo de beneficiario',
+            'id' => 'precarga_tipo_persona',
+            'name' => 'tipo_persona',
+            'placeholder' => 'Empleados y Familiares',
+            'selected' => 'todos',
+            'options' => [
+                'todos' => 'Empleados y Familiares',
+                'empleado' => 'Solo Empleados',
+                'familiar' => 'Solo Familiares',
+            ],
+        ])
+        @endcomponent
+
+        @component('components.select', [
+            'label' => '2. Empleado o Familiar',
             'id' => 'precarga_persona_id',
             'name' => 'persona_id',
-            'placeholder' => 'Buscar por nombre o cédula...',
+            'placeholder' => 'Buscar empleado o familiar por nombre o cédula...',
             'required' => true,
             'search' => true,
             'remoteUrl' => '/api/select/personas',
@@ -206,7 +222,7 @@
         @endcomponent
 
         @component('components.select', [
-            'label' => 'Tipo de beneficio',
+            'label' => '3. Tipo de beneficio',
             'id' => 'precarga_beneficio_id',
             'name' => 'beneficio_id',
             'placeholder' => 'Selecciona primero empleado o familiar...',
@@ -216,6 +232,33 @@
             'options' => [],
         ])
         @endcomponent
+
+        {{-- Tarjeta informativa dinámica según Contrato Colectivo y soporte documental --}}
+        <article id="precarga-panel-regla-beneficio" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="precarga-regla-clausula" class="inline-flex items-center rounded-full bg-marca-50 border border-marca-200 px-2.5 py-0.5 text-xs font-semibold text-marca"></span>
+                <span id="precarga-regla-badge-doc"></span>
+            </div>
+            <p id="precarga-regla-periodicidad" class="text-xs font-semibold text-zinc-900"></p>
+            <p id="precarga-regla-nota" class="text-xs text-zinc-600"></p>
+
+            <div id="precarga-bloque-documento-beneficio" class="hidden space-y-2.5 border-t border-slate-200 pt-3">
+                <div id="precarga-estado-doc-vigente" class="hidden rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800"></div>
+                <div id="precarga-contenedor-select-tipo-doc"></div>
+                <div>
+                    <label for="precarga_archivo_soporte" class="block text-xs font-semibold text-zinc-900 mb-1">
+                        Soporte documental PDF, JPG o PNG máximo 5 MB
+                    </label>
+                    <input
+                        id="precarga_archivo_soporte"
+                        name="archivo_soporte"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 outline-none transition duration-200 focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-2 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer"
+                    />
+                </div>
+            </div>
+        </article>
     </form>
 @endcomponent
 

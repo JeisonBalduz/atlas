@@ -597,17 +597,34 @@ final class BeneficiosService extends AbstractPrecargaService
     }
 
     /**
-     * Agrega manualmente un empleado o familiar a la precarga pendiente (`estatus = 2`).
+     * Agrega manualmente un empleado o familiar a la precarga pendiente (`estatus = 2`)
+     * respetando las mismas validaciones contractuales que la asignación individual.
+     *
+     * @param array<string, mixed>|null $archivoSoporte
      */
-    public function agregarAPrecarga(int $personaId, int $beneficioId): DetalleBeneficioModel
-    {
+    public function agregarAPrecarga(
+        int $personaId,
+        int $beneficioId,
+        ?array $archivoSoporte = null,
+        ?int $tipoDocumentoId = null,
+        ?GestorDocumentos $gestorDocumentos = null,
+        bool $requiereUploadHttp = true,
+        ?string $tipoPersonaFiltro = null
+    ): DetalleBeneficioModel {
         if ($personaId <= 0 || !PersonasModel::query()->where('persona_id', $personaId)->exists()) {
             throw new InvalidArgumentException('La persona seleccionada no existe.', 422);
         }
 
+        $tipoNormalizado = strtolower(trim((string) ($tipoPersonaFiltro ?? '')));
+        $tipoFiltro = in_array($tipoNormalizado, [
+            TipoBeneficiosModel::DESTINATARIO_EMPLEADO,
+            TipoBeneficiosModel::DESTINATARIO_FAMILIAR,
+        ], true) ? $tipoNormalizado : null;
+
         $this->validarBeneficioActivo($beneficioId);
-        $this->validarDestinatarioBeneficio($personaId, $beneficioId);
-        $motivoRechazo = $this->elegibilidadService->evaluarElegibilidadIndividual($personaId, $beneficioId, false);
+        $this->validarDestinatarioBeneficio($personaId, $beneficioId, $tipoFiltro);
+
+        $motivoRechazo = $this->elegibilidadService->evaluarElegibilidadIndividual($personaId, $beneficioId, true, $tipoFiltro);
         if ($motivoRechazo !== null) {
             throw new InvalidArgumentException($motivoRechazo, 422);
         }
@@ -622,11 +639,21 @@ final class BeneficiosService extends AbstractPrecargaService
             throw new InvalidArgumentException('Esta persona ya se encuentra en la precarga pendiente para el beneficio seleccionado.', 422);
         }
 
+        $hoy = date('Y-m-d');
+        $regla = self::REGLAS_CONTRATO[$beneficioId] ?? null;
+        if ($regla !== null) {
+            $fechaHoy = DateTimeImmutable::createFromFormat('!Y-m-d', $hoy);
+            if ($fechaHoy instanceof DateTimeImmutable) {
+                $this->validarPeriodicidadContractual($personaId, $beneficioId, $fechaHoy, $regla);
+            }
+            $this->procesarSoporteDocumental($personaId, $regla, $archivoSoporte, $tipoDocumentoId, $gestorDocumentos, $requiereUploadHttp);
+        }
+
         /** @var DetalleBeneficioModel $registro */
         $registro = DetalleBeneficioModel::query()->create([
             'persona_id' => $personaId,
             'beneficio_id' => $beneficioId,
-            'fecha_solicitud' => date('Y-m-d'),
+            'fecha_solicitud' => $hoy,
             'fecha_aprobada' => null,
             'estatus' => DetalleBeneficioModel::ESTATUS_PENDIENTE,
         ]);
@@ -1128,14 +1155,33 @@ final class BeneficiosService extends AbstractPrecargaService
     /**
      * Valida que el beneficio seleccionado aplique al tipo de persona (`empleado` o `familiar`) según `tipo_beneficios.destinatario`.
      */
-    private function validarDestinatarioBeneficio(int $personaId, int $beneficioId): void
-    {
+    private function validarDestinatarioBeneficio(
+        int $personaId,
+        int $beneficioId,
+        ?string $tipoPersonaEsperado = null
+    ): void {
+        if ($tipoPersonaEsperado === TipoBeneficiosModel::DESTINATARIO_EMPLEADO) {
+            if (!EmpleadosModel::query()->where('persona_id', $personaId)->exists()) {
+                throw new InvalidArgumentException('La persona seleccionada no está registrada como empleado titular.', 422);
+            }
+            $this->validarDestinatarioTipoAsignacion($beneficioId, TipoBeneficiosModel::DESTINATARIO_EMPLEADO);
+            return;
+        }
+
+        if ($tipoPersonaEsperado === TipoBeneficiosModel::DESTINATARIO_FAMILIAR) {
+            if (!FamiliaresModel::query()->where('persona_id', $personaId)->exists()) {
+                throw new InvalidArgumentException('La persona seleccionada no está registrada como carga familiar.', 422);
+            }
+            $this->validarDestinatarioTipoAsignacion($beneficioId, TipoBeneficiosModel::DESTINATARIO_FAMILIAR);
+            return;
+        }
+
         $esEmpleado = EmpleadosModel::query()->where('persona_id', $personaId)->exists();
         $esFamiliar = !$esEmpleado && FamiliaresModel::query()->where('persona_id', $personaId)->exists();
         $tipoPersona = $esEmpleado ? TipoBeneficiosModel::DESTINATARIO_EMPLEADO : ($esFamiliar ? TipoBeneficiosModel::DESTINATARIO_FAMILIAR : null);
 
         if ($tipoPersona === null) {
-            return;
+            throw new InvalidArgumentException('La persona seleccionada debe estar vinculada como empleado titular o carga familiar.', 422);
         }
 
         $this->validarDestinatarioTipoAsignacion($beneficioId, $tipoPersona);
