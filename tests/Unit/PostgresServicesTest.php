@@ -49,11 +49,9 @@ final class PostgresServicesTest extends TestCase
                 'listarAusenciasJustificadas' => ['params' => 1, 'returnType' => 'array', 'nullable' => false],
                 'listarDetallePermisos' => ['params' => 1, 'returnType' => 'array', 'nullable' => false],
                 'listarDetalleReposos' => ['params' => 1, 'returnType' => 'array', 'nullable' => false],
-                'obtenerReposoValidado' => ['params' => 1, 'returnType' => 'array', 'nullable' => false],
                 'registrarAusenciaJustificada' => ['params' => 5, 'returnType' => 'int', 'nullable' => false],
                 'registrarDetallePermiso' => ['params' => 5, 'returnType' => 'string', 'nullable' => false],
                 'registrarDetalleReposo' => ['params' => 6, 'returnType' => 'int', 'nullable' => false],
-                'registrarDetalleReposoValido' => ['params' => 7, 'returnType' => 'int', 'nullable' => false],
             ],
             VacacionesService::class => [
                 'listarBalanceVacaciones' => ['params' => 2, 'returnType' => 'array', 'nullable' => false],

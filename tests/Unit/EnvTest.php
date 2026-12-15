@@ -14,7 +14,11 @@ class EnvTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/flight_env_' . uniqid('', true) . '.env';
+        $cacheDir = dirname(__DIR__, 2) . '/app/cache';
+        if (!is_dir($cacheDir)) {
+            mkdir($cacheDir, 0775, true);
+        }
+        $this->path = $cacheDir . '/flight_env_' . uniqid('', true) . '.env';
         file_put_contents(
             $this->path,
             "# comment\n"

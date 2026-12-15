@@ -303,6 +303,13 @@ final class EmpleadoExpedienteService
         if ($codigoEmpleado === '') {
             throw new InvalidArgumentException('El código de empleado es obligatorio.', 422);
         }
+        $codigoDuplicado = EmpleadosModel::query()
+            ->where('codigo_empleado', $codigoEmpleado)
+            ->where('empleado_id', '!=', (int) $empleado->empleado_id)
+            ->exists();
+        if ($codigoDuplicado) {
+            throw new InvalidArgumentException('El código de empleado ya pertenece a otro trabajador.', 422);
+        }
 
         $estatusActualRaw = $input->get('estatus_actual', $empleado->estatus_actual);
         $estatusActual = is_numeric($estatusActualRaw) && in_array((int) $estatusActualRaw, [0, 1, 2, 3], true)

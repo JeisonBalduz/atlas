@@ -202,14 +202,14 @@ final class EditarFamiliarController extends BaseController
     private function filtrarRecaudosIniciales(
         array $recaudosBase,
         bool $tieneDiscapacidad,
-        array $recaudoDiscapacidad
+        ?array $recaudoDiscapacidad
     ): array {
         $sinDiscapacidad = array_values(array_filter(
             $recaudosBase,
             static fn (array $rec): bool => (int) ($rec['tipo_documento_id'] ?? 0) !== 10
         ));
 
-        if (!$tieneDiscapacidad) {
+        if (!$tieneDiscapacidad || $recaudoDiscapacidad === null) {
             return $sinDiscapacidad;
         }
 

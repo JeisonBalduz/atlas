@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Command\MigrateCommand;
-use App\Utils\Config;
-use App\Utils\DatabaseFactory;
+use App\commands\MigrateCommand;
 use flight\database\SimplePdo;
 use PHPUnit\Framework\TestCase;
 
@@ -24,8 +22,12 @@ class MigrateCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->dbPath = sys_get_temp_dir() . '/flight_skeleton_migrate_' . uniqid('', true) . '.sqlite';
-        $this->migrationsDir = sys_get_temp_dir() . '/flight_skeleton_migrations_' . uniqid('', true);
+        $cacheDir = dirname(__DIR__, 2) . '/app/cache';
+        if (!is_dir($cacheDir)) {
+            mkdir($cacheDir, 0775, true);
+        }
+        $this->dbPath = $cacheDir . '/flight_skeleton_migrate_' . uniqid('', true) . '.sqlite';
+        $this->migrationsDir = $cacheDir . '/flight_skeleton_migrations_' . uniqid('', true);
         mkdir($this->migrationsDir, 0775, true);
 
         file_put_contents(
@@ -78,14 +80,7 @@ class MigrateCommandTest extends TestCase
 
     public function testApplyMigrationsToSqlite(): void
     {
-        $config = new Config([
-            'database' => [
-                'driver' => 'sqlite',
-                'file_path' => $this->dbPath,
-            ],
-        ]);
-
-        $db = DatabaseFactory::create($config);
+        $db = new SimplePdo('sqlite:' . $this->dbPath);
         $this->assertInstanceOf(SimplePdo::class, $db);
 
         $db->exec(
@@ -139,7 +134,6 @@ class MigrateCommandTest extends TestCase
 
         $cmd = new MigrateCommand([]);
         $method = new \ReflectionMethod(MigrateCommand::class, 'splitSql');
-        $method->setAccessible(true);
         /** @var array<int,string> $statements */
         $statements = $method->invoke($cmd, $sql);
 

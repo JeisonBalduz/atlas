@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Controller\BaseController;
 use App\Utils\Config;
-use App\Controller\HomeController;
 use flight\Engine;
 use PHPUnit\Framework\TestCase;
 
@@ -13,7 +13,13 @@ class HomeControllerTest extends TestCase
 {
     public function testIndexRendersWelcomeViaEngine(): void
     {
-        // render() is a mapped Engine method (via __call), not a real method
+        \Flight::map('session', static fn() => new class {
+            public function get(string $key, mixed $default = null): mixed
+            {
+                return $default;
+            }
+        });
+
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->addMethods(['render'])
@@ -22,9 +28,9 @@ class HomeControllerTest extends TestCase
         $app->expects($this->once())
             ->method('render')
             ->with(
-                'welcome',
+                'inicio',
                 $this->callback(static function (array $data): bool {
-                    return isset($data['message'], $data['env'], $data['debug'])
+                    return isset($data['env'], $data['debug'])
                         && $data['env'] === 'testing'
                         && $data['debug'] === true;
                 })
@@ -37,7 +43,15 @@ class HomeControllerTest extends TestCase
             ],
         ]);
 
-        $controller = new HomeController($app, $config);
-        $controller->index();
+        $controller = new class ($app, $config) extends BaseController {
+            public function render(): void
+            {
+                $this->renderVista('inicio', [
+                    'env' => $this->config->get('app.env'),
+                    'debug' => $this->config->get('app.debug'),
+                ]);
+            }
+        };
+        $controller->render();
     }
 }

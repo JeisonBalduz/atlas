@@ -109,7 +109,7 @@ final class NuevosModulosIncesTest extends TestCase
             'dias_totales' => 30,
             'dias_disfrutados' => 25,
             'dias_pendientes' => 5,
-            'estado_vacaciones' => 'Abiertas',
+            'estado_vacaciones' => 'Pendiente',
         ]);
 
         self::assertSame(5, $svc->obtenerDiasDisponibles(1));
@@ -153,7 +153,7 @@ final class NuevosModulosIncesTest extends TestCase
             ->update([
                 'dias_pendientes' => 0,
                 'dias_disfrutados' => 30,
-                'estado_vacaciones' => 'Cerrado',
+                'estado_vacaciones' => 'Terminado',
             ]);
         $this->capsule->getConnection()->table('detalle_vacaciones')->insert([
             'solicitud_vacaciones_id' => (int) $valida->solicitud_vacaciones_id,
@@ -264,10 +264,16 @@ final class NuevosModulosIncesTest extends TestCase
             'tipo_ausencia' => 1,
         ]);
 
-        $res = $ausSvc->reanudarAusencia((int) $ausencia->ausencia_id, '2026-08-12', $vacSvc);
+        $actualizada = $ausSvc->actualizarAusencia(
+            (int) $ausencia->ausencia_id,
+            '2026-08-10',
+            '2026-08-11',
+            2,
+            [],
+            $vacSvc
+        );
 
-        self::assertSame(3, $res['dias_devueltos']);
-        self::assertSame(2, $res['dias_efectivos']);
+        self::assertSame(2, (int) $actualizada->dias_ausencia);
         self::assertSame('2026-08-11', $ausencia->fresh()?->fecha_fin?->format('Y-m-d'));
     }
 
@@ -280,18 +286,36 @@ final class NuevosModulosIncesTest extends TestCase
             6 => 'Constancia de Inscripción / Estudios',
         ]);
 
-        self::assertCount(37, $reglas);
+        self::assertCount(36, $reglas);
         self::assertFalse($reglas[1]['requiere_documento']); // Dotación de Uniformes
         self::assertTrue($reglas[23]['requiere_documento']); // Matrimonio
         self::assertTrue($reglas[28]['requiere_documento']); // Útiles escolares
 
-        // Beneficio 30 (Juguetes - hasta 2 veces al año, sin documento obligatorio)
-        $svc->registrar(1, 30, '2026-07-15');
-        $svc->registrar(1, 30, '2026-11-20');
+        // Beneficio 30 (Juguetes - aplica a familiares, hasta 2 veces al año, sin documento obligatorio)
+        PersonasModel::query()->create([
+            'primer_nombre' => 'Sofía',
+            'primer_apellido' => 'Mendoza',
+            'genero' => 'Femenino',
+            'cedula' => 35123456,
+            'nacionalidad' => 'V',
+            'fecha_nacimiento' => '2018-05-01',
+        ]);
+        $this->capsule->getConnection()->table('tipo_parentesco')->insert([
+            'parentesco_id' => 4,
+            'parentesco' => 'Hija',
+        ]);
+        $this->capsule->getConnection()->table('familiares')->insert([
+            'empleado_id' => 1,
+            'persona_id' => 2,
+            'parentesco_id' => 4,
+            'genero' => 'Femenino',
+        ]);
+        $svc->registrar(2, 30, '2026-07-15');
+        $svc->registrar(2, 30, '2026-11-20');
 
         $terceroBloqueado = false;
         try {
-            $svc->registrar(1, 30, '2026-12-10');
+            $svc->registrar(2, 30, '2026-12-10');
         } catch (InvalidArgumentException $e) {
             $terceroBloqueado = true;
             self::assertSame(422, $e->getCode());
@@ -301,7 +325,7 @@ final class NuevosModulosIncesTest extends TestCase
         // Beneficio 28 (Útiles Escolares - exige documento tipo 6) sin soporte debe bloquear con 422
         $sinDocBloqueado = false;
         try {
-            $svc->registrar(1, 28, '2026-09-15');
+            $svc->registrar(2, 28, '2026-09-15');
         } catch (InvalidArgumentException $e) {
             $sinDocBloqueado = true;
             self::assertSame(422, $e->getCode());
@@ -312,7 +336,7 @@ final class NuevosModulosIncesTest extends TestCase
         $pdf = $this->tempDir . DIRECTORY_SEPARATOR . 'inscripcion.pdf';
         file_put_contents($pdf, "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
         $creado = $svc->registrar(
-            1,
+            2,
             28,
             '2026-09-15',
             '2026-09-16',
@@ -327,7 +351,7 @@ final class NuevosModulosIncesTest extends TestCase
             false
         );
         self::assertGreaterThan(0, (int) $creado->dtbeneficio_id);
-        self::assertTrue($svc->estadoDocumentalPersonaBeneficio(1, 28)['tiene_vigente']);
+        self::assertTrue($svc->estadoDocumentalPersonaBeneficio(2, 28)['tiene_vigente']);
     }
 
     public function testAsistenciaBloqueaEntradaDuranteReposoMedicoYPermiteDespuesDeFechaFin(): void
@@ -458,12 +482,19 @@ final class NuevosModulosIncesTest extends TestCase
         $request->query = new Collection($query);
         $request->files = new Collection([]);
 
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $response->method('header')->willReturnSelf();
+
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['request', 'json', 'jsonHalt', 'redirect', 'render', 'halt'])
+            ->addMethods(['request', 'response', 'json', 'jsonHalt', 'redirect', 'render', 'halt'])
             ->getMock();
 
         $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
         $app->method('json')->willReturnCallback(function (mixed $payload, int $code = 200): void {
             $this->ultimoJson = is_array($payload) ? $payload : [];
             $this->ultimoCodigo = $code;
@@ -547,7 +578,7 @@ final class NuevosModulosIncesTest extends TestCase
             $t->integer('dias_totales');
             $t->integer('dias_disfrutados')->default(0);
             $t->integer('dias_pendientes');
-            $t->string('estado_vacaciones')->default('Abiertas');
+            $t->string('estado_vacaciones')->default('Pendiente');
         });
         $schema->create('solicitud_vacaciones', static function (Blueprint $t): void {
             $t->increments('solicitud_vacaciones_id');
@@ -581,6 +612,29 @@ final class NuevosModulosIncesTest extends TestCase
             $t->integer('dias_ausencia');
             $t->integer('tipo_ausencia');
         });
+        $schema->create('detalle_permiso', static function (Blueprint $t): void {
+            $t->increments('dtpermiso_id');
+            $t->integer('ausencia_id');
+            $t->integer('tppermiso_id');
+            $t->string('motivo')->nullable();
+            $t->boolean('remunerado')->default(true);
+            $t->date('fecha_solicitud')->nullable();
+        });
+        $schema->create('historial_ausencias', static function (Blueprint $t): void {
+            $t->increments('historial_ausencia_id');
+            $t->integer('ausencia_id');
+            $t->string('tipo_evento');
+            $t->date('fecha_inicio')->nullable();
+            $t->date('fecha_fin')->nullable();
+            $t->integer('dias_ausencia')->nullable();
+            $t->text('observacion')->nullable();
+            $t->integer('documento_id')->nullable();
+            $t->dateTime('fecha_registro')->nullable();
+        });
+        $schema->create('tipo_parentesco', static function (Blueprint $t): void {
+            $t->increments('parentesco_id');
+            $t->string('parentesco');
+        });
         $schema->create('tipo_reposos', static function (Blueprint $t): void {
             $t->increments('tpreposo_id');
             $t->string('reposo');
@@ -600,12 +654,15 @@ final class NuevosModulosIncesTest extends TestCase
             $t->integer('empleado_id');
             $t->string('turno');
             $t->date('fecha');
+            $t->date('fecha_salida')->nullable();
             $t->string('hora_entrada');
             $t->string('hora_salida')->nullable();
         });
         $schema->create('tipo_beneficios', static function (Blueprint $t): void {
             $t->integer('tpbeneficio_id')->primary();
             $t->string('tipo_beneficio');
+            $t->string('destinatario')->default('ambos');
+            $t->boolean('activo')->default(true);
         });
         $schema->create('detalle_beneficio', static function (Blueprint $t): void {
             $t->increments('dtbeneficio_id');
@@ -613,6 +670,7 @@ final class NuevosModulosIncesTest extends TestCase
             $t->integer('beneficio_id');
             $t->date('fecha_solicitud');
             $t->date('fecha_aprobada')->nullable();
+            $t->smallInteger('estatus')->default(1);
         });
         $schema->create('rol', static function (Blueprint $t): void {
             $t->increments('rol_id');

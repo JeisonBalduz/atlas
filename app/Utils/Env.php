@@ -16,11 +16,11 @@ final class Env
      */
     public static function load(string $path): void
     {
-        if (!is_file($path) || !is_readable($path)) {
+        if (!is_file($path)) {
             return;
         }
 
-        $lines = file($path, FILE_IGNORE_NEW_LINES);
+        $lines = @file($path, FILE_IGNORE_NEW_LINES);
         if ($lines === false) {
             return;
         }

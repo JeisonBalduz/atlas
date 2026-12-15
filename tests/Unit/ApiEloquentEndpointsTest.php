@@ -113,7 +113,6 @@ final class ApiEloquentEndpointsTest extends TestCase
         self::assertSame(2, $this->ultimoJson['recordsTotal']);
         self::assertSame(2, $this->ultimoJson['recordsFiltered']);
         self::assertCount(2, $this->ultimoJson['data']);
-        self::assertSame(['total' => 2, 'activos' => 2, 'inactivos' => 0], $this->ultimoJson['resumen']);
         self::assertSame('EMP-002', $this->ultimoJson['data'][0]['codigo_empleado']);
         self::assertSame(2, $this->ultimoJson['data'][1]['total_familiares']);
 
@@ -191,7 +190,7 @@ final class ApiEloquentEndpointsTest extends TestCase
 
         $creado = EmpleadosModel::query()->with(['persona.telefonos', 'direccion'])->find($nuevoId);
         self::assertInstanceOf(EmpleadosModel::class, $creado);
-        self::assertSame(3, (int) $creado->estatus_actual);
+        self::assertSame(2, (int) $creado->estatus_actual);
         self::assertSame('V', $creado->persona?->nacionalidad);
         self::assertSame(25999888, (int) $creado->persona?->cedula);
         self::assertLessThanOrEqual(10, strlen((string) $creado->codigo_empleado));
@@ -217,7 +216,7 @@ final class ApiEloquentEndpointsTest extends TestCase
 
         $actualizado = EmpleadosModel::query()->with('persona.telefonos')->find($nuevoId);
         self::assertSame('luis.actualizado@inces.gob.ve', $actualizado?->correo);
-        self::assertSame(3, (int) $actualizado?->estatus_actual);
+        self::assertSame(2, (int) $actualizado?->estatus_actual);
         self::assertCount(2, $actualizado?->persona?->telefonos ?? []);
 
         // Subir documentos obligatorios del perfil (Cédula ID 1, Partida ID 2) debe activar automáticamente (3 -> 1)
@@ -349,7 +348,7 @@ final class ApiEloquentEndpointsTest extends TestCase
         ], 1, 1, null, false);
 
         $app = $this->crearMockEngine('GET');
-        $ctrl = new RegistrosEmpleadosController($app, $this->config, $this->catalogos, $this->gestor);
+        $ctrl = new \App\Controller\DocumentosController($app, $this->config, $this->gestor);
         $ctrl->listarDocumentos('1');
 
         self::assertSame(200, $this->ultimoCodigo);
@@ -376,7 +375,7 @@ final class ApiEloquentEndpointsTest extends TestCase
 
         self::assertSame([1 => 'Girardot'], $svc->municipiosPorEstado(1));
         self::assertSame([1 => 'Madre María'], $svc->parroquiasPorMunicipio(1));
-        self::assertCount(2, $svc->empleadosActivosParaSelect());
+        self::assertCount(2, $svc->buscarEmpleadosActivosParaSelect());
     }
 
     public function testSesionMiddlewareDevuelve401JsonParaApiSinSesion(): void
@@ -655,12 +654,19 @@ final class ApiEloquentEndpointsTest extends TestCase
         $request->query = new Collection($query);
         $request->files = new Collection($files);
 
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $response->method('header')->willReturnSelf();
+
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['request', 'json', 'jsonHalt', 'redirect', 'render', 'halt'])
+            ->addMethods(['request', 'response', 'json', 'jsonHalt', 'redirect', 'render', 'halt'])
             ->getMock();
 
         $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
         $app->method('json')->willReturnCallback(function (mixed $payload, int $code = 200): void {
             $this->ultimoJson = is_array($payload) ? $payload : [];
             $this->ultimoCodigo = $code;

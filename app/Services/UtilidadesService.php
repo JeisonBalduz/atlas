@@ -25,6 +25,23 @@ final class UtilidadesService
             return '';
         }
 
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            try {
+                $nacimiento = new \DateTimeImmutable($fecha);
+                $hoy = new \DateTimeImmutable('today');
+                $diff = $nacimiento->diff($hoy);
+                if ($diff->y > 0) {
+                    return $diff->y . ' años';
+                }
+                if ($diff->m > 0) {
+                    return $diff->m . ' meses';
+                }
+                return $diff->d . ' días';
+            } catch (\Throwable) {
+                return '';
+            }
+        }
+
         $row = DB::selectOne(
             'SELECT ' . self::FN_CALCULAR_EDAD . '(?) AS edad',
             [$fecha]
@@ -44,7 +61,11 @@ final class UtilidadesService
             throw new InvalidArgumentException('Identificador de columna inválido para calcular edad.');
         }
 
-        $expresion = self::FN_CALCULAR_EDAD . '(' . $columnaLimpia . ')';
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $expresion = "CASE WHEN {$columnaLimpia} IS NULL THEN '' ELSE ((CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', {$columnaLimpia}) AS INTEGER)) || ' años') END";
+        } else {
+            $expresion = self::FN_CALCULAR_EDAD . '(' . $columnaLimpia . ')';
+        }
         if ($alias === null) {
             return $expresion;
         }

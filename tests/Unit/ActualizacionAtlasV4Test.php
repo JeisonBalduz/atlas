@@ -368,7 +368,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2025,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 10,
             'dias_pendientes' => 20,
@@ -380,7 +380,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         $periodoAgotado = PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2024,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 30,
             'dias_pendientes' => 0,
@@ -389,7 +389,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         $periodoMalTerminado = PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2023,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADO,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 15,
             'dias_pendientes' => 15,
@@ -410,8 +410,8 @@ final class ActualizacionAtlasV4Test extends TestCase
         $periodoAgotado->refresh();
         $periodoMalTerminado->refresh();
         $solicitudVencida->refresh();
-        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $periodoAgotado->estado_vacaciones);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $periodoMalTerminado->estado_vacaciones);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADO, $periodoAgotado->estado_vacaciones);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $periodoMalTerminado->estado_vacaciones);
         self::assertSame(0, $solicitudVencida->estatus);
 
         // Solicitud con fecha_final >= fechaReferencia permanece abierta/aprobada
@@ -439,22 +439,22 @@ final class ActualizacionAtlasV4Test extends TestCase
         // Separación de estatus de aprobación vs estatus de disfrute por fecha final
         $pendienteAbierta = $servicio->resolverEstatusSolicitudDetalle(1, 'Pendiente', false, '2026-12-10', '2026-12-02');
         self::assertSame('Pendiente', $pendienteAbierta['estatus_aprobacion']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $pendienteAbierta['estatus_disfrute']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $pendienteAbierta['estatus_disfrute']);
 
         $gerenciaTerminada = $servicio->resolverEstatusSolicitudDetalle(0, 'Terminada', true, '2026-01-30', '2026-12-02');
         self::assertSame('Aprobada por Gerencia', $gerenciaTerminada['estatus_aprobacion']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADAS, $gerenciaTerminada['estatus_disfrute']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADO, $gerenciaTerminada['estatus_disfrute']);
 
         $thVigente = $servicio->resolverEstatusSolicitudDetalle(2, 'Aprobada por Talento Humano', false, '2026-12-05', '2026-12-02');
         self::assertSame('Aprobada por Talento Humano', $thVigente['estatus_aprobacion']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $thVigente['estatus_disfrute']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $thVigente['estatus_disfrute']);
 
         $reposo = $servicio->resolverEstatusSolicitudDetalle(6, 'Reposo', false, '2026-09-11', '2026-12-02');
         self::assertSame('Reposo', $reposo['estatus_aprobacion']);
         self::assertSame('Reposo', $reposo['estatus_disfrute']);
 
         // Constantes de SolicitudVacacionesModel y negación RRHH / Gerencia
-        self::assertSame('Terminada', SolicitudVacacionesModel::etiquetaEstatus(0));
+        self::assertSame('Terminado', SolicitudVacacionesModel::etiquetaEstatus(0));
         self::assertSame('Pendiente', SolicitudVacacionesModel::etiquetaEstatus(1));
         self::assertSame('Aprobada por Talento Humano', SolicitudVacacionesModel::etiquetaEstatus(2));
         self::assertSame('Negada por Talento Humano', SolicitudVacacionesModel::etiquetaEstatus(3));
@@ -512,7 +512,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         $periodoSuspendible = PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2026,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 8,
             'dias_pendientes' => 22,
@@ -688,7 +688,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2026,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 3,
             'dias_pendientes' => 27,
@@ -713,7 +713,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         PeriodoVacacionesModel::query()->create([
             'empleado_id' => 2,
             'periodo' => 2025,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_CERRADO,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_TERMINADO,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 30,
             'dias_pendientes' => 0,
@@ -733,24 +733,24 @@ final class ActualizacionAtlasV4Test extends TestCase
         }
 
         // Empleado 1 con 27 días pendientes debe figurar Abiertas y su período no expone fecha_inicio/fecha_fin
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $porEmpleado[1]['estado_vacaciones']);
         self::assertSame(27, $porEmpleado[1]['dias_pendientes']);
         self::assertCount(1, $porEmpleado[1]['historial']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['historial'][0]['estado_vacaciones']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $porEmpleado[1]['historial'][0]['estatus_disfrute']);
-        self::assertArrayNotHasKey('fecha_inicio', $porEmpleado[1]['historial'][0]);
-        self::assertArrayNotHasKey('fecha_fin', $porEmpleado[1]['historial'][0]);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $porEmpleado[1]['historial'][0]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $porEmpleado[1]['historial'][0]['estatus_disfrute']);
+        self::assertArrayHasKey('fecha_inicio', $porEmpleado[1]['historial'][0]);
+        self::assertArrayHasKey('fecha_fin', $porEmpleado[1]['historial'][0]);
 
         // Empleado 2 con 0 días pendientes debe figurar Cerrado
-        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $porEmpleado[2]['estado_vacaciones']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_CERRADO, $porEmpleado[2]['historial'][0]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADO, $porEmpleado[2]['estado_vacaciones']);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_TERMINADO, $porEmpleado[2]['historial'][0]['estado_vacaciones']);
 
-        // Historial individual también omite fechas en períodos y respeta Abiertas con saldo > 0
+        // Historial individual también expone fechas en períodos y respeta Pendiente con saldo > 0
         $hist1 = $servicio->historialIndividualEmpleado(1);
         self::assertCount(1, $hist1['periodos']);
-        self::assertSame(PeriodoVacacionesModel::ESTADO_ABIERTAS, $hist1['periodos'][0]['estado_vacaciones']);
-        self::assertArrayNotHasKey('fecha_inicio', $hist1['periodos'][0]);
-        self::assertArrayNotHasKey('fecha_fin', $hist1['periodos'][0]);
+        self::assertSame(PeriodoVacacionesModel::ESTADO_PENDIENTE, $hist1['periodos'][0]['estado_vacaciones']);
+        self::assertArrayHasKey('fecha_inicio', $hist1['periodos'][0]);
+        self::assertArrayHasKey('fecha_fin', $hist1['periodos'][0]);
     }
 
     public function testFlujoAprobacionSecuencialRrhhLuegoGerencia(): void
@@ -760,7 +760,7 @@ final class ActualizacionAtlasV4Test extends TestCase
         PeriodoVacacionesModel::query()->create([
             'empleado_id' => 1,
             'periodo' => 2026,
-            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_ABIERTAS,
+            'estado_vacaciones' => PeriodoVacacionesModel::ESTADO_PENDIENTE,
             'dias_correspondientes' => 30,
             'dias_disfrutados' => 0,
             'dias_pendientes' => 30,

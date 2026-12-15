@@ -544,6 +544,8 @@ final class ActualizacionModulosAtlasTest extends TestCase
         $schema->create('tipo_beneficios', static function (Blueprint $t): void {
             $t->increments('tpbeneficio_id');
             $t->string('tipo_beneficio');
+            $t->string('destinatario')->default('ambos');
+            $t->boolean('activo')->default(true);
         });
         $schema->create('detalle_beneficio', static function (Blueprint $t): void {
             $t->increments('dtbeneficio_id');
@@ -551,6 +553,7 @@ final class ActualizacionModulosAtlasTest extends TestCase
             $t->integer('beneficio_id');
             $t->date('fecha_solicitud');
             $t->date('fecha_aprobada')->nullable();
+            $t->smallInteger('estatus')->default(1);
         });
     }
 
