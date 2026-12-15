@@ -1,5 +1,5 @@
-import { renderHistorialAusencia } from '/js/components/ausencias/renderHistorialAusencia.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
+import { crearBotonAccion } from '/js/components/botones/crearBotonAccion.js';
 import { renderColumnaTrabajador } from '/js/components/perfil/renderColumnaTrabajador.js';
 import {
   construirSubtablaHistorial,
@@ -95,8 +95,16 @@ export const renderSubtablaHistorialAusencias = (registroEmpleado = {}) => {
         ? `<div class="space-y-0.5">${crearBadge('Por familiar', 'yellow')}<p class="text-[11px] font-medium text-zinc-700">${escaparHtml(ausenciaItem.familiar.nombre_completo || 'Familiar')} (${escaparHtml(ausenciaItem.familiar.parentesco || 'Familiar')})</p></div>`
         : crearBadge('Titular', 'neutro');
 
-    const historialEventos = Array.isArray(ausenciaItem.historial) && ausenciaItem.historial.length > 0
-      ? `<details class="text-xs"><summary class="cursor-pointer font-semibold text-marca hover:underline">Ver trazabilidad (${ausenciaItem.historial.length})</summary><div class="mt-2">${renderHistorialAusencia(ausenciaItem.historial)}</div></details>`
+    const tieneHistorial = Array.isArray(ausenciaItem.historial) && ausenciaItem.historial.length > 0;
+    const historialEventos = tieneHistorial
+      ? crearBotonAccion({
+          accion: 'ver-historial-ausencia',
+          id: String(ausenciaItem.ausencia_id ?? ''),
+          etiqueta: 'Historial',
+          icono: 'history',
+          variante: 'zinc',
+          titulo: 'Ver historial completo',
+        })
       : '<span class="text-xs text-zinc-400">Sin eventos</span>';
 
     return [
@@ -119,7 +127,7 @@ export const renderSubtablaHistorialAusencias = (registroEmpleado = {}) => {
       { etiqueta: 'Inicio' },
       { etiqueta: 'Fin' },
       { etiqueta: 'Días', clase: 'text-center' },
-      { etiqueta: 'Historial y Prórrogas' },
+      { etiqueta: 'Historial', clase: 'text-center' },
     ],
     filas,
     mensajeVacio: 'El trabajador no posee ausencias bajo los filtros seleccionados.',

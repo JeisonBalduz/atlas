@@ -16,11 +16,11 @@
             <h3 class="text-sm font-semibold text-zinc-900">{{ $rec['etiqueta'] }}</h3>
             <div class="flex items-center gap-1.5 shrink-0">
                 @if ($cargado)
-                    <span class="inline-flex items-center rounded-md border border-green-200 bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 whitespace-nowrap">Vigente</span>
+                    <span class="inline-flex items-center rounded-md bg-green-600 px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">Vigente</span>
                 @elseif ($obligatorio)
-                    <span class="inline-flex items-center rounded-md border border-yellow-200 bg-yellow-100 px-2 py-0.5 text-[11px] font-semibold text-yellow-900 whitespace-nowrap">Obligatorio</span>
+                    <span class="inline-flex items-center rounded-md bg-yellow-400 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 whitespace-nowrap">Obligatorio</span>
                 @else
-                    <span class="inline-flex items-center rounded-md border border-slate-300 bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 whitespace-nowrap">Opcional</span>
+                    <span class="inline-flex items-center rounded-md bg-zinc-700 px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">Opcional</span>
                 @endif
             </div>
         </div>

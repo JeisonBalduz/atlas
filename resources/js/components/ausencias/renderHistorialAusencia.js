@@ -52,7 +52,7 @@ export const renderHistorialAusencia = (historial = [], opciones = {}) => {
                 href="${escaparHtml(String(eventoHistorial.url_documento))}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800 transition-colors hover:bg-marca-100"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-marca-700"
               >
                 <i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 <span>${escaparHtml(String(eventoHistorial.documento_nombre || 'Ver documento adjunto'))}</span>
@@ -65,7 +65,7 @@ export const renderHistorialAusencia = (historial = [], opciones = {}) => {
                 href="${escaparHtml(String(eventoHistorial.url_documento))}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800 transition-colors hover:bg-marca-100"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-marca-700"
               >
                 <i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i>
                 <span>${escaparHtml(String(eventoHistorial.documento_nombre || 'Ver documento adjunto'))}</span>
@@ -114,7 +114,7 @@ export const renderHistorialAusencia = (historial = [], opciones = {}) => {
             <div class="flex flex-wrap items-center gap-2">
               ${
                 doc1408
-                  ? `<a href="${escaparHtml(String(doc1408.url_documento))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2.5 py-1 text-xs font-semibold text-marca-800 hover:bg-marca-100"><i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i><span>${escaparHtml(String(doc1408.nombre_original || 'Ver Forma 14-08'))}</span><i data-lucide="external-link" class="h-3 w-3" aria-hidden="true"></i></a>`
+                  ? `<a href="${escaparHtml(String(doc1408.url_documento))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg bg-marca px-2.5 py-1 text-xs font-semibold text-white hover:bg-marca-700"><i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i><span>${escaparHtml(String(doc1408.nombre_original || 'Ver Forma 14-08'))}</span><i data-lucide="external-link" class="h-3 w-3" aria-hidden="true"></i></a>`
                   : ''
               }
               ${

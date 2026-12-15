@@ -8,12 +8,12 @@ const VARIANTES_ITEM_DROPDOWN = {
 };
 
 const BADGE_ITEM_DROPDOWN = {
-  marca: 'bg-marca-100 text-marca-800',
-  zinc: 'bg-slate-200 text-zinc-800',
-  sky: 'bg-sky-100 text-sky-800',
-  green: 'bg-green-100 text-green-800',
-  yellow: 'bg-yellow-100 text-yellow-900',
-  red: 'bg-red-100 text-red-800',
+  marca: 'bg-marca text-white',
+  zinc: 'bg-zinc-900 text-white',
+  sky: 'bg-sky-600 text-white',
+  green: 'bg-green-600 text-white',
+  yellow: 'bg-yellow-400 text-zinc-900',
+  red: 'bg-red-600 text-white',
 };
 
 let dropdownAbierto = null;

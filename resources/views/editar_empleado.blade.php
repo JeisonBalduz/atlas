@@ -528,7 +528,7 @@
                     <h2 class="text-lg font-semibold text-zinc-900">Datos de Discapacidad</h2>
                     <p class="text-sm text-zinc-500">Registro CONAPDIS / evaluación médica asociada al expediente del trabajador.</p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
                     <i data-lucide="accessibility" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span>Discapacidad Registrada</span>
                 </span>
@@ -662,13 +662,13 @@
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <span id="badge-contador-obligatorios"
-                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'border-green-200 bg-green-50 text-green-800' : 'border-yellow-200 bg-yellow-50 text-yellow-900' }}">
+                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'border-green-600 bg-green-600 text-white' : 'border-yellow-400 bg-yellow-400 text-zinc-900' }}">
                         <i data-lucide="{{ $resumenDoc['completos'] ? 'check-circle-2' : 'file-warning' }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span id="texto-contador-obligatorios">Obligatorios vigentes: {{ $resumenDoc['obligatorios_cargados'] }} / {{ $resumenDoc['obligatorios_total'] }}</span>
                     </span>
 
                     <span id="badge-contador-totales"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-700">
+                        class="inline-flex items-center gap-1.5 rounded-full bg-zinc-700 px-3.5 py-1.5 text-xs font-semibold text-white">
                         <i data-lucide="folder-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span id="texto-contador-totales">Cargados totales: {{ $resumenDoc['cargados_total'] }} / {{ $resumenDoc['total'] }}</span>
                     </span>

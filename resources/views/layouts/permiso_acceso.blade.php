@@ -54,7 +54,7 @@
                     <!-- Rol Actual -->
                     <div class="flex items-center justify-between py-3 border-b border-zinc-50">
                         <span class="text-sm font-medium text-zinc-500">Rol actual</span>
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-700 text-white border border-zinc-700">
                             {{ $user->role }}
                         </span>
                     </div>
@@ -62,8 +62,8 @@
                     <!-- Permiso Requerido (Técnico) -->
                     <div class="flex items-center justify-between py-3">
                         <span class="text-sm font-medium text-zinc-500">Permiso requerido</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-red-50 text-red-800 border border-red-200">
-                            <span class="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0"></span> 
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-red-600 text-white border border-red-600">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span> 
                             <span class="truncate max-w-30 sm:max-w-none">{{ $permissionRequire ?? 'sin asignar' }}</span>
                         </span>
                     </div>

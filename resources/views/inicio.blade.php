@@ -261,7 +261,7 @@
                                     @endif
                                     @if (!empty($usuarioItem['nivel_academico']))
                                         <div class="mt-1">
-                                            <span class="inline-flex items-center rounded-full border border-marca-200 bg-marca-50 px-2.5 py-0.5 text-xs font-semibold text-marca-800">{{ $usuarioItem['nivel_academico'] }}</span>
+                                            <span class="inline-flex items-center rounded-full bg-marca px-2.5 py-0.5 text-xs font-semibold text-white">{{ $usuarioItem['nivel_academico'] }}</span>
                                         </div>
                                     @endif
                                 </div>

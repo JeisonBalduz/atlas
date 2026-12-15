@@ -238,6 +238,16 @@
         </table>
     @endcomponent
 </div>
+
+@component('components.modal_detalle', [
+    'id' => 'modal-historial-ausencia-detalle',
+    'titulo' => 'Historial',
+    'subtitulo' => 'Trazabilidad cronológica completa del permiso o reposo seleccionado.',
+    'tamano' => 'lg',
+    'textoCancelar' => 'Cerrar',
+])
+    <div id="contenido-modal-historial-ausencia" class="space-y-3"></div>
+@endcomponent
 @endsection
 
 @push('scripts')

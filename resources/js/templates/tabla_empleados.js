@@ -75,7 +75,7 @@ const renderEstatus = (fila) => {
   const badgePrincipal = crearBadgeEstatus(fila.estatus || 'Sin estatus', {
     estatusActual: fila.activo ? fila.estatus_actual : 0,
   });
-  const badgeInactivo = fila.activo ? '' : ` ${crearBadgeEstatus('Inactivo', { estatusActual: 0 })}`;
+  const badgeInactivo = fila.activo ? '' : ` ${crearBadgeEstatus('Inactivo', { estatusActual: 0, solido: false })}`;
 
   return `<div class="inline-flex flex-wrap items-center justify-center gap-1">${badgePrincipal}${badgeInactivo}</div>`;
 };

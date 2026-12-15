@@ -84,13 +84,13 @@
     <section id="panel-carga-recaudos" class="hidden col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
         <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div class="flex flex-wrap items-center gap-2.5">
-                <span id="badge-contador-obligatorios" class="inline-flex items-center gap-1.5 rounded-full border border-yellow-200 bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-800">
+                <span id="badge-contador-obligatorios" class="inline-flex items-center gap-1.5 rounded-full border border-yellow-400 bg-yellow-400 px-3 py-1 text-xs font-semibold text-zinc-900">
                     <span id="texto-contador-obligatorios">Obligatorios vigentes: 0 / 0</span>
                 </span>
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-green-600 bg-green-600 px-3 py-1 text-xs font-semibold text-white">
                     <span id="texto-contador-totales">Cargados totales: 0 / 0</span>
                 </span>
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-red-600 bg-red-600 px-3 py-1 text-xs font-semibold text-white">
                     <span id="texto-contador-faltantes">Faltantes: 0</span>
                 </span>
             </div>

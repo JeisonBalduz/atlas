@@ -43,5 +43,5 @@ export const resolverVarianteEstatus = (estatusTexto, opciones = {}) => {
 export const crearBadgeEstatus = (estatusTexto, opciones = {}) => {
   const etiqueta = estatusTexto || opciones.etiquetaFallback || 'Sin definir';
   const variante = resolverVarianteEstatus(etiqueta, opciones);
-  return crearBadge(etiqueta, variante);
+  return crearBadge(etiqueta, variante, { solido: opciones.solido ?? true });
 };

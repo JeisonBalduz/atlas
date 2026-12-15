@@ -145,7 +145,7 @@ const renderDetalleAusencia = (detalle, mensajeExito = '') => {
                 <span>Extender reposo</span>
               </button>
             `
-            : `<span class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800">Límite máximo alcanzado (5/5)</span>`
+            : `<span class="inline-flex items-center rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white">Límite máximo alcanzado (5/5)</span>`
         }
       </div>
 

@@ -133,7 +133,7 @@
             {{-- Tarjeta informativa dinámica según Contrato Colectivo --}}
             <article id="panel-regla-beneficio" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span id="regla-clausula" class="inline-flex items-center rounded-full bg-marca-50 border border-marca-200 px-2.5 py-0.5 text-xs font-semibold text-marca"></span>
+                    <span id="regla-clausula" class="inline-flex items-center rounded-full bg-marca px-2.5 py-0.5 text-xs font-semibold text-white"></span>
                     <span id="regla-badge-doc"></span>
                 </div>
                 <p id="regla-periodicidad" class="text-xs font-semibold text-zinc-900"></p>

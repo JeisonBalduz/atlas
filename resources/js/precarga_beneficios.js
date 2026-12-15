@@ -86,8 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const tienePendientes = Number(totalPendientes || 0) > 0;
     badgeEstatusPrecarga.textContent = tienePendientes ? 'Pendiente' : 'Sin precarga activa';
     badgeEstatusPrecarga.className = tienePendientes
-      ? 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-yellow-200 bg-yellow-50 text-yellow-800'
-      : 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-slate-200 bg-slate-50 text-zinc-700';
+      ? 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-yellow-400 bg-yellow-400 text-zinc-900'
+      : 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-zinc-700 bg-zinc-700 text-white';
   };
 
   /**
