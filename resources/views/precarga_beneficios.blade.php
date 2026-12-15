@@ -56,21 +56,43 @@
         'subtitulo' => 'Desmarca la casilla de cualquier persona para excluirla en tiempo real antes de aprobar.',
     ])
         @slot('acciones')
-            <a
-                href="/beneficios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Regresar a Beneficios</span>
-            </a>
-            <button
-                type="button"
-                id="btn-agregar-persona-precarga"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-            >
-                <i data-lucide="user-plus" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Agregar persona</span>
-            </button>
+            <div id="contenedor-dropdown-opciones-precarga-beneficios" class="relative z-40 w-full sm:w-auto">
+                <button
+                    type="button"
+                    id="btn-dropdown-opciones-precarga-beneficios"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Opciones</span>
+                    <i data-lucide="chevron-down" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="menu-dropdown-opciones-precarga-beneficios"
+                    role="menu"
+                    class="hidden absolute right-0 mt-2 w-60 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                >
+                    <button
+                        type="button"
+                        id="btn-agregar-persona-precarga"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="user-plus" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                        <span>Agregar persona</span>
+                    </button>
+                    <a
+                        href="/beneficios"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors border-t border-slate-100 mt-1 pt-2"
+                    >
+                        <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                        <span>Regresar a Beneficios</span>
+                    </a>
+                </div>
+            </div>
         @endslot
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">

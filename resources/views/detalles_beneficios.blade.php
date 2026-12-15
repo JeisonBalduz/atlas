@@ -74,11 +74,34 @@
         'subtitulo' => 'Despliega cada empleado titular para visualizar todos los beneficios asignados a su ficha y cargas familiares.',
     ])
         @slot('acciones')
-            <a href="/beneficios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Asignar Beneficios</span>
-            </a>
+            <div id="contenedor-dropdown-opciones-detalles-beneficios" class="relative z-40 w-full sm:w-auto">
+                <button
+                    type="button"
+                    id="btn-dropdown-opciones-detalles-beneficios"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Opciones</span>
+                    <i data-lucide="chevron-down" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="menu-dropdown-opciones-detalles-beneficios"
+                    role="menu"
+                    class="hidden absolute right-0 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                >
+                    <a
+                        href="/beneficios"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                    >
+                        <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                        <span>Volver a Asignar Beneficios</span>
+                    </a>
+                </div>
+            </div>
         @endslot
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
             <div>

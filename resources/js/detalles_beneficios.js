@@ -35,6 +35,34 @@ const actualizarTarjetasResumen = (resumen) => {
 document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
+  const contenedorDropdownOpciones = document.getElementById('contenedor-dropdown-opciones-detalles-beneficios');
+  const btnDropdownOpciones = document.getElementById('btn-dropdown-opciones-detalles-beneficios');
+  const menuDropdownOpciones = document.getElementById('menu-dropdown-opciones-detalles-beneficios');
+
+  const alternarDropdownOpciones = (forzarEstado) => {
+    if (!menuDropdownOpciones || !btnDropdownOpciones) return;
+    const abrir = typeof forzarEstado === 'boolean' ? forzarEstado : menuDropdownOpciones.classList.contains('hidden');
+    menuDropdownOpciones.classList.toggle('hidden', !abrir);
+    btnDropdownOpciones.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  };
+
+  btnDropdownOpciones?.addEventListener('click', (evento) => {
+    evento.stopPropagation();
+    alternarDropdownOpciones();
+  });
+
+  document.addEventListener('click', (evento) => {
+    if (contenedorDropdownOpciones && !contenedorDropdownOpciones.contains(evento.target)) {
+      alternarDropdownOpciones(false);
+    }
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') {
+      alternarDropdownOpciones(false);
+    }
+  });
+
   const filtroBeneficio = document.getElementById('filtro-ben-det-beneficio');
   const filtroParentesco = document.getElementById('filtro-ben-det-parentesco');
   const filtroEstatus = document.getElementById('filtro-ben-det-estatus');

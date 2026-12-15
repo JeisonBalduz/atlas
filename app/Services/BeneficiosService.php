@@ -124,6 +124,7 @@ final class BeneficiosService extends AbstractPrecargaService
     public function obtenerReglasParaCliente(array $catalogoTiposDocumento): array
     {
         $destinatariosPorBeneficio = $this->mapaDestinatariosPorBeneficio();
+        $rangosEdad = ElegibilidadBeneficiosService::obtenerRangosEdadPorBeneficio();
 
         $salida = [];
         foreach (self::REGLAS_CONTRATO as $beneficioId => $regla) {
@@ -145,6 +146,9 @@ final class BeneficiosService extends AbstractPrecargaService
                 'requiere_documento' => $docsDetalle !== [],
                 'documentos' => $docsDetalle,
                 'nota' => $regla['nota'],
+                'aplica_edad' => isset($rangosEdad[$beneficioId]),
+                'edad_minima' => $rangosEdad[$beneficioId]['edad_minima'] ?? null,
+                'edad_maxima' => $rangosEdad[$beneficioId]['edad_maxima'] ?? null,
             ];
         }
 
@@ -286,6 +290,26 @@ final class BeneficiosService extends AbstractPrecargaService
             $consulta->whereDate('detalle_beneficio.fecha_solicitud', '<=', $fechaFin);
         }
 
+        $edadMinRaw = trim((string) ($entrada['edad_min'] ?? ''));
+        $edadMaxRaw = trim((string) ($entrada['edad_max'] ?? ''));
+        $tieneEdadMin = $edadMinRaw !== '' && is_numeric($edadMinRaw) && (int) $edadMinRaw >= 0;
+        $tieneEdadMax = $edadMaxRaw !== '' && is_numeric($edadMaxRaw) && (int) $edadMaxRaw >= 0;
+        if ($tieneEdadMin || $tieneEdadMax) {
+            $consulta->whereNotNull('personas.fecha_nacimiento');
+            if ($tieneEdadMin) {
+                $consulta->whereRaw(
+                    'EXTRACT(YEAR FROM age(current_date, personas.fecha_nacimiento))::int >= ?',
+                    [(int) $edadMinRaw]
+                );
+            }
+            if ($tieneEdadMax) {
+                $consulta->whereRaw(
+                    'EXTRACT(YEAR FROM age(current_date, personas.fecha_nacimiento))::int <= ?',
+                    [(int) $edadMaxRaw]
+                );
+            }
+        }
+
         $busquedaRaw = $entrada['search'] ?? '';
         $busqueda = is_array($busquedaRaw)
             ? trim((string) ($busquedaRaw['value'] ?? ''))
@@ -321,6 +345,8 @@ final class BeneficiosService extends AbstractPrecargaService
             || $tieneFiltroParentesco
             || $tieneFechaInicio
             || $tieneFechaFin
+            || $tieneEdadMin
+            || $tieneEdadMax
             || $busqueda !== '';
         $recordsFiltered = $huboFiltro
             ? (int) (clone $consulta)->count('detalle_beneficio.dtbeneficio_id')

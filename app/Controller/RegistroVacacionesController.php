@@ -374,6 +374,10 @@ final class RegistroVacacionesController extends BaseController
         }
 
         try {
+            $query = $this->app->request()->query;
+            $fechaInicio = is_string($query['fecha_inicio'] ?? null) ? trim($query['fecha_inicio']) : '';
+            $fechaFinal = is_string($query['fecha_final'] ?? null) ? trim($query['fecha_final']) : '';
+
             $resumenObj = $this->vacacionesService->listarResumenVacaciones($id)[0] ?? null;
             $resumen = $resumenObj !== null ? (array) $resumenObj : [];
             $periodosAbiertos = $this->vacacionesService->listarBalanceVacaciones($id, 'Pendiente');
@@ -387,7 +391,7 @@ final class RegistroVacacionesController extends BaseController
             $diasPendientes = (int) ($resumen['total_dias_pendientes'] ?? 0);
             $reposoActivo = $this->ausenciasRepososService->obtenerReposoBloqueanteParaVacaciones($id);
             $vacacionVigente = $this->vacacionesService->obtenerVacacionVigenteBloqueante($id);
-            $disponibilidad = $this->vacacionesService->validarDisponibilidadEmpleado($id);
+            $disponibilidad = $this->vacacionesService->validarDisponibilidadEmpleado($id, $fechaInicio, $fechaFinal);
 
             $this->jsonOk([
                 'empleado_id' => $id,
@@ -527,7 +531,7 @@ final class RegistroVacacionesController extends BaseController
 
             $this->jsonOk($resultado, $desc !== '' ? $desc : 'Solicitud de vacaciones registrada correctamente.', 201);
         } catch (Throwable $excepcion) {
-            $this->jsonError('No se pudo registrar la solicitud: ' . $excepcion->getMessage(), 422);
+            $this->responderExcepcion($excepcion, 'No se pudo registrar la solicitud de vacaciones.', 422);
         }
     }
 

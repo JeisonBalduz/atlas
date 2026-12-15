@@ -332,6 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let saldoActualEmpleado = null;
   let reposoActivoEmpleado = null;
   let vacacionVigenteEmpleado = null;
+  let ultimoRangoDisponibilidadConsultado = '';
   let calEditInicioActivo = null;
   let recalcularEditActivo = null;
 
@@ -356,8 +357,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const recalcularPrincipal = () =>
-    actualizarCalculoVacaciones({
+  const recalcularPrincipal = () => {
+    const resultado = actualizarCalculoVacaciones({
       inputInicio,
       inputInicioIso,
       inputDias,
@@ -368,6 +369,18 @@ document.addEventListener('DOMContentLoaded', () => {
       nodoErrorDias,
       saldoMaximo: saldoActualEmpleado,
     });
+
+    const empId = selectEmpleado?.value || '';
+    const fIni = inputInicioIso?.value || '';
+    const fFin = inputFinIso?.value || '';
+    const claveRango = `${empId}|${fIni}|${fFin}`;
+    if (empId && fIni && fFin && claveRango !== ultimoRangoDisponibilidadConsultado) {
+      ultimoRangoDisponibilidadConsultado = claveRango;
+      consultarSaldoEmpleado(empId);
+    }
+
+    return resultado;
+  };
 
   /**
    * Sincroniza las alertas de bloqueo (reposo médico activo, vacaciones individuales
@@ -399,11 +412,21 @@ document.addEventListener('DOMContentLoaded', () => {
         ? bloqueoDisponibilidad
         : null;
 
-    if (reposoActivoEmpleado) {
-      const fechaCulminacion = reposoActivoEmpleado.fecha_fin_visual || formatearFecha(reposoActivoEmpleado.fecha_fin);
-      const textoFinalReposo =
-        mensajeReposo ||
-        `El trabajador posee un reposo médico activo (${reposoActivoEmpleado.tipo_reposo || 'Reposo médico'}) vigente hasta el ${fechaCulminacion}. No puede solicitar vacaciones hasta que culmine.`;
+    const bloqueoAusenciaSolapada =
+      bloqueoDisponibilidad &&
+      (bloqueoDisponibilidad.motivo === 'permiso_solapado' ||
+        bloqueoDisponibilidad.motivo === 'reposo_solapado')
+        ? bloqueoDisponibilidad
+        : null;
+
+    if (reposoActivoEmpleado || bloqueoAusenciaSolapada) {
+      const textoFinalReposo = reposoActivoEmpleado
+        ? mensajeReposo ||
+          `El trabajador posee un reposo médico activo (${reposoActivoEmpleado.tipo_reposo || 'Reposo médico'}) vigente hasta el ${
+            reposoActivoEmpleado.fecha_fin_visual || formatearFecha(reposoActivoEmpleado.fecha_fin)
+          }. No puede solicitar vacaciones hasta que culmine.`
+        : bloqueoAusenciaSolapada.mensaje ||
+          'El trabajador posee un permiso o reposo que se solapa con el rango de fechas solicitado.';
 
       if (textoAlertaReposo) textoAlertaReposo.textContent = textoFinalReposo;
       alertaReposoActivo?.classList.remove('hidden');
@@ -428,7 +451,9 @@ document.addEventListener('DOMContentLoaded', () => {
       alertaVacacionVigente?.classList.add('hidden');
     }
 
-    const estaBloqueado = Boolean(reposoActivoEmpleado || vacacionVigenteEmpleado || bloqueoColectiva);
+    const estaBloqueado = Boolean(
+      reposoActivoEmpleado || vacacionVigenteEmpleado || bloqueoColectiva || bloqueoAusenciaSolapada
+    );
     if (estaBloqueado) {
       window.lucide?.createIcons();
     }
@@ -445,12 +470,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (inputDias) inputDias.removeAttribute('max');
 
     if (!empleadoId) {
+      ultimoRangoDisponibilidadConsultado = '';
       tarjetaSaldo?.classList.add('hidden');
       recalcularPrincipal();
       return;
     }
 
+    const fechaInicio = inputInicioIso?.value || '';
+    const fechaFinal = inputFinIso?.value || '';
+    ultimoRangoDisponibilidadConsultado = `${empleadoId}|${fechaInicio}|${fechaFinal}`;
+    const paramsSaldo = fechaInicio && fechaFinal ? { fecha_inicio: fechaInicio, fecha_final: fechaFinal } : {};
+
     const res = await Solicitud.get(`/api/vacaciones/saldo/${empleadoId}`, {
+      params: paramsSaldo,
       claveCancelacion: 'saldo-vacaciones',
     });
 

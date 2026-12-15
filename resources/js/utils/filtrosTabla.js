@@ -129,6 +129,8 @@ const DESCRIPTORES_FILTROS = {
   turno: { parametro: 'turno', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
   tipoAusencia: { parametro: 'tipo_ausencia', lector: obtenerFiltroTipoAusencia },
   estadoUsuario: { parametro: 'estado_usuario', lector: obtenerFiltroEstadoUsuario },
+  edadMin: { parametro: 'edad_min', lector: (elementoInput) => normalizarValorFiltro(elementoInput, '') },
+  edadMax: { parametro: 'edad_max', lector: (elementoInput) => normalizarValorFiltro(elementoInput, '') },
 };
 
 /**

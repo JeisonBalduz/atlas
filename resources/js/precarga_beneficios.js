@@ -19,6 +19,38 @@ const OPCIONES_TIPO_BENEFICIARIO_PRECARGA = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  const contenedorDropdownOpciones = document.getElementById('contenedor-dropdown-opciones-precarga-beneficios');
+  const btnDropdownOpciones = document.getElementById('btn-dropdown-opciones-precarga-beneficios');
+  const menuDropdownOpciones = document.getElementById('menu-dropdown-opciones-precarga-beneficios');
+
+  const alternarDropdownOpciones = (forzarEstado) => {
+    if (!menuDropdownOpciones || !btnDropdownOpciones) return;
+    const abrir = typeof forzarEstado === 'boolean' ? forzarEstado : menuDropdownOpciones.classList.contains('hidden');
+    menuDropdownOpciones.classList.toggle('hidden', !abrir);
+    btnDropdownOpciones.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  };
+
+  btnDropdownOpciones?.addEventListener('click', (evento) => {
+    evento.stopPropagation();
+    alternarDropdownOpciones();
+  });
+
+  document.addEventListener('click', (evento) => {
+    if (contenedorDropdownOpciones && !contenedorDropdownOpciones.contains(evento.target)) {
+      alternarDropdownOpciones(false);
+    }
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') {
+      alternarDropdownOpciones(false);
+    }
+  });
+
+  document.getElementById('btn-agregar-persona-precarga')?.addEventListener('click', () => {
+    alternarDropdownOpciones(false);
+  });
+
   const filtroTipoPersona = document.getElementById('filtro-tipo-persona-precarga');
   const filtroBeneficio = document.getElementById('filtro-beneficio-precarga');
   const filtroDepartamento = document.getElementById('filtro-departamento-precarga');

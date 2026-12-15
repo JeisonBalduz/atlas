@@ -58,7 +58,36 @@ document.addEventListener('DOMContentLoaded', () => {
     modal: modalElegibilidad,
     selectorSelectEmpleado: '#select-elegibilidad-empleado',
   });
+  const contenedorDropdownOpciones = document.getElementById('contenedor-dropdown-opciones-beneficios');
+  const btnDropdownOpciones = document.getElementById('btn-dropdown-opciones-beneficios');
+  const menuDropdownOpciones = document.getElementById('menu-dropdown-opciones-beneficios');
+
+  const alternarDropdownOpciones = (forzarEstado) => {
+    if (!menuDropdownOpciones || !btnDropdownOpciones) return;
+    const abrir = typeof forzarEstado === 'boolean' ? forzarEstado : menuDropdownOpciones.classList.contains('hidden');
+    menuDropdownOpciones.classList.toggle('hidden', !abrir);
+    btnDropdownOpciones.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  };
+
+  btnDropdownOpciones?.addEventListener('click', (evento) => {
+    evento.stopPropagation();
+    alternarDropdownOpciones();
+  });
+
+  document.addEventListener('click', (evento) => {
+    if (contenedorDropdownOpciones && !contenedorDropdownOpciones.contains(evento.target)) {
+      alternarDropdownOpciones(false);
+    }
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') {
+      alternarDropdownOpciones(false);
+    }
+  });
+
   document.getElementById('btn-abrir-consulta-elegibilidad')?.addEventListener('click', () => {
+    alternarDropdownOpciones(false);
     gestorElegibilidad.abrirConsulta();
   });
   const filtroParentesco = document.getElementById('filtro-parentesco-beneficio');
@@ -66,6 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const filtroFechaInicio = document.getElementById('filtro-fecha-inicio-beneficio');
   const filtroFechaFin = document.getElementById('filtro-fecha-fin-beneficio');
   const filtroEstatus = document.getElementById('filtro-estatus-beneficio');
+  const contenedorFiltroEdad = document.getElementById('contenedor-filtro-rango-edad-beneficio');
+  const filtroEdadMin = document.getElementById('filtro-edad-min-beneficio');
+  const filtroEdadMax = document.getElementById('filtro-edad-max-beneficio');
+  const textoRangoEdad = document.getElementById('texto-rango-edad-beneficio');
   const formulario = document.getElementById('formulario-beneficios');
   const reglasPorBeneficio = leerJsonDataset(formulario, 'reglas', {});
   const catalogoBeneficiosMeta = leerJsonDataset(formulario, 'beneficiosMeta', []);
@@ -420,6 +453,8 @@ document.addEventListener('DOMContentLoaded', () => {
         fechaInicio: rangoFiltroFechas?.inicio,
         fechaFin: rangoFiltroFechas?.fin,
         estatusTexto: filtroEstatus,
+        edadMin: filtroEdadMin,
+        edadMax: filtroEdadMax,
       }),
     columnas: columnasTablaBeneficios(),
     alCargar: actualizarResumenBeneficios,
@@ -434,19 +469,80 @@ document.addEventListener('DOMContentLoaded', () => {
     tabla.recargar(true);
   };
 
-  [filtroParentesco, filtroBeneficio, filtroEstatus].forEach((controlFiltro) => {
+  const sincronizarFiltroRangoEdadBeneficio = () => {
+    const beneficioId = String(filtroBeneficio?.value || '');
+    const regla = reglasPorBeneficio[beneficioId];
+
+    if (regla?.aplica_edad) {
+      const edadMin = regla.edad_minima ?? 0;
+      const edadMax = regla.edad_maxima ?? null;
+
+      contenedorFiltroEdad?.classList.remove('hidden');
+      if (filtroEdadMin) {
+        filtroEdadMin.min = String(edadMin);
+        filtroEdadMin.max = edadMax !== null ? String(edadMax) : '120';
+        filtroEdadMin.placeholder = `Mín. (${edadMin})`;
+        filtroEdadMin.value = String(edadMin);
+      }
+      if (filtroEdadMax) {
+        filtroEdadMax.min = String(edadMin);
+        filtroEdadMax.max = edadMax !== null ? String(edadMax) : '120';
+        filtroEdadMax.placeholder = edadMax !== null ? `Máx. (${edadMax})` : 'Máx.';
+        filtroEdadMax.value = edadMax !== null ? String(edadMax) : '';
+      }
+      if (textoRangoEdad) {
+        textoRangoEdad.textContent = edadMax !== null
+          ? `Rango contractual del beneficio: ${edadMin} a ${edadMax} años.`
+          : `Rango contractual del beneficio: desde ${edadMin} años.`;
+      }
+      return;
+    }
+
+    contenedorFiltroEdad?.classList.add('hidden');
+    if (filtroEdadMin) filtroEdadMin.value = '';
+    if (filtroEdadMax) filtroEdadMax.value = '';
+    if (textoRangoEdad) textoRangoEdad.textContent = '';
+  };
+
+  filtroBeneficio?.addEventListener('change', () => {
+    sincronizarFiltroRangoEdadBeneficio();
+    tabla.recargar(false);
+  });
+
+  [filtroParentesco, filtroEstatus].forEach((controlFiltro) => {
     controlFiltro?.addEventListener('change', () => {
+      tabla.recargar(false);
+    });
+  });
+
+  let timerFiltroEdad = null;
+  [filtroEdadMin, filtroEdadMax].forEach((inputEdad) => {
+    inputEdad?.addEventListener('input', () => {
+      if (timerFiltroEdad) clearTimeout(timerFiltroEdad);
+      timerFiltroEdad = setTimeout(() => tabla.recargar(false), 250);
+    });
+    inputEdad?.addEventListener('change', () => {
+      if (timerFiltroEdad) clearTimeout(timerFiltroEdad);
       tabla.recargar(false);
     });
   });
 
   vincularBotonRefrescarTabla({
     tabla,
-    filtros: [filtroParentesco, filtroBeneficio, filtroFechaInicio, filtroFechaFin, filtroEstatus],
+    filtros: [
+      filtroParentesco,
+      filtroBeneficio,
+      filtroFechaInicio,
+      filtroFechaFin,
+      filtroEstatus,
+      filtroEdadMin,
+      filtroEdadMax,
+    ],
     alLimpiar: () => {
       rangoFiltroFechas?.inicio?.limpiar();
       rangoFiltroFechas?.fin?.limpiar();
       rangoFiltroFechas?.fin?.cal?.set?.('minDate', '1930-01-01');
+      sincronizarFiltroRangoEdadBeneficio();
     },
   });
 
@@ -564,6 +660,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-carga-masiva-beneficio')?.addEventListener('click', () => {
+    alternarDropdownOpciones(false);
     limpiarAlertaFormulario(formMasivo);
     if (chkEmpleados) chkEmpleados.checked = false;
     if (chkFamiliares) chkFamiliares.checked = false;

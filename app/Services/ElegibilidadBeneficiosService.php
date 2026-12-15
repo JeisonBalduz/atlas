@@ -433,6 +433,32 @@ final class ElegibilidadBeneficiosService
     ];
 
     /**
+     * Devuelve los rangos de edad contractuales por `tpbeneficio_id` para los beneficios que aplican por edad.
+     *
+     * @return array<int, array{aplica_edad: bool, edad_minima: int, edad_maxima: int|null}>
+     */
+    public static function obtenerRangosEdadPorBeneficio(): array
+    {
+        $rangos = [];
+        foreach (self::REGLAS_ELEGIBILIDAD as $beneficioId => $regla) {
+            $familiar = $regla['familiar'] ?? null;
+            if (!is_array($familiar)) {
+                continue;
+            }
+            if (!isset($familiar['edad_minima']) && !isset($familiar['edad_maxima'])) {
+                continue;
+            }
+            $rangos[(int) $beneficioId] = [
+                'aplica_edad' => true,
+                'edad_minima' => isset($familiar['edad_minima']) ? (int) $familiar['edad_minima'] : 0,
+                'edad_maxima' => isset($familiar['edad_maxima']) ? (int) $familiar['edad_maxima'] : null,
+            ];
+        }
+
+        return $rangos;
+    }
+
+    /**
      * Consulta integralmente los datos del empleado titular, sus beneficios ya asignados,
      * los beneficios elegibles (exclusivos y mixtos) y la evaluación completa de cada familiar.
      *

@@ -28,17 +28,6 @@
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Beneficios</h1>
             <p class="text-sm text-zinc-400">Asignación con validación de periodicidad contractual para entregas múltiples y control de recaudos obligatorios</p>
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-            <button
-                type="button"
-                id="btn-abrir-consulta-elegibilidad"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer"
-            >
-                <i data-lucide="search-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Consultar Beneficios y Elegibilidad</span>
-            </button>
-        </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Catálogo real de beneficios --}}
@@ -265,23 +254,56 @@
         'subtitulo' => 'Consulta beneficiarios, fechas de solicitud y aprobación.',
     ])
         @slot('acciones')
-            <a
-                href="/beneficios/precarga"
-                id="btn-revisar-pendientes-beneficio"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
-            >
-                <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Pendientes</span>
-                <span id="badge-pendientes-beneficio" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $total_pendientes ?? 0 }}</span>
-            </a>
-            <button
-                type="button"
-                id="btn-carga-masiva-beneficio"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-            >
-                <i data-lucide="users" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Carga masiva</span>
-            </button>
+            <div id="contenedor-dropdown-opciones-beneficios" class="relative z-40 w-full sm:w-auto">
+                <button
+                    type="button"
+                    id="btn-dropdown-opciones-beneficios"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span>Opciones</span>
+                    <i data-lucide="chevron-down" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="menu-dropdown-opciones-beneficios"
+                    role="menu"
+                    class="hidden absolute right-0 mt-2 w-72 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                >
+                    <a
+                        href="/beneficios/precarga"
+                        id="btn-revisar-pendientes-beneficio"
+                        role="menuitem"
+                        class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                    >
+                        <span class="flex items-center gap-2.5">
+                            <i data-lucide="clipboard-check" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                            <span>Pendientes</span>
+                        </span>
+                        <span id="badge-pendientes-beneficio" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $total_pendientes ?? 0 }}</span>
+                    </a>
+                    <button
+                        type="button"
+                        id="btn-carga-masiva-beneficio"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="users" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                        <span>Carga masiva</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-abrir-consulta-elegibilidad"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors border-t border-slate-100 mt-1 pt-2 cursor-pointer"
+                    >
+                        <i data-lucide="search-check" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                        <span>Consultar Beneficios y Elegibilidad</span>
+                    </button>
+                </div>
+            </div>
         @endslot
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4">
@@ -347,6 +369,36 @@
                 ])
                 @endcomponent
             </div>
+        </div>
+
+        <div id="contenedor-filtro-rango-edad-beneficio" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4 items-end">
+            <div>
+                <label for="filtro-edad-min-beneficio" class="block text-xs font-medium text-zinc-600 mb-1">Edad mínima (años)</label>
+                <input
+                    id="filtro-edad-min-beneficio"
+                    type="number"
+                    min="0"
+                    max="120"
+                    step="1"
+                    placeholder="Mín."
+                    aria-label="Filtrar beneficios desde edad mínima"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+            </div>
+            <div>
+                <label for="filtro-edad-max-beneficio" class="block text-xs font-medium text-zinc-600 mb-1">Edad máxima (años)</label>
+                <input
+                    id="filtro-edad-max-beneficio"
+                    type="number"
+                    min="0"
+                    max="120"
+                    step="1"
+                    placeholder="Máx."
+                    aria-label="Filtrar beneficios hasta edad máxima"
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white"
+                />
+            </div>
+            <p id="texto-rango-edad-beneficio" class="sm:col-span-2 text-xs text-zinc-500 pb-2.5"></p>
         </div>
 
         <table id="tabla-beneficios" class="w-full text-sm text-left">

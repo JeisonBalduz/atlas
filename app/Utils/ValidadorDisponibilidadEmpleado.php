@@ -74,12 +74,14 @@ final class ValidadorDisponibilidadEmpleado
             return null;
         }
 
+        $fechaInicioIso = FechaHelper::aIso($filaReposo->fecha_inicio);
         $fechaFinIso = FechaHelper::aIso($filaReposo->fecha_fin);
 
         return [
             'activo' => true,
             'ausencia_id' => (int) $filaReposo->ausencia_id,
-            'fecha_inicio' => FechaHelper::aIso($filaReposo->fecha_inicio),
+            'fecha_inicio' => $fechaInicioIso,
+            'fecha_inicio_visual' => FechaHelper::aVisual($fechaInicioIso),
             'fecha_fin' => $fechaFinIso,
             'fecha_fin_visual' => FechaHelper::aVisual($fechaFinIso),
             'tipo_reposo' => (string) ($filaReposo->reposo ?? 'Reposo médico'),
@@ -303,10 +305,16 @@ final class ValidadorDisponibilidadEmpleado
         // 1. Reposo médico activo o solapado
         $reposo = $this->obtenerReposoActivo($empleadoId, $hoy, $fechaInicio, $fechaFinal);
         if ($reposo !== null) {
+            $vigenteHoy = $reposo['fecha_inicio'] <= $hoy && $reposo['fecha_fin'] >= $hoy;
+            $motivoReposo = $vigenteHoy ? 'reposo_activo' : 'reposo_solapado';
+            $mensajeReposo = $vigenteHoy
+                ? "No se puede registrar la solicitud: el trabajador posee un reposo médico activo ({$reposo['tipo_reposo']}) vigente hasta el {$reposo['fecha_fin_visual']}."
+                : "No se puede registrar la solicitud: las fechas seleccionadas se solapan con un reposo médico ({$reposo['tipo_reposo']}) del {$reposo['fecha_inicio_visual']} al {$reposo['fecha_fin_visual']}.";
+
             return [
                 'disponible' => false,
-                'motivo' => 'reposo_activo',
-                'mensaje' => "No se puede registrar la solicitud: el trabajador posee un reposo médico activo ({$reposo['tipo_reposo']}) vigente hasta el {$reposo['fecha_fin_visual']}.",
+                'motivo' => $motivoReposo,
+                'mensaje' => $mensajeReposo,
                 'detalle' => $reposo,
             ];
         }
