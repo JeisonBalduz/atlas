@@ -21,6 +21,7 @@ use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
 use App\Controller\FichaTecnicaController;
+use App\Controller\HcmController;
 use App\Controller\InicioController;
 use App\Controller\RegistrarEmpleadoController;
 use App\Controller\RegistrarFamiliarController;
@@ -133,6 +134,11 @@ $router->get('/beneficios/detalles', [DetallesBeneficiosController::class, 'rend
 $router->get('/beneficios/precarga', [RegistroBeneficiosController::class, 'renderPrecarga'])
     ->addMiddleware(SesionMiddleware::class)
     ->addMiddleware(PermisosMidleware::permiso('beneficios.ver'));
+
+// Ruta del módulo Póliza HCM (Hospitalización, Cirugía y Maternidad)
+$router->get('/hcm', [HcmController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
 
 // Ruta de catálogos del sistema
 $router->get('/tablasmaestras', [TablasMaestrasController::class, 'render'])

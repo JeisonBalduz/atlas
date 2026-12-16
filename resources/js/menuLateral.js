@@ -11,6 +11,7 @@ const menusData = {
     { label: 'Asignar beneficio', url: '/beneficios' },
     { label: 'Precarga de beneficios', url: '/beneficios/precarga' },
     { label: 'Detalles generales', url: '/beneficios/detalles' },
+    { label: 'Póliza HCM', url: '/hcm' },
   ],
   vacaciones: [
     { label: 'Gestionar vacaciones', url: '/vacaciones' },

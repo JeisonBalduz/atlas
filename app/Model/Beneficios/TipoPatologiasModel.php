@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Model\Beneficios;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modelo Eloquent de la tabla `tipo_patologias`.
@@ -40,12 +39,4 @@ class TipoPatologiasModel extends Model
         'tppatologia_id' => 'integer',
         'tipo_patologia' => 'string',
     ];
-
-    /**
-     * @return HasMany<DetalleHcmModel, $this>
-     */
-    public function detallesHcm(): HasMany
-    {
-        return $this->hasMany(DetalleHcmModel::class, 'tppatologia_id', 'tppatologia_id');
-    }
 }

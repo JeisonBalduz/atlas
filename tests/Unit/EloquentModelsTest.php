@@ -85,8 +85,9 @@ final class EloquentModelsTest extends TestCase
             'App\Model\Vacaciones\DetalleSolicitudReposoModel' => ['detalle_solicitud_reposo', 'dtsolicitud_reposo_id', 2],
             'App\Model\Beneficios\TipoBeneficiosModel' => ['tipo_beneficios', 'tpbeneficio_id', 1],
             'App\Model\Beneficios\DetalleBeneficioModel' => ['detalle_beneficio', 'dtbeneficio_id', 2],
-            'App\Model\Beneficios\TipoPatologiasModel' => ['tipo_patologias', 'tppatologia_id', 1],
-            'App\Model\Beneficios\DetalleHcmModel' => ['detalle_hcm', 'dthcm_id', 2],
+            'App\Model\Beneficios\TipoPatologiasModel' => ['tipo_patologias', 'tppatologia_id', 0],
+            'App\Model\Beneficios\DetalleHcmModel' => ['detalle_hcm', 'dthcm_id', 6],
+            'App\Model\Beneficios\HcmHistorialModel' => ['hcm_historial', 'hcm_historial_id', 5],
             'App\Model\Beneficios\GradoDiscapacidadModel' => ['grado_discapacidad', 'gradodisca_id', 1],
             'App\Model\Beneficios\TipoDiscapacidadModel' => ['tipo_discapacidad', 'tpdiscapacidad_id', 0],
             'App\Model\Beneficios\DetalleDiscapacidadModel' => ['detalle_discapacidad', 'dt_discapacidad_id', 2],
@@ -114,7 +115,7 @@ final class EloquentModelsTest extends TestCase
 
     public function testManifestCoversSixtyModels(): void
     {
-        self::assertCount(60, self::manifest());
+        self::assertCount(61, self::manifest());
     }
 
     /**

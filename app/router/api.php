@@ -21,6 +21,7 @@ use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
 use App\Controller\FichaTecnicaController;
+use App\Controller\HcmController;
 use App\Controller\InicioController;
 use App\Controller\RegistrarEmpleadoController;
 use App\Controller\RegistrarFamiliarController;
@@ -212,6 +213,12 @@ $router->group('/api', function (Router $router): void {
         ->addMiddleware(PermisosMidleware::permiso('beneficios.editar'));
     $router->post('/beneficios/@id:[0-9]+', [RegistroBeneficiosController::class, 'update'])
         ->addMiddleware(PermisosMidleware::permiso('beneficios.editar'));
+
+    // --- Póliza HCM (Hospitalización, Cirugía y Maternidad) ---
+    $router->get('/hcm', [HcmController::class, 'listar'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
+    $router->get('/hcm/empleado/@id:[0-9]+/familiares', [HcmController::class, 'familiaresEmpleado'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
 
     // --- Seguridad: Usuarios, Roles y Permisos ---
     $router->get('/usuarios', [UsuariosController::class, 'listar'])

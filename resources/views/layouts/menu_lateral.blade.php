@@ -299,6 +299,10 @@
                             class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Detalles generales
                         </a>
+                        <a href="/hcm"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Póliza HCM
+                        </a>
                     </div>
                 </div>
             </div>
