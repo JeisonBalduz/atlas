@@ -74,6 +74,8 @@
             </header>
 
             <form id="form-respaldo-bd" class="space-y-4" novalidate>
+                <div id="alerta-exito-respaldo-bd" role="status" class="hidden rounded-xl bg-green-600 px-4 py-3 text-xs font-semibold text-white"></div>
+
                 @component('components.select', [
                     'label' => 'Formato del respaldo',
                     'id' => 'formato_respaldo_bd',

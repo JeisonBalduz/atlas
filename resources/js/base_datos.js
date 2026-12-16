@@ -3,11 +3,10 @@ import { Solicitud } from '/js/class/Solicitud.js';
 import {
   limpiarAlertaFormulario,
   notificarErrorFormulario,
-  notificarExitoFormulario,
 } from '/js/components/alerta/alerta.js';
 import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
-import { mostrarToast, updateToast } from '/js/components/toast/toast.js';
+import { mostrarToast, removeToast, updateToast } from '/js/components/toast/toast.js';
 import { columnasTablaBaseDatos } from '/js/templates/tabla_base_datos.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
 import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
@@ -51,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   inicializarSelectsPersonalizados();
 
   const formRespaldo = document.getElementById('form-respaldo-bd');
+  const alertaExitoRespaldo = document.getElementById('alerta-exito-respaldo-bd');
   const selectFormato = document.getElementById('formato_respaldo_bd');
   const btnRespaldo = document.getElementById('btn-descargar-respaldo-bd');
   const textoBtnRespaldo = document.getElementById('texto-btn-respaldo-bd');
@@ -129,6 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formato = selectFormato?.value || '.sql';
     descargando = true;
+    if (alertaExitoRespaldo) {
+      alertaExitoRespaldo.classList.add('hidden');
+      alertaExitoRespaldo.textContent = '';
+    }
     if (btnRespaldo) btnRespaldo.disabled = true;
     if (textoBtnRespaldo) textoBtnRespaldo.textContent = 'Generando respaldo...';
     const toastId = mostrarToast('loading', 'Generando y descargando respaldo de la base de datos...');
@@ -169,6 +173,10 @@ document.addEventListener('DOMContentLoaded', () => {
       enlace.remove();
       URL.revokeObjectURL(urlBlob);
 
+      if (alertaExitoRespaldo) {
+        alertaExitoRespaldo.textContent = `Respaldo ${nombre} generado y descargado correctamente.`;
+        alertaExitoRespaldo.classList.remove('hidden');
+      }
       updateToast(toastId, 'success', `Respaldo ${nombre} descargado correctamente.`);
       await cargarHistorial();
     } catch {
@@ -214,13 +222,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await Solicitud.post('/api/base-datos/restaurar', formData);
       if (!res.ok || !res.data?.ok) {
         const msgError = res.message || 'No se pudo restaurar la base de datos.';
+        removeToast(toastId);
         notificarErrorFormulario(formRestauracion, msgError);
-        updateToast(toastId, 'error', msgError);
         return;
       }
 
       const msgOk = res.data.message || 'Base de datos restaurada correctamente.';
-      notificarExitoFormulario(formRestauracion, msgOk);
+      limpiarAlertaFormulario(formRestauracion);
       updateToast(toastId, 'success', msgOk);
       formRestauracion.reset();
       await cargarHistorial();

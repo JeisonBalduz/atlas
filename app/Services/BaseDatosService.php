@@ -217,7 +217,6 @@ final class BaseDatosService
         $rutaArchivo = $dir . DIRECTORY_SEPARATOR . $nombreArchivo;
 
         $formatoPg = $formatoLimpio === '.backup' ? 'custom' : 'plain';
-        // [EXCLUIR_HISTORIAL_DUMP] Excluir historial_respaldos para que restaurar no borre registros 1-a-N previos
         $args = [
             $binario,
             '-h', $this->hostBd(),
@@ -228,7 +227,6 @@ final class BaseDatosService
             '--if-exists',
             '--no-owner',
             '--no-privileges',
-            '--exclude-table=public.historial_respaldos',
             '-f', $rutaArchivo,
             $this->nombreBd(),
         ];
@@ -285,18 +283,23 @@ final class BaseDatosService
         }
 
         // [PRESERVAR_HISTORIAL_1_A_N] Respaldar en memoria el historial previo antes de restaurar
-        $historialPrevio = DB::table('historial_respaldos')
-            ->orderBy('id')
-            ->get([
-                'usuario_id',
-                'tipo_operacion',
-                'formato',
-                'nombre_archivo',
-                'tamano_bytes',
-                'creado_en',
-            ])
-            ->map(static fn (object $r): array => (array) $r)
-            ->all();
+        $historialPrevio = [];
+        try {
+            $historialPrevio = DB::table('historial_respaldos')
+                ->orderBy('id')
+                ->get([
+                    'usuario_id',
+                    'tipo_operacion',
+                    'formato',
+                    'nombre_archivo',
+                    'tamano_bytes',
+                    'creado_en',
+                ])
+                ->map(static fn (object $r): array => (array) $r)
+                ->all();
+        } catch (Throwable) {
+            $historialPrevio = [];
+        }
 
         try {
             if ($ext === '.backup') {
@@ -326,6 +329,12 @@ final class BaseDatosService
                 ];
             }
 
+            // [LIMPIAR_SCHEMA_PUBLIC] Limpiar esquema public en cascada para evitar errores de dependencias FK/triggers al restaurar
+            DB::statement('DROP SCHEMA public CASCADE');
+            DB::statement('CREATE SCHEMA public');
+
+            // [DESCONECTAR_PDO] Cerrar conexión PHP previa para evitar bloqueos de tabla durante pg_restore/psql
+            DB::disconnect();
             $this->ejecutarProcesoPg($args);
         } finally {
             if (is_file($rutaTemporal)) {
@@ -333,7 +342,9 @@ final class BaseDatosService
             }
         }
 
-        // [REINTEGRAR_HISTORIAL_1_A_N] Si el dump restaurado truncó historial_respaldos, reinsertar las filas previas
+        // [REINTEGRAR_HISTORIAL_1_A_N] Asegurar tabla y reinsertar filas previas si el dump no las incluyó
+        $this->asegurarTablaHistorial();
+        $this->sincronizarSecuenciaHistorial();
         foreach ($historialPrevio as $filaHist) {
             $existe = DB::table('historial_respaldos')
                 ->where('tipo_operacion', $filaHist['tipo_operacion'])
@@ -344,6 +355,7 @@ final class BaseDatosService
                 DB::table('historial_respaldos')->insert($filaHist);
             }
         }
+        $this->sincronizarSecuenciaHistorial();
 
         $this->registrarOperacion($usuarioId, 'RESTAURACION', $ext, $nombreOriginal, $tamano);
 
@@ -364,6 +376,7 @@ final class BaseDatosService
         string $nombreArchivo,
         int $tamanoBytes
     ): void {
+        $this->sincronizarSecuenciaHistorial();
         DB::table('historial_respaldos')->insert([
             'usuario_id' => $usuarioId !== null && $usuarioId > 0 ? $usuarioId : null,
             'tipo_operacion' => $tipoOperacion,
@@ -371,6 +384,36 @@ final class BaseDatosService
             'nombre_archivo' => substr($nombreArchivo, 0, 255),
             'tamano_bytes' => max(0, $tamanoBytes),
         ]);
+    }
+
+    /**
+     * [ASEGURAR_TABLA_HISTORIAL] Garantiza que `public.historial_respaldos` exista tras restaurar cualquier respaldo.
+     */
+    private function asegurarTablaHistorial(): void
+    {
+        DB::statement(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS public.historial_respaldos (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                usuario_id integer REFERENCES public.usuarios(usuario_id) ON DELETE SET NULL,
+                tipo_operacion character varying(20) NOT NULL CHECK (tipo_operacion IN ('RESPALDO', 'RESTAURACION')),
+                formato character varying(15) NOT NULL CHECK (formato IN ('.backup', '.sql')),
+                nombre_archivo character varying(255) NOT NULL,
+                tamano_bytes bigint NOT NULL DEFAULT 0,
+                creado_en timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        SQL);
+    }
+
+    /**
+     * [SINCRONIZAR_SEQ_HISTORIAL] Ajusta la secuencia `historial_respaldos_id_seq` al MAX(id)+1
+     * para evitar colisiones de llave primaria tras restauraciones.
+     */
+    private function sincronizarSecuenciaHistorial(): void
+    {
+        DB::statement(
+            "SELECT setval(pg_get_serial_sequence('public.historial_respaldos', 'id'), "
+            . 'COALESCE((SELECT MAX(id) FROM public.historial_respaldos), 0) + 1, false)'
+        );
     }
 
     /**
@@ -430,8 +473,38 @@ final class BaseDatosService
         }
 
         fclose($pipes[0]);
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
+        // [LECTURA_NO_BLOQUEANTE] Leer stdout y stderr en paralelo para evitar deadlock en buffer de pipes en Windows
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+        $stdout = '';
+        $stderr = '';
+        $abiertos = [$pipes[1], $pipes[2]];
+        while ($abiertos !== []) {
+            $leer = $abiertos;
+            $escribir = null;
+            $excepciones = null;
+            $listos = @stream_select($leer, $escribir, $excepciones, 1);
+            if ($listos === false) {
+                break;
+            }
+            foreach ($leer as $pipe) {
+                $chunk = fread($pipe, 8192);
+                if ($chunk !== false && $chunk !== '') {
+                    if ($pipe === $pipes[1]) {
+                        $stdout .= $chunk;
+                    } else {
+                        $stderr .= $chunk;
+                    }
+                }
+                if (feof($pipe)) {
+                    $idx = array_search($pipe, $abiertos, true);
+                    if ($idx !== false) {
+                        unset($abiertos[$idx]);
+                        $abiertos = array_values($abiertos);
+                    }
+                }
+            }
+        }
         fclose($pipes[1]);
         fclose($pipes[2]);
 
