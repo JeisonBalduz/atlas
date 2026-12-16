@@ -49,10 +49,62 @@ const notiBtn = document.getElementById('noti-btn');
 const notiBubble = document.getElementById('noti-bubble');
 const profileBtn = document.getElementById('profile-btn');
 const profileBubble = document.getElementById('profile-bubble');
+const btnTemaSidebar = document.getElementById('btn-tema-sidebar');
+const CLAVE_TEMA_SIDEBAR = 'atlas_sidebar_theme';
 
 let activeMenuKey = null;
+const rutaActual = window.location.pathname.replace(/\/+$/, '') || '/';
 
-const alternarBurbuja = (elemento, mostrar) => {
+const aplicarTemaSidebar = (tema) => {
+  const esOscuro = tema === 'dark';
+  const valorTema = esOscuro ? 'dark' : 'light';
+
+  sidebar?.setAttribute('data-theme', valorTema);
+  sidebarBubble?.setAttribute('data-theme', valorTema);
+
+  if (btnTemaSidebar) {
+    btnTemaSidebar.setAttribute('aria-pressed', String(esOscuro));
+    btnTemaSidebar.title = esOscuro
+      ? 'Cambiar menú lateral a blanco'
+      : 'Cambiar menú lateral a oscuro';
+    const iconoOscuro = btnTemaSidebar.querySelector('[data-icono-tema-oscuro]');
+    const iconoClaro = btnTemaSidebar.querySelector('[data-icono-tema-claro]');
+    iconoOscuro?.classList.toggle('hidden', esOscuro);
+    iconoClaro?.classList.toggle('hidden', !esOscuro);
+  }
+};
+
+const inicializarTemaSidebar = () => {
+  let temaGuardado = 'light';
+  try {
+    temaGuardado = window.localStorage.getItem(CLAVE_TEMA_SIDEBAR) === 'dark' ? 'dark' : 'light';
+  } catch {
+    temaGuardado = 'light';
+  }
+  aplicarTemaSidebar(temaGuardado);
+
+  btnTemaSidebar?.addEventListener('click', () => {
+    const actual = sidebar?.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const siguiente = actual === 'dark' ? 'light' : 'dark';
+    aplicarTemaSidebar(siguiente);
+    try {
+      window.localStorage.setItem(CLAVE_TEMA_SIDEBAR, siguiente);
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  });
+};
+
+const alternarBurbujaSidebar = (mostrar) => {
+  if (!sidebarBubble) return;
+  sidebarBubble.classList.toggle('opacity-100', mostrar);
+  sidebarBubble.classList.toggle('scale-100', mostrar);
+  sidebarBubble.classList.toggle('opacity-0', !mostrar);
+  sidebarBubble.classList.toggle('scale-95', !mostrar);
+  sidebarBubble.classList.toggle('pointer-events-none', !mostrar);
+};
+
+const alternarBurbujaHeader = (elemento, mostrar) => {
   if (!elemento) return;
   elemento.classList.toggle('opacity-100', mostrar);
   elemento.classList.toggle('scale-y-100', mostrar);
@@ -62,13 +114,13 @@ const alternarBurbuja = (elemento, mostrar) => {
 };
 
 const closeSidebarBubble = () => {
-  alternarBurbuja(sidebarBubble, false);
+  alternarBurbujaSidebar(false);
   activeMenuKey = null;
 };
 
 const closeHeaderBubbles = () => {
-  alternarBurbuja(notiBubble, false);
-  alternarBurbuja(profileBubble, false);
+  alternarBurbujaHeader(notiBubble, false);
+  alternarBurbujaHeader(profileBubble, false);
 };
 
 const closeAllBubbles = () => {
@@ -76,32 +128,59 @@ const closeAllBubbles = () => {
   closeHeaderBubbles();
 };
 
+const resaltarRutaActiva = () => {
+  if (!sidebar) return;
+  const estaExpandido = sidebar.getAttribute('data-expanded') === 'true';
+
+  sidebar.querySelectorAll('.menu-item-container').forEach((container) => {
+    const btn = container.querySelector('.menu-btn');
+    const accordion = container.querySelector('.accordion-content');
+    const chevron = container.querySelector('.chevron');
+    const enlaces = Array.from(container.querySelectorAll('a[href]'));
+
+    enlaces.forEach((enlace) => {
+      const hrefNormalizado = (enlace.getAttribute('href') || '').replace(/\/+$/, '') || '/';
+      if (hrefNormalizado === rutaActual) {
+        enlace.classList.remove('text-slate-500', 'text-slate-600');
+        enlace.classList.add('text-marca', 'bg-marca-50', 'font-semibold', 'atlas-menu-activo');
+        if (btn && btn !== enlace) {
+          btn.classList.remove('text-slate-600');
+          btn.classList.add('text-marca', 'bg-marca-50/90', 'font-semibold', 'atlas-menu-activo');
+        }
+        if (estaExpandido && accordion) {
+          accordion.setAttribute('data-open', 'true');
+          if (chevron) chevron.style.transform = 'rotate(180deg)';
+        }
+      }
+    });
+  });
+};
+
+let timerTransicionSidebar = null;
+
 const alternarSidebar = () => {
   const isExpanded = sidebar.getAttribute('data-expanded') === 'true';
   closeAllBubbles();
+
+  document.body.classList.add('atlas-sidebar-transicion');
+  if (timerTransicionSidebar) window.clearTimeout(timerTransicionSidebar);
+  timerTransicionSidebar = window.setTimeout(() => {
+    document.body.classList.remove('atlas-sidebar-transicion');
+    timerTransicionSidebar = null;
+  }, 220);
 
   sidebar.setAttribute('data-expanded', String(!isExpanded));
   mainContent.classList.toggle('ml-64', !isExpanded);
   mainContent.classList.toggle('ml-20', isExpanded);
 
-  document.querySelectorAll('.sidebar-text').forEach((elementoTexto) => {
-    if (isExpanded) {
-      elementoTexto.classList.remove('opacity-100');
-      elementoTexto.classList.add('opacity-0');
-      setTimeout(() => elementoTexto.classList.add('hidden'), 300);
-    } else {
-      elementoTexto.classList.remove('hidden');
-      setTimeout(() => {
-        elementoTexto.classList.remove('opacity-0');
-        elementoTexto.classList.add('opacity-100');
-      }, 50);
-    }
-  });
-
-  document.querySelectorAll('.accordion-content').forEach((acc) => {
-    if (isExpanded) acc.setAttribute('data-open', 'false');
-    acc.classList.toggle('hidden', isExpanded);
-  });
+  if (isExpanded) {
+    document.querySelectorAll('.accordion-content').forEach((acc) => {
+      acc.setAttribute('data-open', 'false');
+    });
+    document.querySelectorAll('.chevron').forEach((chev) => {
+      chev.style.transform = 'rotate(0deg)';
+    });
+  }
 };
 
 const alternarAcordeon = (accordion, chevron) => {
@@ -124,29 +203,33 @@ const mostrarBurbujaMenu = (btn, menuKey) => {
     return;
   }
 
-  if (activeMenuKey === menuKey && sidebarBubble.classList.contains('scale-y-100')) {
+  if (activeMenuKey === menuKey && sidebarBubble.classList.contains('opacity-100')) {
     closeSidebarBubble();
     return;
   }
 
   sidebarBubbleList.innerHTML = items
-    .map(
-      (item) =>
-        `<li><a href="${item.url}" class="block px-4 py-2.5 mx-1 rounded-xl transition-all text-zinc-300 hover:text-white hover:bg-zinc-800/50">${item.label}</a></li>`
-    )
+    .map((item) => {
+      const esActivo = item.url.replace(/\/+$/, '') === rutaActual;
+      const clasesEstado = esActivo
+        ? 'text-marca bg-marca-50 font-semibold atlas-menu-activo'
+        : 'text-slate-600 hover:text-marca hover:bg-marca-50/80';
+      return `<li><a href="${item.url}" class="block px-4 py-2.5 mx-1.5 rounded-xl transition-all duration-200 ${clasesEstado}">${item.label}</a></li>`;
+    })
     .join('');
 
   const rect = btn.getBoundingClientRect();
+  const sidebarRect = sidebar.getBoundingClientRect();
   sidebarBubble.style.top = `${rect.top}px`;
-  sidebarBubble.style.left = `${rect.right + 24}px`;
-  alternarBurbuja(sidebarBubble, true);
+  sidebarBubble.style.left = `${Math.round(sidebarRect.right + 12)}px`;
+  alternarBurbujaSidebar(true);
 
   setTimeout(() => {
     const bubbleRect = sidebarBubble.getBoundingClientRect();
     if (bubbleRect.bottom > window.innerHeight) {
-      sidebarBubble.style.top = `${window.innerHeight - bubbleRect.height - 20}px`;
+      sidebarBubble.style.top = `${Math.max(16, window.innerHeight - bubbleRect.height - 20)}px`;
     }
-  }, 50);
+  }, 40);
 
   activeMenuKey = menuKey;
 };
@@ -157,10 +240,12 @@ const toggleHeaderBubble = (bubbleToToggle, evento) => {
   closeSidebarBubble();
   const isTargetOpen = bubbleToToggle.classList.contains('scale-y-100');
   closeHeaderBubbles();
-  if (!isTargetOpen) alternarBurbuja(bubbleToToggle, true);
+  if (!isTargetOpen) alternarBurbujaHeader(bubbleToToggle, true);
 };
 
 if (sidebar && mainContent && hamburgerBtn) {
+  inicializarTemaSidebar();
+  resaltarRutaActiva();
   hamburgerBtn.addEventListener('click', alternarSidebar);
 
   document.querySelectorAll('.menu-item-container').forEach((container) => {
@@ -169,12 +254,14 @@ if (sidebar && mainContent && hamburgerBtn) {
     const accordion = container.querySelector('.accordion-content');
     const chevron = container.querySelector('.chevron');
 
-    btn?.addEventListener('click', (evento) => {
-      evento.stopPropagation();
-      closeHeaderBubbles();
-      const isExpanded = sidebar.getAttribute('data-expanded') === 'true';
-      isExpanded ? alternarAcordeon(accordion, chevron) : mostrarBurbujaMenu(btn, menuKey);
-    });
+    if (btn && btn.tagName === 'BUTTON') {
+      btn.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        closeHeaderBubbles();
+        const isExpanded = sidebar.getAttribute('data-expanded') === 'true';
+        isExpanded ? alternarAcordeon(accordion, chevron) : mostrarBurbujaMenu(btn, menuKey);
+      });
+    }
   });
 
   notiBtn?.addEventListener('click', (evento) => toggleHeaderBubble(notiBubble, evento));

@@ -24,11 +24,15 @@
 
     {{-- Derecha: Acciones  --}}
     <div class="flex items-center gap-2 sm:gap-4">
-        {{-- Modo Oscuro  --}}
-        <button type="button"
-            aria-label="Alternar modo oscuro"
-            class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-all rounded-full hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
-            <i data-lucide="moon" class="w-5 h-5 shrink-0"></i>
+        {{-- Alternar tema del menú lateral (Blanco / Oscuro) --}}
+        <button id="btn-tema-sidebar"
+            type="button"
+            title="Cambiar tema del menú lateral (Blanco / Oscuro)"
+            aria-label="Cambiar tema del menú lateral"
+            aria-pressed="false"
+            class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-all rounded-full hover:bg-zinc-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+            <i data-lucide="moon" data-icono-tema-oscuro class="w-5 h-5 shrink-0"></i>
+            <i data-lucide="sun" data-icono-tema-claro class="hidden w-5 h-5 shrink-0"></i>
         </button>
 
         {{-- Notificaciones  --}}
