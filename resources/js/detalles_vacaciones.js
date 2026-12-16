@@ -19,19 +19,16 @@ import {
   renderSubtablaHistorialVacaciones,
 } from '/js/templates/tabla_detalles_vacaciones.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 import { escaparHtml } from '/js/utils/html.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const actualizarTarjetasResumen = (resumen) => {
   if (!resumen) return;
-  const totalEl = document.getElementById('resumen-detalles-total');
-  const colectivasEl = document.getElementById('resumen-detalles-colectivas');
-  const pendientesEl = document.getElementById('resumen-detalles-pendientes');
-
-  if (totalEl && resumen.total_periodos !== undefined) totalEl.textContent = String(resumen.total_periodos);
-  if (colectivasEl && resumen.total_colectivas !== undefined) colectivasEl.textContent = String(resumen.total_colectivas);
-  if (pendientesEl && resumen.total_pendientes !== undefined) pendientesEl.textContent = String(resumen.total_pendientes);
+  if (resumen.total_periodos !== undefined) animarValorMetrica('#resumen-detalles-total', resumen.total_periodos);
+  if (resumen.total_colectivas !== undefined) animarValorMetrica('#resumen-detalles-colectivas', resumen.total_colectivas);
+  if (resumen.total_pendientes !== undefined) animarValorMetrica('#resumen-detalles-pendientes', resumen.total_pendientes);
 };
 
 // Construye la lista vertical año por año (con fechas del período) y las solicitudes del trabajador seleccionado.
@@ -244,6 +241,34 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [],
     columnas: columnasTablaDetallesVacaciones(),
+    alFiltrar: (filas) => {
+      let totalPeriodos = 0;
+      let totalColectivas = 0;
+      let totalPendientes = 0;
+
+      filas.forEach((emp) => {
+        const historial = Array.isArray(emp.historial) ? emp.historial : [];
+        if (historial.length > 0) {
+          totalPeriodos += historial.length;
+          historial.forEach((p) => {
+            if (p.es_colectiva || String(p.modalidad || '').toLowerCase() === 'colectiva') {
+              totalColectivas += 1;
+            }
+            if (Number(p.dias_pendientes ?? 0) > 0 || String(p.estado_vacaciones || '').toLowerCase() === 'pendiente') {
+              totalPendientes += 1;
+            }
+          });
+        } else {
+          totalPeriodos += Number(emp.total_periodos ?? 0);
+        }
+      });
+
+      actualizarTarjetasResumen({
+        total_periodos: totalPeriodos,
+        total_colectivas: totalColectivas,
+        total_pendientes: totalPendientes,
+      });
+    },
   });
 
   vincularFilasDesplegables({

@@ -19,6 +19,7 @@ import { columnasTablaBeneficios } from '/js/templates/tabla_beneficios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
 import { aplicarFiltroDestinatarioASelect } from '/js/utils/filtroBeneficiosDestinatario.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import {
   formatearFecha,
   inicializarRangoFechasDobleFormato,
@@ -434,12 +435,12 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const actualizarResumenBeneficios = (respuesta) => {
-    const resumenOtorgados = document.getElementById('resumen-beneficios-otorgados');
-    if (resumenOtorgados && respuesta?.recordsTotal !== undefined) {
-      resumenOtorgados.textContent = `${respuesta.recordsTotal} asignaciones registradas en BD`;
+    const totalFiltrado = respuesta?.recordsFiltered ?? respuesta?.recordsTotal;
+    if (totalFiltrado !== undefined) {
+      animarValorMetrica('#resumen-beneficios-otorgados', `${totalFiltrado} asignaciones mostradas`);
     }
     if (badgePendientes && respuesta?.total_pendientes !== undefined) {
-      badgePendientes.textContent = String(respuesta.total_pendientes);
+      animarValorMetrica(badgePendientes, respuesta.total_pendientes);
     }
   };
 

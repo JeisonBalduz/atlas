@@ -4,6 +4,7 @@ import { Modal } from '/js/components/modal/Modal.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { columnasTablaAuditoria } from '/js/templates/tabla_auditoria.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
 import { escaparHtml } from '/js/utils/html.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
@@ -17,17 +18,12 @@ import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 const actualizarTarjetasResumen = (respuesta) => {
   const resumen = respuesta?.resumen;
   if (!resumen) return;
-  const totalEl = document.getElementById('resumen-auditoria-total');
-  const hoyEl = document.getElementById('resumen-auditoria-hoy');
-  const insEl = document.getElementById('resumen-auditoria-inserts');
-  const updEl = document.getElementById('resumen-auditoria-updates');
-  const delEl = document.getElementById('resumen-auditoria-deletes');
 
-  if (totalEl && resumen.total !== undefined) totalEl.textContent = String(resumen.total);
-  if (hoyEl && resumen.hoy !== undefined) hoyEl.textContent = String(resumen.hoy);
-  if (insEl && resumen.inserts !== undefined) insEl.textContent = String(resumen.inserts);
-  if (updEl && resumen.updates !== undefined) updEl.textContent = String(resumen.updates);
-  if (delEl && resumen.deletes !== undefined) delEl.textContent = String(resumen.deletes);
+  if (resumen.total !== undefined) animarValorMetrica('#resumen-auditoria-total', resumen.total);
+  if (resumen.hoy !== undefined) animarValorMetrica('#resumen-auditoria-hoy', resumen.hoy);
+  if (resumen.inserts !== undefined) animarValorMetrica('#resumen-auditoria-inserts', resumen.inserts);
+  if (resumen.updates !== undefined) animarValorMetrica('#resumen-auditoria-updates', resumen.updates);
+  if (resumen.deletes !== undefined) animarValorMetrica('#resumen-auditoria-deletes', resumen.deletes);
 };
 
 /**

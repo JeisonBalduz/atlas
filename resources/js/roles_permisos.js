@@ -1,4 +1,5 @@
 import { GestorDataTable } from '/js/class/GestorDataTable.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { Solicitud } from '/js/class/Solicitud.js';
 import {
   limpiarAlertaFormulario,
@@ -87,6 +88,9 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[0, 'asc']],
     columnas: columnasTablaRoles(),
+    alFiltrar: (filas) => {
+      animarValorMetrica('#resumen-total-roles', filas.length);
+    },
     alAccionar: (accion, registro) => {
       if (accion === 'configurar-permisos') return aplicarSeleccionRol(registro);
       if (accion === 'editar') return abrirModalRol(registro);

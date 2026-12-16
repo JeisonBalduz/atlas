@@ -8,6 +8,7 @@ import { crearConfirmadorDialogo } from '/js/components/modal/confirmarAccion.js
 import { Modal } from '/js/components/modal/Modal.js';
 import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 /**
@@ -33,10 +34,12 @@ export const inicializarGestorPrecarga = (config) => {
   const idsExcluidos = new Set();
   let totalGlobalPendientes = Number(nodoContador?.textContent || 0);
 
-  const actualizarContador = () => {
-    const activos = Math.max(0, totalGlobalPendientes - idsExcluidos.size);
+  const actualizarContador = (filasFiltradas = null) => {
+    const activos = Array.isArray(filasFiltradas)
+      ? filasFiltradas.filter((r) => !idsExcluidos.has(Number(r[config.campoIdFila]))).length
+      : Math.max(0, totalGlobalPendientes - idsExcluidos.size);
     if (nodoContador) {
-      nodoContador.textContent = String(activos);
+      animarValorMetrica(nodoContador, activos);
     }
     config.alActualizarContador?.(activos, totalGlobalPendientes);
   };
@@ -59,8 +62,11 @@ export const inicializarGestorPrecarga = (config) => {
     datos: [],
     ordenInicial: [[1, 'asc']],
     columnas: config.crearColumnas(idsExcluidos),
+    alFiltrar: (filas) => {
+      sincronizarEstadoFilas();
+      actualizarContador(filas);
+    },
   });
-  tabla.obtenerInstancia()?.on('draw', sincronizarEstadoFilas);
 
   const cargarPrecarga = async () => {
     const params = typeof config.obtenerParamsFiltro === 'function' ? config.obtenerParamsFiltro() : {};

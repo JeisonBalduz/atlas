@@ -8,6 +8,7 @@ import {
   renderSubtablaHistorialBeneficios,
 } from '/js/templates/tabla_detalles_beneficios.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
@@ -19,17 +20,11 @@ import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
  */
 const actualizarTarjetasResumen = (resumen) => {
   if (!resumen) return;
-  const empleadosEl = document.getElementById('resumen-ben-det-empleados');
-  const totalEl = document.getElementById('resumen-ben-det-total');
-  const aprobadosEl = document.getElementById('resumen-ben-det-aprobados');
-  const propiosEl = document.getElementById('resumen-ben-det-propios');
-  const familiaresEl = document.getElementById('resumen-ben-det-familiares');
-
-  if (empleadosEl && resumen.total_empleados !== undefined) empleadosEl.textContent = String(resumen.total_empleados);
-  if (totalEl && resumen.total_beneficios !== undefined) totalEl.textContent = String(resumen.total_beneficios);
-  if (aprobadosEl && resumen.total_aprobados !== undefined) aprobadosEl.textContent = String(resumen.total_aprobados);
-  if (propiosEl && resumen.total_propios !== undefined) propiosEl.textContent = String(resumen.total_propios);
-  if (familiaresEl && resumen.total_familiares !== undefined) familiaresEl.textContent = String(resumen.total_familiares);
+  if (resumen.total_empleados !== undefined) animarValorMetrica('#resumen-ben-det-empleados', resumen.total_empleados);
+  if (resumen.total_beneficios !== undefined) animarValorMetrica('#resumen-ben-det-total', resumen.total_beneficios);
+  if (resumen.total_aprobados !== undefined) animarValorMetrica('#resumen-ben-det-aprobados', resumen.total_aprobados);
+  if (resumen.total_propios !== undefined) animarValorMetrica('#resumen-ben-det-propios', resumen.total_propios);
+  if (resumen.total_familiares !== undefined) animarValorMetrica('#resumen-ben-det-familiares', resumen.total_familiares);
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -76,6 +71,29 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[1, 'asc']],
     columnas: columnasTablaDetallesBeneficios(),
+    alFiltrar: (filas) => {
+      let totalPropios = 0;
+      let totalFamiliares = 0;
+      let totalAprobados = 0;
+      let totalBeneficios = 0;
+
+      filas.forEach((f) => {
+        const propios = Number(f.total_propios ?? 0);
+        const familiares = Number(f.total_familiares ?? 0);
+        totalPropios += propios;
+        totalFamiliares += familiares;
+        totalAprobados += Number(f.total_aprobados ?? 0);
+        totalBeneficios += Number(f.total_beneficios ?? (propios + familiares));
+      });
+
+      actualizarTarjetasResumen({
+        total_empleados: filas.length,
+        total_beneficios: totalBeneficios,
+        total_aprobados: totalAprobados,
+        total_propios: totalPropios,
+        total_familiares: totalFamiliares,
+      });
+    },
   });
 
   vincularFilasDesplegables({

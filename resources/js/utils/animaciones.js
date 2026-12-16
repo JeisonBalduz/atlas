@@ -568,6 +568,47 @@ const inicializarAnimacionTablasEstaticas = () => {
   });
 };
 
+/**
+ * Actualiza el texto de un contador o métrica dentro de una card con una
+ * micro-animación suave (solo cuando el valor realmente cambia).
+ *
+ * @param {HTMLElement|string|null} objetivo - Elemento DOM o selector CSS.
+ * @param {string|number} nuevoValor
+ */
+export const animarValorMetrica = (objetivo, nuevoValor) => {
+  const elemento =
+    typeof objetivo === 'string' ? document.querySelector(objetivo) : objetivo;
+  if (!(elemento instanceof HTMLElement)) return;
+
+  const textoNuevo = String(nuevoValor ?? 0);
+  const textoAnterior = (elemento.textContent || '').trim();
+  if (textoAnterior === textoNuevo) return;
+
+  elemento.textContent = textoNuevo;
+
+  if (prefiereMovimientoReducido() || typeof elemento.animate !== 'function') {
+    return;
+  }
+
+  elemento.getAnimations().forEach((animacion) => animacion.cancel());
+  elemento.animate(
+    [
+      {
+        opacity: 0.35,
+        transform: 'translate3d(0, 6px, 0) scale(0.96)',
+      },
+      {
+        opacity: 1,
+        transform: 'translate3d(0, 0, 0) scale(1)',
+      },
+    ],
+    {
+      duration: 280,
+      easing: CURVA_ENTRADA_SUAVE,
+    },
+  );
+};
+
 // Auto-inicialización al cargar el módulo en el navegador
 if (typeof document !== 'undefined') {
   inicializarRastreadorDisparadores();

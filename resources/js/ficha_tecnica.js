@@ -1,6 +1,7 @@
 import { GestorDataTable } from '/js/class/GestorDataTable.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaFichaTecnica } from '/js/templates/tabla_ficha_tecnica.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -11,8 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ordenInicial: [[0, 'asc']],
     columnas: columnasTablaFichaTecnica(),
     alCargar: (respuesta) => {
-      if (nodoTotal && respuesta?.recordsTotal !== undefined) {
-        nodoTotal.textContent = String(respuesta.recordsTotal);
+      const totalFiltrado = respuesta?.recordsFiltered ?? respuesta?.recordsTotal;
+      if (nodoTotal && totalFiltrado !== undefined) {
+        animarValorMetrica(nodoTotal, totalFiltrado);
       }
     },
     alAccionar: (accion, registro) => {

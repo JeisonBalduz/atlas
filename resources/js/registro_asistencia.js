@@ -12,6 +12,7 @@ import { inicializarSelectsPersonalizados } from '/js/components/select/selectPe
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAsistencia } from '/js/templates/tabla_asistencia.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import {
   convertirHora12hA24h,
   formatearFecha,
@@ -87,21 +88,23 @@ document.addEventListener('DOMContentLoaded', () => {
     alCambiarRango: () => cargarAsistencias(),
   });
 
+  let ultimoResumenServidor = { en_reposo_hoy: 0, nomina_activa: 0 };
+
   const actualizarResumenCards = (resumen) => {
     if (!resumen) return;
-    const presEl = document.getElementById('resumen-asistencia-presentes');
-    const jornEl = document.getElementById('resumen-asistencia-jornada');
-    const repEl = document.getElementById('resumen-asistencia-reposos');
-    const nomEl = document.getElementById('resumen-asistencia-nomina');
+    if (resumen.en_reposo_hoy !== undefined) ultimoResumenServidor.en_reposo_hoy = resumen.en_reposo_hoy;
+    if (resumen.nomina_activa !== undefined) ultimoResumenServidor.nomina_activa = resumen.nomina_activa;
 
-    if (presEl) presEl.textContent = String(resumen.presentes_hoy ?? 0);
-    if (jornEl) {
-      jornEl.textContent = `${resumen.en_jornada_hoy ?? 0} en jornada · ${resumen.cerradas_hoy ?? 0} salidas marcadas`;
-    }
-    if (repEl) repEl.textContent = String(resumen.en_reposo_hoy ?? 0);
-    if (nomEl) {
-      nomEl.textContent = `Bloqueados para marcar entrada · ${resumen.nomina_activa ?? 0} activos en nómina`;
-    }
+    animarValorMetrica('#resumen-asistencia-presentes', resumen.presentes_hoy ?? 0);
+    animarValorMetrica(
+      '#resumen-asistencia-jornada',
+      `${resumen.en_jornada_hoy ?? 0} en jornada · ${resumen.cerradas_hoy ?? 0} salidas marcadas`,
+    );
+    animarValorMetrica('#resumen-asistencia-reposos', resumen.en_reposo_hoy ?? ultimoResumenServidor.en_reposo_hoy ?? 0);
+    animarValorMetrica(
+      '#resumen-asistencia-nomina',
+      `Bloqueados para marcar entrada · ${resumen.nomina_activa ?? ultimoResumenServidor.nomina_activa ?? 0} activos en nómina`,
+    );
   };
 
   const consultarEstadoEmpleado = async () => {
@@ -240,6 +243,17 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[4, 'desc']],
     columnas: columnasTablaAsistencia(),
+    alFiltrar: (filas) => {
+      const cerradas = filas.filter((f) => Boolean(f.hora_salida)).length;
+      const enJornada = filas.length - cerradas;
+      actualizarResumenCards({
+        presentes_hoy: filas.length,
+        en_jornada_hoy: enJornada,
+        cerradas_hoy: cerradas,
+        en_reposo_hoy: ultimoResumenServidor.en_reposo_hoy,
+        nomina_activa: ultimoResumenServidor.nomina_activa,
+      });
+    },
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') verDetalleJornada(registro);
       if (accion === 'finalizar') finalizarJornadaDesdeTabla(registro);

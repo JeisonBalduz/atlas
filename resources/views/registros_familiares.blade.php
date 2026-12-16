@@ -44,17 +44,17 @@
         </div>
     </article>
 
-    {{-- Card 3 (Bento Blanca con Acento): Verificación de Actas --}}
+    {{-- Card 3 (Bento Blanca con Acento): Familiares mostrados según filtro --}}
     <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
         <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Registro Civil</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Familiares registrados</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
-                <i data-lucide="book-open-check" class="h-5 w-5" aria-hidden="true"></i>
+                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
             </div>
         </div>
         <div class="mt-4">
-            <p class="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900">Tomo y Folio</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Trazabilidad por acta civil y titular responsable</p>
+            <p id="resumen-total-familiares" class="text-4xl sm:text-5xl font-bold tracking-tight text-zinc-900">0</p>
+            <p class="mt-2 text-xs font-medium text-zinc-500">Registros coincidentes con los filtros</p>
         </div>
     </article>
 

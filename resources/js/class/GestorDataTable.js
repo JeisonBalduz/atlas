@@ -107,6 +107,7 @@ export class GestorDataTable {
       obtenerFiltros = null,
       longitudPagina = 10,
       alCargar = null,
+      alFiltrar = null,
       alAccionar = null,
       selectorDelegacion = null,
       retrasoBusquedaMs = 400,
@@ -143,6 +144,10 @@ export class GestorDataTable {
       asegurarSelectLongitud();
       window.lucide?.createIcons({ root: tablaElemento });
       animarFilasTabla(tablaElemento);
+      if (typeof alFiltrar === 'function' && this.instancia) {
+        const filasFiltradas = this.instancia.rows({ search: 'applied' }).data().toArray();
+        alFiltrar(filasFiltradas, this.instancia);
+      }
     };
 
     const configuracion = {

@@ -28,6 +28,7 @@ import {
   establecerFeriadosRemotos,
 } from '/js/utils/calcularDiasHabiles.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import {
   fechaIsoAVisual,
   fechaVisualAIso,
@@ -349,12 +350,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const actualizarResumenCards = (resumen) => {
     if (!resumen) return;
-    const aprobadasEl = document.getElementById('resumen-vacaciones-aprobadas');
-    const pendientesEl = document.getElementById('resumen-vacaciones-pendientes');
-    if (aprobadasEl && resumen.aprobadas !== undefined) aprobadasEl.textContent = String(resumen.aprobadas);
-    if (pendientesEl) {
-      pendientesEl.textContent = `${resumen.pendientes ?? 0} pendientes · ${resumen.suspendidas ?? 0} suspendidas / reposo`;
+    if (resumen.aprobadas !== undefined) {
+      animarValorMetrica('#resumen-vacaciones-aprobadas', resumen.aprobadas);
     }
+    animarValorMetrica(
+      '#resumen-vacaciones-pendientes',
+      `${resumen.pendientes ?? 0} pendientes · ${resumen.suspendidas ?? 0} suspendidas / reposo`,
+    );
   };
 
   const recalcularPrincipal = () => {
@@ -921,6 +923,25 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [],
     columnas: columnasTablaVacaciones(esAdmin),
+    alFiltrar: (filas) => {
+      let aprobadas = 0;
+      let pendientes = 0;
+      let suspendidas = 0;
+
+      filas.forEach((f) => {
+        const codigo = Number(f.estatus_codigo ?? f.estatus ?? 0);
+        const texto = String(f.estatus_texto || f.estatus_label || '').toLowerCase();
+        if (codigo === 4 || (texto.includes('aprobada') && !texto.includes('rrhh'))) {
+          aprobadas += 1;
+        } else if (codigo === 6 || texto.includes('suspend')) {
+          suspendidas += 1;
+        } else if (codigo === 1 || codigo === 2 || texto.includes('pendiente') || texto.includes('rrhh')) {
+          pendientes += 1;
+        }
+      });
+
+      actualizarResumenCards({ aprobadas, pendientes, suspendidas });
+    },
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return verDetalleSolicitud(registro);
       if (accion === 'aprobar-rrhh') return abrirConfirmacionAprobacion(registro, false);

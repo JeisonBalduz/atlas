@@ -255,6 +255,10 @@ final class AuditoriaService
             ? (int) (clone $consulta)->count('auditoria.auditoria_id')
             : $recordsTotal;
 
+        $resumenFiltrado = $huboFiltro
+            ? $this->resumenMetricasDesdeConsulta(clone $consulta, $recordsFiltered)
+            : $this->resumenMetricas();
+
         $columnasOrdenables = [
             'auditoria_id' => 'auditoria.auditoria_id',
             'empleado_nombre' => 'personas.primer_apellido',
@@ -345,8 +349,31 @@ final class AuditoriaService
             'draw' => $draw,
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
-            'resumen' => $this->resumenMetricas(),
+            'resumen' => $resumenFiltrado,
             'data' => $data,
+        ];
+    }
+
+    /**
+     * Calcula las métricas de las cards de auditoría respetando los filtros activos de la tabla.
+     *
+     * @param \Illuminate\Database\Query\Builder $consultaFiltrada
+     * @return array{total: int, hoy: int, inserts: int, updates: int, deletes: int}
+     */
+    private function resumenMetricasDesdeConsulta(\Illuminate\Database\Query\Builder $consultaFiltrada, int $totalFiltrado): array
+    {
+        $hoy = date('Y-m-d');
+        $hoyTotal = (int) (clone $consultaFiltrada)->whereDate('auditoria.fecha_creacion', $hoy)->count('auditoria.auditoria_id');
+        $inserts = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'INSERT'")->count('auditoria.auditoria_id');
+        $updates = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'UPDATE'")->count('auditoria.auditoria_id');
+        $deletes = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'DELETE'")->count('auditoria.auditoria_id');
+
+        return [
+            'total' => $totalFiltrado,
+            'hoy' => $hoyTotal,
+            'inserts' => $inserts,
+            'updates' => $updates,
+            'deletes' => $deletes,
         ];
     }
 

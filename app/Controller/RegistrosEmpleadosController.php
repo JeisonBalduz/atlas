@@ -236,16 +236,15 @@ final class RegistrosEmpleadosController extends BaseController
                     }
                 },
                 ordenPorDefecto: ['empleado_id', 'desc'],
+                calcularResumen: static function ($consultaFiltrada, int $recordsFiltered): array {
+                    $activosResumen = (clone $consultaFiltrada)->where('estatus_actual', 1)->count();
+                    return [
+                        'total' => $recordsFiltered,
+                        'activos' => $activosResumen,
+                        'inactivos' => max(0, $recordsFiltered - $activosResumen),
+                    ];
+                },
             );
-
-            if ((int) ($resultado['draw'] ?? 1) === 1 || !empty($entrada['incluir_resumen'])) {
-                $activosResumen = EmpleadosModel::query()->where('estatus_actual', 1)->count();
-                $resultado['resumen'] = [
-                    'total' => $resultado['recordsTotal'],
-                    'activos' => $activosResumen,
-                    'inactivos' => max(0, $resultado['recordsTotal'] - $activosResumen),
-                ];
-            }
 
             return $resultado;
         }, 'Error interno al consultar el listado de trabajadores.');

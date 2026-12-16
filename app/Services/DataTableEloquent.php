@@ -25,7 +25,8 @@ final class DataTableEloquent
      * @param (callable(TModel): array<string, mixed>)|null $transformar Transformador opcional por fila.
      * @param (callable(Builder<TModel>, array<string, mixed>): void)|null $aplicarFiltros Filtros personalizados antes de contar filtrados.
      * @param array{0: string, 1?: string}|null $ordenPorDefecto Ej. `['empleado_id', 'desc']`.
-     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>}
+     * @param (callable(Builder<TModel>, int, int): array<string, mixed>)|null $calcularResumen Callback opcional sobre la consulta filtrada para métricas de cards.
+     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>, resumen?: array<string, mixed>}
      */
     public static function procesar(
         Builder $query,
@@ -35,6 +36,7 @@ final class DataTableEloquent
         ?callable $transformar = null,
         ?callable $aplicarFiltros = null,
         ?array $ordenPorDefecto = null,
+        ?callable $calcularResumen = null,
     ): array {
         $draw = self::extraerDraw($entrada);
         $start = isset($entrada['start']) && is_numeric($entrada['start']) ? max(0, (int) $entrada['start']) : 0;
@@ -58,6 +60,13 @@ final class DataTableEloquent
         $huboModificacionConsulta = $sqlBase !== $query->toSql() || $bindingsBase !== $query->getBindings();
         $recordsFiltered = $huboModificacionConsulta ? self::contarRegistros($query) : $recordsTotal;
 
+        $resumen = null;
+        if ($calcularResumen !== null) {
+            $copiaResumen = clone $query;
+            $copiaResumen->setEagerLoads([]);
+            $resumen = $calcularResumen($copiaResumen, $recordsFiltered, $recordsTotal);
+        }
+
         self::aplicarOrden($query, $entrada, $columnasOrdenables, $ordenPorDefecto);
 
         $coleccion = $query->skip($start)->take($length)->get();
@@ -67,12 +76,18 @@ final class DataTableEloquent
             $data[] = $transformar !== null ? $transformar($item) : $item->toArray();
         }
 
-        return [
+        $respuesta = [
             'draw' => $draw,
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
             'data' => $data,
         ];
+
+        if ($resumen !== null) {
+            $respuesta['resumen'] = $resumen;
+        }
+
+        return $respuesta;
     }
 
     /**

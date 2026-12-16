@@ -9,6 +9,7 @@ import { inicializarSelectsPersonalizados } from '/js/components/select/selectPe
 import { mostrarToast, removeToast, updateToast } from '/js/components/toast/toast.js';
 import { columnasTablaBaseDatos } from '/js/templates/tabla_base_datos.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
@@ -20,17 +21,18 @@ import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
  */
 const actualizarTarjetasResumen = (resumen) => {
   if (!resumen) return;
-  const respEl = document.getElementById('resumen-bd-respaldos');
   const ultEl = document.getElementById('resumen-bd-ultimo');
-  const restEl = document.getElementById('resumen-bd-restauraciones');
-  const totEl = document.getElementById('resumen-bd-total');
 
-  if (respEl && resumen.total_respaldos !== undefined) respEl.textContent = String(resumen.total_respaldos);
+  if (resumen.total_respaldos !== undefined) animarValorMetrica('#resumen-bd-respaldos', resumen.total_respaldos);
   if (ultEl) {
     ultEl.textContent = resumen.ultimo_respaldo ? `Último: ${resumen.ultimo_respaldo}` : 'Sin respaldos registrados';
   }
-  if (restEl && resumen.total_restauraciones !== undefined) restEl.textContent = String(resumen.total_restauraciones);
-  if (totEl && resumen.total_operaciones !== undefined) totEl.textContent = String(resumen.total_operaciones);
+  if (resumen.total_restauraciones !== undefined) {
+    animarValorMetrica('#resumen-bd-restauraciones', resumen.total_restauraciones);
+  }
+  if (resumen.total_operaciones !== undefined) {
+    animarValorMetrica('#resumen-bd-total', resumen.total_operaciones);
+  }
 };
 
 /**
@@ -71,6 +73,17 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[0, 'desc']],
     columnas: columnasTablaBaseDatos(),
+    alFiltrar: (filas) => {
+      const respaldos = filas.filter((f) => String(f.tipo_operacion || '').toUpperCase() === 'RESPALDO');
+      const restauraciones = filas.length - respaldos.length;
+      const ultimoRespaldo = respaldos[0]?.creado_en_visual || respaldos[0]?.creado_en || null;
+      actualizarTarjetasResumen({
+        total_respaldos: respaldos.length,
+        total_restauraciones: restauraciones,
+        total_operaciones: filas.length,
+        ultimo_respaldo: ultimoRespaldo,
+      });
+    },
   });
 
   /**

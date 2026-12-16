@@ -10,6 +10,7 @@ import {
   renderSubtablaHistorialAusencias,
 } from '/js/templates/tabla_detalles_ausencias.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { inicializarRangoFechasDobleFormato } from '/js/utils/formatearFecha.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
@@ -21,17 +22,11 @@ import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
  */
 const actualizarTarjetasResumen = (resumen) => {
   if (!resumen) return;
-  const empleadosEl = document.getElementById('resumen-aus-det-empleados');
-  const totalEl = document.getElementById('resumen-aus-det-total');
-  const familiarEl = document.getElementById('resumen-aus-det-familiar');
-  const permisosEl = document.getElementById('resumen-aus-det-permisos');
-  const repososEl = document.getElementById('resumen-aus-det-reposos');
-
-  if (empleadosEl && resumen.total_empleados !== undefined) empleadosEl.textContent = String(resumen.total_empleados);
-  if (totalEl && resumen.total_ausencias !== undefined) totalEl.textContent = String(resumen.total_ausencias);
-  if (familiarEl && resumen.total_por_familiar !== undefined) familiarEl.textContent = String(resumen.total_por_familiar);
-  if (permisosEl && resumen.total_permisos !== undefined) permisosEl.textContent = String(resumen.total_permisos);
-  if (repososEl && resumen.total_reposos !== undefined) repososEl.textContent = String(resumen.total_reposos);
+  if (resumen.total_empleados !== undefined) animarValorMetrica('#resumen-aus-det-empleados', resumen.total_empleados);
+  if (resumen.total_ausencias !== undefined) animarValorMetrica('#resumen-aus-det-total', resumen.total_ausencias);
+  if (resumen.total_por_familiar !== undefined) animarValorMetrica('#resumen-aus-det-familiar', resumen.total_por_familiar);
+  if (resumen.total_permisos !== undefined) animarValorMetrica('#resumen-aus-det-permisos', resumen.total_permisos);
+  if (resumen.total_reposos !== undefined) animarValorMetrica('#resumen-aus-det-reposos', resumen.total_reposos);
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -55,6 +50,29 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[1, 'asc']],
     columnas: columnasTablaDetallesAusencias(),
+    alFiltrar: (filas) => {
+      let totalPermisos = 0;
+      let totalReposos = 0;
+      let totalPorFamiliar = 0;
+      let totalAusencias = 0;
+
+      filas.forEach((f) => {
+        const permisos = Number(f.total_permisos ?? 0);
+        const reposos = Number(f.total_reposos ?? 0);
+        totalPermisos += permisos;
+        totalReposos += reposos;
+        totalPorFamiliar += Number(f.total_por_familiar ?? 0);
+        totalAusencias += Number(f.total_ausencias ?? (permisos + reposos));
+      });
+
+      actualizarTarjetasResumen({
+        total_empleados: filas.length,
+        total_ausencias: totalAusencias,
+        total_por_familiar: totalPorFamiliar,
+        total_permisos: totalPermisos,
+        total_reposos: totalReposos,
+      });
+    },
   });
 
   vincularFilasDesplegables({

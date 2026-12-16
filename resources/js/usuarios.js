@@ -21,6 +21,7 @@ import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaUsuarios } from '/js/templates/tabla_usuarios.js';
 import { leerJsonDataset } from '/js/utils/domHelpers.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const leerMapaSelect = (selectEl) => {
@@ -365,6 +366,11 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[2, 'asc']],
     columnas: columnasTablaUsuarios(),
+    alFiltrar: (filas) => {
+      const inactivos = filas.filter((u) => Number(u.estatus ?? 1) === 0).length;
+      animarValorMetrica('#resumen-usuarios-totales', filas.length);
+      animarValorMetrica('#resumen-usuarios-desactivados', inactivos);
+    },
     alAccionar: (accion, registro) => {
       if (accion === 'permisos') return abrirModalPermisosUsuario(registro);
       if (accion === 'editar') return abrirModalEditarUsuario(registro);

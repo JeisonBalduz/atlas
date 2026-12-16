@@ -11,18 +11,15 @@ import { inicializarSelectsPersonalizados } from '/js/components/select/selectPe
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaEmpleados } from '/js/templates/tabla_empleados.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
 const actualizarContadores = (resumen) => {
   if (!resumen) return;
 
-  const totalEl = document.getElementById('resumen-total-empleados');
-  const activosEl = document.getElementById('resumen-empleados-activos');
-  const inactivosEl = document.getElementById('resumen-empleados-inactivos');
-
-  if (totalEl && resumen.total !== undefined) totalEl.textContent = String(resumen.total);
-  if (activosEl && resumen.activos !== undefined) activosEl.textContent = String(resumen.activos);
-  if (inactivosEl && resumen.inactivos !== undefined) inactivosEl.textContent = String(resumen.inactivos);
+  if (resumen.total !== undefined) animarValorMetrica('#resumen-total-empleados', resumen.total);
+  if (resumen.activos !== undefined) animarValorMetrica('#resumen-empleados-activos', resumen.activos);
+  if (resumen.inactivos !== undefined) animarValorMetrica('#resumen-empleados-inactivos', resumen.inactivos);
 };
 
 // Recibe el arreglo de teléfonos del empleado; construye la lista compacta para el modal de Teléfonos.

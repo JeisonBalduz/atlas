@@ -8,6 +8,7 @@ import { inicializarSelectsPersonalizados } from '/js/components/select/selectPe
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaFamiliares } from '/js/templates/tabla_familiares.js';
 import { leerFiltros } from '/js/utils/filtrosTabla.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { formatearFecha } from '/js/utils/formatearFecha.js';
 import { vincularBotonRefrescarTabla } from '/js/utils/refrescarTabla.js';
 
@@ -116,6 +117,10 @@ document.addEventListener('DOMContentLoaded', () => {
         edad: filtroEdad,
         discapacidad: filtroDiscapacidad,
       }),
+    alCargar: (respuesta) => {
+      const total = respuesta?.recordsFiltered ?? respuesta?.recordsTotal;
+      if (total !== undefined) animarValorMetrica('#resumen-total-familiares', total);
+    },
     columnas: columnasTablaFamiliares(),
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return abrirDetalleFamiliar(modalDetalle, registro);

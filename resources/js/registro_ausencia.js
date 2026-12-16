@@ -20,6 +20,7 @@ import {
 } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import { columnasTablaAusencias } from '/js/templates/tabla_ausencias.js';
+import { animarValorMetrica } from '/js/utils/animaciones.js';
 import { calcularDiasEntreFechas } from '/js/utils/calcularDiasEntreFechas.js';
 import { calcularFechaReincorporacionDesdeFin } from '/js/utils/calcularDiasHabiles.js';
 import { leerMapaOpcionesSelect } from '/js/utils/domHelpers.js';
@@ -364,14 +365,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const actualizarResumenCards = (resumen) => {
     if (!resumen) return;
-    const permEl = document.getElementById('resumen-permisos-registrados');
-    const repTotalEl = document.getElementById('resumen-reposos-registrados');
-    const repVigEl = document.getElementById('resumen-reposos-vigentes');
     const totalTiposRep = nodoTabla?.dataset?.totalTiposReposo || '0';
 
-    if (permEl) permEl.textContent = `${resumen.permisos_total ?? 0} permisos registrados en BD`;
-    if (repTotalEl) repTotalEl.textContent = String(resumen.reposos_total ?? 0);
-    if (repVigEl) repVigEl.textContent = `${resumen.reposos_vigentes_hoy ?? 0} activos hoy · ${totalTiposRep} tipos habilitados`;
+    animarValorMetrica('#resumen-permisos-registrados', `${resumen.permisos_total ?? 0} permisos mostrados`);
+    animarValorMetrica('#resumen-reposos-registrados', resumen.reposos_total ?? 0);
+    animarValorMetrica(
+      '#resumen-reposos-vigentes',
+      `${resumen.reposos_vigentes_hoy ?? 0} activos hoy · ${totalTiposRep} tipos habilitados`,
+    );
   };
 
   const alternarBloques = () => {
@@ -1102,6 +1103,32 @@ document.addEventListener('DOMContentLoaded', () => {
     datos: [],
     ordenInicial: [[3, 'desc']],
     columnas: columnasTablaAusencias(),
+    alFiltrar: (filas) => {
+      const hoyIso = new Date().toISOString().slice(0, 10);
+      let permisosTotal = 0;
+      let repososTotal = 0;
+      let repososVigentesHoy = 0;
+
+      filas.forEach((f) => {
+        const esReposo = Number(f.tipo_ausencia ?? 0) === 2 || String(f.tipo_texto || '').toLowerCase() === 'reposo';
+        if (esReposo) {
+          repososTotal += 1;
+          const ini = String(f.fecha_inicio || '').slice(0, 10);
+          const fin = String(f.fecha_fin || '').slice(0, 10);
+          if (ini && fin && ini <= hoyIso && fin >= hoyIso) {
+            repososVigentesHoy += 1;
+          }
+        } else {
+          permisosTotal += 1;
+        }
+      });
+
+      actualizarResumenCards({
+        permisos_total: permisosTotal,
+        reposos_total: repososTotal,
+        reposos_vigentes_hoy: repososVigentesHoy,
+      });
+    },
     alAccionar: (accion, registro) => {
       if (accion === 'mostrar') return verDetalleAusencia(registro);
       if (accion === 'editar') return abrirModalEditarAusencia(registro);
