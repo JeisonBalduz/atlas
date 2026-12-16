@@ -123,7 +123,6 @@ final class AsistenciaService extends BaseVistaService
                 'cargo.cargo',
                 'nivel_academicos.nivel_academico',
             ])
-            ->orderByDesc('detalle_asistencia.fecha')
             ->orderByDesc('detalle_asistencia.dtasistencia_id')
             ->limit(max(1, min($limite, 500)));
 
@@ -310,16 +309,28 @@ final class AsistenciaService extends BaseVistaService
             );
         }
 
+        // [VALIDACION_SALIDA_PENDIENTE] Bloquear nueva entrada si existe cualquier jornada previa sin hora de salida
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
             ->whereNull('hora_salida')
+            ->orderByDesc('dtasistencia_id')
             ->first();
 
         if ($abierta instanceof DetalleAsistenciaModel) {
+            $fechaAbierta = substr((string) $abierta->fecha, 0, 10);
             $horaAbierta12h = self::formatearHora12h((string) $abierta->hora_entrada) ?? substr((string) $abierta->hora_entrada, 0, 5);
             throw new InvalidArgumentException(
-                'El trabajador ya posee una entrada abierta el día ' . FechaHelper::aVisual($dia) . ' a las ' . $horaAbierta12h . '.',
+                'El trabajador posee una entrada pendiente de salida del día ' . FechaHelper::aVisual($fechaAbierta) . ' a las ' . $horaAbierta12h . '. Debe marcar salida primero.',
+                409
+            );
+        }
+
+        // [VALIDACION_JORNADA_COMPLETADA_HOY] Bloquear nueva entrada si ya entró y salió el mismo día (fecha = fecha_salida = hoy)
+        // Si cerró hoy una salida olvidada de un día anterior (fecha < fecha_salida), sí permite marcar la entrada de hoy.
+        $completadaMismoDia = $this->obtenerJornadaCompletadaEnFecha($empleadoId, $dia);
+        if ($completadaMismoDia instanceof DetalleAsistenciaModel) {
+            throw new InvalidArgumentException(
+                'Ya completaste tu jornada laboral del día ' . FechaHelper::aVisual($dia) . '. No puedes registrar otra asistencia hasta mañana.',
                 409
             );
         }
@@ -351,7 +362,6 @@ final class AsistenciaService extends BaseVistaService
         $abierta = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
             ->whereNull('hora_salida')
-            ->orderByDesc('fecha')
             ->orderByDesc('dtasistencia_id')
             ->first();
 
@@ -397,6 +407,114 @@ final class AsistenciaService extends BaseVistaService
             'hora_salida' => $horaMarca,
         ]);
         $registro->save();
+
+        return $registro;
+    }
+
+    /**
+     * [ESTADO_ASISTENCIA_EMPLEADO] Consulta el último registro global de asistencia del empleado
+     * para determinar estrictamente si debe marcar ENTRADA o SALIDA.
+     *
+     * @return array<string, mixed>
+     */
+    public function obtenerEstadoMarcajePersonal(int $empleadoId): array
+    {
+        $empleado = EmpleadosModel::query()
+            ->with(['persona', 'cargo', 'departamento'])
+            ->find($empleadoId);
+
+        if (!$empleado instanceof EmpleadosModel) {
+            throw new InvalidArgumentException('Trabajador no encontrado.', 404);
+        }
+
+        $persona = $empleado->getRelationValue('persona');
+        if (!$persona instanceof PersonasModel) {
+            throw new InvalidArgumentException('Datos personales del trabajador no encontrados.', 404);
+        }
+
+        $cargoRel = $empleado->getRelationValue('cargo');
+        $depRel = $empleado->getRelationValue('departamento');
+        $hoy = date('Y-m-d');
+
+        // [REPOSO_MEDICO] Verificar si el trabajador tiene reposo médico vigente hoy
+        $reposo = $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $hoy);
+
+        // [ULTIMA_ASISTENCIA] Priorizar cualquier jornada abierta sin salida; si no existe, tomar el último registro por ID
+        $abierta = DetalleAsistenciaModel::query()
+            ->where('empleado_id', $empleadoId)
+            ->whereNull('hora_salida')
+            ->orderByDesc('dtasistencia_id')
+            ->first();
+
+        $ultimo = $abierta instanceof DetalleAsistenciaModel
+            ? $abierta
+            : DetalleAsistenciaModel::query()
+                ->where('empleado_id', $empleadoId)
+                ->orderByDesc('dtasistencia_id')
+                ->first();
+
+        $tieneSalidaPendiente = $abierta instanceof DetalleAsistenciaModel;
+
+        // [VALIDACION_JORNADA_COMPLETADA_HOY] Verifica si ya entró y salió hoy mismo (fecha = fecha_salida = hoy)
+        $jornadaCompletadaHoy = !$tieneSalidaPendiente
+            && $this->obtenerJornadaCompletadaEnFecha($empleadoId, $hoy) instanceof DetalleAsistenciaModel;
+
+        $ultimoRegistro = null;
+        if ($ultimo instanceof DetalleAsistenciaModel) {
+            $fechaIso = substr((string) $ultimo->fecha, 0, 10);
+            $fechaVis = FechaHelper::aVisual($fechaIso);
+            $horaEnt12 = self::formatearHora12h((string) $ultimo->hora_entrada) ?? substr((string) $ultimo->hora_entrada, 0, 5);
+            $tieneSalida = !$tieneSalidaPendiente;
+            $horaSal12 = $tieneSalida
+                ? (self::formatearHora12h((string) $ultimo->hora_salida) ?? substr((string) $ultimo->hora_salida, 0, 5))
+                : null;
+            $fechaSalVis = $tieneSalida
+                ? FechaHelper::aVisual($ultimo->fecha_salida !== null ? substr((string) $ultimo->fecha_salida, 0, 10) : $fechaIso)
+                : null;
+
+            $ultimoRegistro = [
+                'dtasistencia_id' => (int) $ultimo->dtasistencia_id,
+                'turno' => (string) $ultimo->turno,
+                'fecha_entrada' => $fechaVis,
+                'hora_entrada_12h' => $horaEnt12,
+                'fecha_salida' => $fechaSalVis,
+                'hora_salida_12h' => $horaSal12,
+            ];
+        }
+
+        return [
+            'empleado_id' => (int) $empleado->empleado_id,
+            'estatus_actual' => (int) $empleado->estatus_actual,
+            'nombre_completo' => CatalogosService::nombreCompletoPersona($persona),
+            'cedula' => CatalogosService::formatearCedula($persona->nacionalidad, $persona->cedula),
+            'cargo' => $cargoRel instanceof \App\Model\Catalogos\CargoModel ? (string) $cargoRel->cargo : 'Sin cargo',
+            'departamento' => $depRel instanceof \App\Model\Catalogos\DepartamentosModel ? (string) $depRel->departamento : 'Sin departamento',
+            'tiene_salida_pendiente' => $tieneSalidaPendiente,
+            'jornada_completada_hoy' => $jornadaCompletadaHoy,
+            'accion_disponible' => $tieneSalidaPendiente ? 'SALIDA' : ($jornadaCompletadaHoy ? 'COMPLETADA' : 'ENTRADA'),
+            'en_reposo' => $reposo !== null,
+            'reposo' => $reposo,
+            'ultimo_registro' => $ultimoRegistro,
+        ];
+    }
+
+    /**
+     * [JORNADA_COMPLETADA_MISMO_DIA] Retorna un registro cerrado donde la entrada y la salida ocurrieron
+     * en la misma fecha `$dia` (`fecha = fecha_salida = $dia`). Excluye cierres tardíos de días previos (`fecha < fecha_salida`).
+     */
+    private function obtenerJornadaCompletadaEnFecha(int $empleadoId, string $dia): ?DetalleAsistenciaModel
+    {
+        /** @var DetalleAsistenciaModel|null $registro */
+        $registro = DetalleAsistenciaModel::query()
+            ->where('empleado_id', $empleadoId)
+            ->whereDate('fecha', $dia)
+            ->whereNotNull('hora_salida')
+            ->where(static function ($consulta) use ($dia): void {
+                $consulta->whereNull('fecha_salida')
+                    ->orWhereDate('fecha_salida', $dia);
+            })
+            ->orderByDesc('dtasistencia_id')
+            ->first();
 
         return $registro;
     }

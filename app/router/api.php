@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
+use App\Controller\AuditoriaController;
+use App\Controller\BaseDatosController;
 use App\Controller\DetallesAusenciasController;
 use App\Controller\DetallesBeneficiosController;
 use App\Controller\DetallesVacacionesController;
@@ -108,6 +110,8 @@ $router->group('/api', function (Router $router): void {
 
     // --- Asistencia Diaria (Entrada / Salida y bloqueo por reposo) ---
     $router->get('/asistencia', [AsistenciaController::class, 'listar']);
+    $router->get('/asistencia/mi-estado', [AsistenciaController::class, 'estadoMarcajeEmpleado']);
+    $router->post('/asistencia/marcar', [AsistenciaController::class, 'marcarPersonal']);
     $router->get('/asistencia/empleado/@empleadoId:[0-9]+', [AsistenciaController::class, 'estadoEmpleado']);
     $router->post('/asistencia/entrada', [AsistenciaController::class, 'entrada']);
     $router->post('/asistencia/salida', [AsistenciaController::class, 'salida']);
@@ -142,6 +146,15 @@ $router->group('/api', function (Router $router): void {
     $router->post('/roles', [RolesPermisosController::class, 'store']);
     $router->put('/roles/permisos/@id:[0-9]+', [RolesPermisosController::class, 'actualizarPermisos']);
     $router->put('/roles/@id:[0-9]+', [RolesPermisosController::class, 'update']);
+
+    // --- [AUDITORIA_API] Auditoría del Sistema (DataTables Server-Side) ---
+    $router->post('/auditoria/datatable', [AuditoriaController::class, 'datatable']);
+    $router->get('/auditoria/datatable', [AuditoriaController::class, 'datatable']);
+
+    // --- [BASE_DATOS_API] Respaldo, Restauración e Historial PostgreSQL ---
+    $router->get('/base-datos/historial', [BaseDatosController::class, 'listarHistorial']);
+    $router->post('/base-datos/respaldo', [BaseDatosController::class, 'descargarRespaldo']);
+    $router->post('/base-datos/restaurar', [BaseDatosController::class, 'restaurar']);
 
     // --- Gestión Documental y Ficha Técnica ---
     $router->post('/ficha-tecnica/datatable', [FichaTecnicaController::class, 'datatable']);

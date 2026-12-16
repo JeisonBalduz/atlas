@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Http\LimpiarInputs;
 use App\Services\AsistenciaService;
 use App\Services\CatalogosService;
+use App\Services\ContextoSesion;
 use App\Utils\Config;
 use flight\Engine;
 use Throwable;
@@ -188,6 +189,85 @@ final class AsistenciaController extends BaseController
             ], "Jornada laboral finalizada a las {$hora12}.");
         } catch (Throwable $excepcion) {
             $this->responderExcepcion($excepcion, 'No se pudo finalizar la jornada laboral.');
+        }
+    }
+
+    /**
+     * [MARCAJE_EMPLEADO] Renderiza la vista minimalista de asistencia personal para el empleado autenticado.
+     */
+    public function renderMarcajeEmpleado(): void
+    {
+        $empleadoId = (int) (ContextoSesion::empleadoId() ?? 0);
+        $estado = null;
+        $errorEstado = null;
+
+        if ($empleadoId > 0) {
+            try {
+                $estado = $this->asistenciaService->obtenerEstadoMarcajePersonal($empleadoId);
+            } catch (Throwable $excepcion) {
+                $errorEstado = $excepcion->getMessage();
+            }
+        } else {
+            $errorEstado = 'Tu cuenta de usuario no tiene una ficha de empleado asociada.';
+        }
+
+        $this->renderVista('asistencia_empleado', [
+            'estado_marcaje' => $estado,
+            'error_estado' => $errorEstado,
+        ]);
+    }
+
+    /**
+     * [ESTADO_MARCAJE_API] Devuelve en JSON el estado actual de marcaje (ENTRADA o SALIDA) del empleado en sesión.
+     */
+    public function estadoMarcajeEmpleado(): void
+    {
+        $empleadoId = (int) (ContextoSesion::empleadoId() ?? 0);
+        if ($empleadoId <= 0) {
+            $this->jsonError('Tu cuenta de usuario no tiene una ficha de empleado asociada.', 422);
+            return;
+        }
+
+        try {
+            $this->jsonOk($this->asistenciaService->obtenerEstadoMarcajePersonal($empleadoId));
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo consultar el estado de asistencia.');
+        }
+    }
+
+    /**
+     * [EJECUTAR_MARCAJE_API] Registra ENTRADA o SALIDA del empleado autenticado según su último registro en BD.
+     */
+    public function marcarPersonal(): void
+    {
+        $empleadoId = (int) (ContextoSesion::empleadoId() ?? 0);
+        if ($empleadoId <= 0) {
+            $this->jsonError('Tu cuenta de usuario no tiene una ficha de empleado asociada.', 422);
+            return;
+        }
+
+        try {
+            // [REGLA_ESTRICTO_SALIDA] Si el último registro no tiene salida, solo puede marcar SALIDA
+            $estadoActual = $this->asistenciaService->obtenerEstadoMarcajePersonal($empleadoId);
+            $hoy = date('Y-m-d');
+            $ahora = date('H:i:s');
+
+            if ($estadoActual['tiene_salida_pendiente']) {
+                $registro = $this->asistenciaService->registrarSalida($empleadoId, $hoy, $ahora);
+                $hora12 = AsistenciaService::formatearHora12h((string) $registro->hora_salida)
+                    ?? substr((string) $registro->hora_salida, 0, 5);
+                $mensaje = "Salida registrada a las {$hora12}.";
+            } else {
+                $registro = $this->asistenciaService->registrarEntrada($empleadoId, 'Diurno', $hoy, $ahora);
+                $hora12 = AsistenciaService::formatearHora12h((string) $registro->hora_entrada)
+                    ?? substr((string) $registro->hora_entrada, 0, 5);
+                $mensaje = "Entrada registrada a las {$hora12}.";
+            }
+
+            $nuevoEstado = $this->asistenciaService->obtenerEstadoMarcajePersonal($empleadoId);
+            $this->jsonOk($nuevoEstado, $mensaje);
+        } catch (Throwable $excepcion) {
+            $this->responderExcepcion($excepcion, 'No se pudo registrar el marcaje de asistencia.');
         }
     }
 }

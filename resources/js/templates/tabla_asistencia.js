@@ -73,7 +73,11 @@ export const columnasTablaAsistencia = () => [
   {
     data: 'fecha',
     defaultContent: '—',
-    render: (valorCelda, _tipoRender, filaRegistro) => {
+    render: (valorCelda, tipoRender, filaRegistro) => {
+      // [ORDEN_DESC_ASISTENCIA] Ordenar por ID descendente para que el último registro creado sea siempre el primero
+      if (tipoRender === 'sort' || tipoRender === 'type') {
+        return Number(filaRegistro.dtasistencia_id ?? 0);
+      }
       const fechaTexto = filaRegistro.fecha_inicio || formatearFecha(valorCelda);
       const hora12 = filaRegistro.hora_entrada_12h || formatearHora12h(filaRegistro.hora_entrada);
       return `

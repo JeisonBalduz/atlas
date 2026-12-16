@@ -21,7 +21,10 @@ const menusData = {
     { label: 'Permisos y reposos', url: '/ausencia' },
     { label: 'Detalles generales', url: '/ausencia/detalles' },
   ],
-  asistencias: [{ label: 'Gestionar Asistencias', url: '/asistencia' }],
+  asistencias: [
+    { label: 'Gestionar Asistencias', url: '/asistencia' },
+    { label: 'Marcar Asistencia', url: '/asistencia/empleado' },
+  ],
   usuarios: [
     { label: 'Gestionar Usuarios', url: '/usuarios' },
     { label: 'Roles y Permisos', url: '/roles-permisos' },
@@ -32,8 +35,8 @@ const menusData = {
     { label: 'Archivos', url: '/archivos' },
   ],
   administrador: [
-    { label: 'Base de datos', url: '#' },
-    { label: 'Auditoria', url: '#' },
+    { label: 'Base de datos', url: '/base-datos' },
+    { label: 'Auditoría', url: '/auditoria' },
   ],
 };
 

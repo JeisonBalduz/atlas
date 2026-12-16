@@ -47,6 +47,12 @@ class AuditoriaModel extends Model
         'ip',
         'fecha_creacion',
         'descripcion',
+        'datos_usuario',
+        'tabla_afectada',
+        'registro_id',
+        'datos_anteriores',
+        'datos_nuevos',
+        'campos_modificados',
     ];
 
     /** @var array<string, string> */
@@ -60,6 +66,11 @@ class AuditoriaModel extends Model
         'ip' => 'string',
         'fecha_creacion' => 'immutable_datetime',
         'descripcion' => 'string',
+        'datos_usuario' => 'array',
+        'tabla_afectada' => 'string',
+        'registro_id' => 'string',
+        'datos_anteriores' => 'array',
+        'datos_nuevos' => 'array',
     ];
 
     /**

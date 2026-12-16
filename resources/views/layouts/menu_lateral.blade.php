@@ -272,6 +272,9 @@
                         <a href="/asistencia"
                             class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Gestionar
                             Asistencias</a>
+                        <a href="/asistencia/empleado"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Marcar
+                            Asistencia</a>
                     </div>
                 </div>
             </div>
@@ -350,10 +353,10 @@
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-1 py-2 ml-6">
                         <div class="absolute left-0 border-l-2 top-2 bottom-2 border-zinc-700"></div>
-                        <a href="#" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Base de
+                        <a href="/base-datos" class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Base de
                             datos</a>
-                        <a href="#"
-                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Auditoria</a>
+                        <a href="/auditoria"
+                            class="py-2 pl-5 text-sm transition-colors text-zinc-400 hover:text-white">Auditoría</a>
                     </div>
                 </div>
             </div>

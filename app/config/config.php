@@ -19,7 +19,7 @@ return [
         // Trailing slash is normalized at runtime (Config::baseUrl()).
         // Use '/' for app root, or a subpath like '/myapp' / '/myapp/'.
         'base_url' => '/',
-        'timezone' => 'UTC',
+        'timezone' => 'America/Caracas',
     ],
     'database' => [
         'driver' => 'pgsql',

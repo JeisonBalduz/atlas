@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
+use App\Controller\AuditoriaController;
+use App\Controller\BaseDatosController;
 use App\Controller\DetallesAusenciasController;
 use App\Controller\DetallesBeneficiosController;
 use App\Controller\DetallesVacacionesController;
@@ -97,6 +99,10 @@ $router->get('/ausencia/detalles', [DetallesAusenciasController::class, 'render'
 $router->get('/asistencia', [AsistenciaController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
+// [MARCAJE_EMPLEADO] Vista minimalista de asistencia personal para empleados
+$router->get('/asistencia/empleado', [AsistenciaController::class, 'renderMarcajeEmpleado'])
+    ->addMiddleware(SesionMiddleware::class);
+
 // Ruta para asignar un beneficio a un trabajador o familiar
 $router->get('/beneficios', [RegistroBeneficiosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
@@ -118,6 +124,14 @@ $router->get('/usuarios', [UsuariosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
 $router->get('/roles-permisos', [RolesPermisosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
+// [AUDITORIA_WEB] Ruta de Auditoría del Sistema
+$router->get('/auditoria', [AuditoriaController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
+
+// [BASE_DATOS_WEB] Ruta de Respaldo y Restauración de Base de Datos
+$router->get('/base-datos', [BaseDatosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class);
 
 // Explorador de archivos, Ficha Técnica, carga de expedientes y descarga segura de documentos

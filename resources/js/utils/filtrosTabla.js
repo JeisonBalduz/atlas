@@ -131,6 +131,11 @@ const DESCRIPTORES_FILTROS = {
   estadoUsuario: { parametro: 'estado_usuario', lector: obtenerFiltroEstadoUsuario },
   edadMin: { parametro: 'edad_min', lector: (elementoInput) => normalizarValorFiltro(elementoInput, '') },
   edadMax: { parametro: 'edad_max', lector: (elementoInput) => normalizarValorFiltro(elementoInput, '') },
+  usuarioAuditoria: { parametro: 'usuario_id', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  accionAuditoria: { parametro: 'accion_realizada', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  tablaAuditoria: { parametro: 'tabla_afectada', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  tipoOperacionBd: { parametro: 'tipo_operacion', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  formatoBd: { parametro: 'formato', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
 };
 
 /**
