@@ -41,8 +41,9 @@
     <div
         id="menu-dropdown-{{ $prefijoId }}"
         data-dropdown-menu
+        data-dropdown-alineacion="{{ ($alineacion ?? 'right') === 'left' ? 'left' : 'right' }}"
         role="menu"
-        class="hidden absolute {{ $claseAlineacion }} mt-2 {{ $claseAncho }} rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+        class="hidden absolute {{ $claseAlineacion }} mt-2 {{ $claseAncho }} rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-[9999]"
     >
         {!! $slot ?? '' !!}
     </div>
