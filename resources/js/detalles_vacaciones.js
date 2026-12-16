@@ -1,10 +1,17 @@
 import { GestorDataTable } from '/js/class/GestorDataTable.js';
 import { Solicitud } from '/js/class/Solicitud.js';
+import {
+  limpiarAlertaFormulario,
+  notificarErrorFormulario,
+} from '/js/components/alerta/alerta.js';
 import { crearBadge } from '/js/components/badge/crearBadge.js';
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
 import { Modal } from '/js/components/modal/Modal.js';
 import { pintarPerfilTrabajador } from '/js/components/perfil/pintarPerfilTrabajador.js';
-import { inicializarSelectsPersonalizados } from '/js/components/select/selectPersonalizado.js';
+import {
+  actualizarOpcionesSelect,
+  inicializarSelectsPersonalizados,
+} from '/js/components/select/selectPersonalizado.js';
 import { vincularFilasDesplegables } from '/js/components/tabla/filaDesplegable.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
 import {
@@ -68,8 +75,8 @@ const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes =
               </div>
               <p class="text-xs text-zinc-500">${textoFechas}</p>
               <p class="text-xs text-zinc-500">
-                Disfrutados: <strong class="text-zinc-900">${Number(periodoItem.dias_disfrutados ?? 0)} días</strong> ·
-                Pendientes: <strong class="text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</strong>
+                Disfrutados: <strong class="text-red-600">${Number(periodoItem.dias_disfrutados ?? 0)} días</strong> ·
+                Pendientes: <strong class="text-green-600">${Number(periodoItem.dias_pendientes ?? 0)} días</strong>
               </p>
             </div>
 
@@ -133,8 +140,105 @@ document.addEventListener('DOMContentLoaded', () => {
   const estadoVacio = document.getElementById('historial-vac-estado-vacio');
   const estadoCargando = document.getElementById('historial-vac-cargando');
   const bloqueContenido = document.getElementById('historial-vac-contenido');
+  const btnAbrirAjusteDias = document.getElementById('btn-abrir-ajuste-dias-vacaciones');
+
+  const formAjustarDias = document.getElementById('form-ajustar-dias-vacaciones');
+  const selectAjustePeriodo = document.getElementById('ajuste-vac-periodo');
+  const selectAjusteOperacion = document.getElementById('ajuste-vac-operacion');
+  const inputAjusteDias = document.getElementById('ajuste-vac-dias');
+  const textareaAjusteMotivo = document.getElementById('ajuste-vac-motivo');
+  const nodoSaldoCorresp = document.getElementById('ajuste-vac-saldo-corresp');
+  const nodoSaldoDisf = document.getElementById('ajuste-vac-saldo-disf');
+  const nodoSaldoPend = document.getElementById('ajuste-vac-saldo-pend');
+  const nodoVistaPrevia = document.getElementById('ajuste-vac-vista-previa');
 
   const modalHistorial = new Modal('#modal-historial-empleado-vacaciones');
+  const modalAjustarDias = new Modal('#modal-ajustar-dias-vacaciones');
+
+  let empleadoHistorialActualId = 0;
+  let periodosHistorialActual = [];
+
+  const obtenerPeriodoSeleccionadoAjuste = () => {
+    const idSel = Number(selectAjustePeriodo?.value || 0);
+    if (!idSel) return null;
+    return periodosHistorialActual.find((p) => Number(p.periodo_vacaciones_id) === idSel) || null;
+  };
+
+  const actualizarVistaPreviaAjuste = () => {
+    const periodo = obtenerPeriodoSeleccionadoAjuste();
+    const corresp = Number(periodo?.dias_correspondientes ?? 0);
+    const disf = Number(periodo?.dias_disfrutados ?? 0);
+    const pend = Number(periodo?.dias_pendientes ?? 0);
+
+    if (nodoSaldoCorresp) nodoSaldoCorresp.textContent = String(corresp);
+    if (nodoSaldoDisf) nodoSaldoDisf.textContent = String(disf);
+    if (nodoSaldoPend) nodoSaldoPend.textContent = String(pend);
+
+    const operacion = selectAjusteOperacion?.value || 'sumar';
+    const maximoSumable = Math.max(0, corresp - pend);
+    if (inputAjusteDias) {
+      inputAjusteDias.max = String(operacion === 'quitar' ? Math.max(0, pend) : maximoSumable);
+    }
+
+    if (!nodoVistaPrevia) return;
+    const dias = Number.parseInt(String(inputAjusteDias?.value || ''), 10);
+    if (!periodo || !Number.isInteger(dias) || dias <= 0) {
+      nodoVistaPrevia.classList.add('hidden');
+      nodoVistaPrevia.textContent = '';
+      return;
+    }
+
+    nodoVistaPrevia.classList.remove('hidden', 'border-red-200', 'bg-red-50', 'text-red-800', 'border-slate-200', 'bg-slate-50', 'text-zinc-700');
+
+    if (operacion === 'quitar' && dias > pend) {
+      nodoVistaPrevia.classList.add('border-red-200', 'bg-red-50', 'text-red-800');
+      nodoVistaPrevia.textContent = `No puedes quitar ${dias} día(s) al año ${periodo.periodo}: solo dispone de ${pend} día(s).`;
+      return;
+    }
+
+    if (operacion === 'sumar' && dias > maximoSumable) {
+      nodoVistaPrevia.classList.add('border-red-200', 'bg-red-50', 'text-red-800');
+      nodoVistaPrevia.textContent = maximoSumable <= 0
+        ? `El año ${periodo.periodo} ya alcanzó el máximo de ${corresp} día(s) disponibles.`
+        : `No puedes sumar ${dias} día(s) al año ${periodo.periodo}: solo faltan ${maximoSumable} día(s) para el máximo de ${corresp}.`;
+      return;
+    }
+
+    const nuevoPend = operacion === 'sumar' ? pend + dias : pend - dias;
+    nodoVistaPrevia.classList.add('border-slate-200', 'bg-slate-50', 'text-zinc-700');
+    nodoVistaPrevia.textContent = `Resultado para el año ${periodo.periodo}: ${corresp} días correspondientes · ${nuevoPend} días disponibles.`;
+  };
+
+  const poblarSelectPeriodosAjuste = () => {
+    if (!selectAjustePeriodo) return;
+
+    const opciones = periodosHistorialActual.map((p) => {
+      const modalidad = p.es_colectiva
+        ? 'Colectiva'
+        : p.es_semana_santa
+          ? 'Semana Santa'
+          : 'Individual';
+      return {
+        value: String(p.periodo_vacaciones_id),
+        label: `Año ${p.periodo} · ${modalidad}`,
+        sublabel: `${Number(p.dias_pendientes ?? 0)} disponibles · ${Number(p.dias_correspondientes ?? 0)} corresp.`,
+      };
+    });
+
+    const primerValor = opciones[0]?.value ?? '';
+    actualizarOpcionesSelect(selectAjustePeriodo, opciones, primerValor);
+    actualizarVistaPreviaAjuste();
+  };
+
+  [selectAjustePeriodo, selectAjusteOperacion, inputAjusteDias].forEach((campo) => {
+    campo?.addEventListener('change', actualizarVistaPreviaAjuste);
+    campo?.addEventListener('input', actualizarVistaPreviaAjuste);
+  });
+
+  formAjustarDias?.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    modalAjustarDias.ejecutarConfirmacion();
+  });
 
   const tabla = new GestorDataTable('#tabla-detalles-vacaciones', {
     datos: [],
@@ -192,7 +296,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const consultarHistorialEmpleado = async (empleadoId) => {
-    if (!empleadoId) {
+    empleadoHistorialActualId = Number(empleadoId || 0);
+    periodosHistorialActual = [];
+    btnAbrirAjusteDias?.classList.add('hidden');
+
+    if (!empleadoHistorialActualId) {
       estadoVacio?.classList.remove('hidden');
       estadoCargando?.classList.add('hidden');
       bloqueContenido?.classList.add('hidden');
@@ -203,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bloqueContenido?.classList.add('hidden');
     estadoCargando?.classList.remove('hidden');
 
-    const res = await Solicitud.get(`/api/vacaciones/historial-empleado/${empleadoId}`, {
+    const res = await Solicitud.get(`/api/vacaciones/historial-empleado/${empleadoHistorialActualId}`, {
       claveCancelacion: 'vacaciones-historial-empleado',
     });
 
@@ -217,12 +325,133 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const payload = res.data.data || {};
+    periodosHistorialActual = Array.isArray(payload.periodos) ? payload.periodos : [];
+    btnAbrirAjusteDias?.classList.toggle('hidden', periodosHistorialActual.length === 0);
+
     if (payload.perfil) {
       pintarPerfilTrabajador(payload.perfil, { prefijo: 'historial-vac' });
     }
-    renderListaVerticalHistorial(payload.periodos || [], payload.resumen || {}, payload.solicitudes || []);
+    renderListaVerticalHistorial(periodosHistorialActual, payload.resumen || {}, payload.solicitudes || []);
     bloqueContenido?.classList.remove('hidden');
+    window.lucide?.createIcons();
   };
+
+  btnAbrirAjusteDias?.addEventListener('click', () => {
+    if (!empleadoHistorialActualId || periodosHistorialActual.length === 0) {
+      mostrarToast('error', 'El trabajador no tiene períodos vacacionales disponibles para ajustar.');
+      return;
+    }
+
+    limpiarAlertaFormulario(formAjustarDias);
+    poblarSelectPeriodosAjuste();
+    if (selectAjusteOperacion) {
+      selectAjusteOperacion.value = 'sumar';
+      selectAjusteOperacion.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (inputAjusteDias) inputAjusteDias.value = '';
+    if (textareaAjusteMotivo) textareaAjusteMotivo.value = '';
+    actualizarVistaPreviaAjuste();
+
+    modalAjustarDias.abrir({
+      textoConfirmar: 'Aplicar ajuste',
+      textoCargando: 'Aplicando...',
+      varianteConfirmar: 'green',
+      alConfirmar: async () => {
+        limpiarAlertaFormulario(formAjustarDias);
+
+        const periodo = obtenerPeriodoSeleccionadoAjuste();
+        if (!periodo) {
+          notificarErrorFormulario(formAjustarDias, 'Debes seleccionar un año vacacional válido.');
+          return false;
+        }
+
+        const operacion = selectAjusteOperacion?.value || '';
+        if (operacion !== 'sumar' && operacion !== 'quitar') {
+          notificarErrorFormulario(formAjustarDias, 'Debes indicar si deseas sumar o quitar días.');
+          return false;
+        }
+
+        const dias = Number.parseInt(String(inputAjusteDias?.value || ''), 10);
+        if (!Number.isInteger(dias) || dias <= 0) {
+          notificarErrorFormulario(formAjustarDias, 'Ingresa una cantidad válida de días (mínimo 1).');
+          inputAjusteDias?.focus();
+          return false;
+        }
+
+        const disponibles = Number(periodo.dias_pendientes ?? 0);
+        const correspondientes = Number(periodo.dias_correspondientes ?? 0);
+        if (operacion === 'quitar') {
+          if (disponibles <= 0) {
+            notificarErrorFormulario(
+              formAjustarDias,
+              `El período ${periodo.periodo} no tiene días disponibles para quitar.`
+            );
+            return false;
+          }
+          if (dias > disponibles) {
+            notificarErrorFormulario(
+              formAjustarDias,
+              `No puedes quitar ${dias} día(s) al año ${periodo.periodo} porque solo tiene ${disponibles} día(s) disponibles.`
+            );
+            inputAjusteDias?.focus();
+            return false;
+          }
+        } else {
+          const maximoSumable = Math.max(0, correspondientes - disponibles);
+          if (maximoSumable <= 0) {
+            notificarErrorFormulario(
+              formAjustarDias,
+              `El período ${periodo.periodo} ya alcanzó el máximo de ${correspondientes} día(s) disponibles.`
+            );
+            return false;
+          }
+          if (dias > maximoSumable) {
+            notificarErrorFormulario(
+              formAjustarDias,
+              `No puedes sumar ${dias} día(s) al año ${periodo.periodo} porque solo faltan ${maximoSumable} día(s) para alcanzar el máximo de ${correspondientes} días.`
+            );
+            inputAjusteDias?.focus();
+            return false;
+          }
+        }
+
+        const motivo = String(textareaAjusteMotivo?.value || '').trim();
+        if (motivo.length < 5) {
+          notificarErrorFormulario(
+            formAjustarDias,
+            'El motivo del ajuste es obligatorio (mínimo 5 caracteres).'
+          );
+          textareaAjusteMotivo?.focus();
+          return false;
+        }
+
+        const res = await Solicitud.post(
+          `/api/vacaciones/historial-empleado/${empleadoHistorialActualId}/ajustar-dias`,
+          {
+            periodo_vacaciones_id: Number(periodo.periodo_vacaciones_id),
+            operacion,
+            dias,
+            motivo,
+          }
+        );
+
+        if (!res.ok || !res.data?.ok) {
+          notificarErrorFormulario(
+            formAjustarDias,
+            res.message || res.data?.message || 'No se pudo aplicar el ajuste de días.'
+          );
+          return false;
+        }
+
+        mostrarToast('success', res.data?.message || 'Ajuste de días aplicado correctamente.');
+        await Promise.all([
+          consultarHistorialEmpleado(empleadoHistorialActualId),
+          cargarDetallesVacaciones(),
+        ]);
+        return true;
+      },
+    });
+  });
 
   selectHistorialEmpleado?.addEventListener('change', (evento) => {
     const empleadoId = Number(evento.target.value || 0);
@@ -232,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
   vincularBotonRefrescarTabla({
     boton: '#btn-refrescar-historial-vacaciones',
     recargar: () => {
-      const empleadoId = Number(selectHistorialEmpleado?.value || 0);
+      const empleadoId = empleadoHistorialActualId || Number(selectHistorialEmpleado?.value || 0);
       return consultarHistorialEmpleado(empleadoId);
     },
   });

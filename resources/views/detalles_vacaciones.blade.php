@@ -236,6 +236,14 @@
                     <h4 class="text-sm font-semibold uppercase tracking-wider text-zinc-700">Historial por año</h4>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <span id="historial-vac-resumen-totales" class="text-xs font-medium text-zinc-500"></span>
+                        <button
+                            type="button"
+                            id="btn-abrir-ajuste-dias-vacaciones"
+                            class="hidden inline-flex items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                        >
+                            <i data-lucide="calendar-cog" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+                            <span>Ajustar días</span>
+                        </button>
                         @component('components.boton_refrescar_tabla', [
                             'id' => 'btn-refrescar-historial-vacaciones',
                             'titulo' => 'Refrescar historial del trabajador',
@@ -257,6 +265,101 @@
             </section>
         </div>
     </div>
+@endcomponent
+
+{{-- Modal compacto para sumar o quitar días de vacaciones a un año del trabajador --}}
+@component('components.modal', [
+    'id' => 'modal-ajustar-dias-vacaciones',
+    'titulo' => 'Ajustar días de vacaciones',
+    'subtitulo' => 'Suma o descuenta días de un año vacacional específico indicando el motivo obligatorio.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Aplicar ajuste',
+    'varianteConfirmar' => 'green',
+])
+    <form id="form-ajustar-dias-vacaciones" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <div>
+            @component('components.select', [
+                'id' => 'ajuste-vac-periodo',
+                'name' => 'periodo_vacaciones_id',
+                'label' => 'Año vacacional del trabajador',
+                'placeholder' => 'Selecciona un año...',
+                'required' => true,
+                'options' => [],
+            ])
+            @endcomponent
+        </div>
+
+        <div id="ajuste-vac-saldo-actual" class="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div>
+                <span class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500">Corresp.</span>
+                <strong id="ajuste-vac-saldo-corresp" class="text-base font-bold text-zinc-900">0</strong>
+            </div>
+            <div>
+                <span class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500">Disfrutados</span>
+                <strong id="ajuste-vac-saldo-disf" class="text-base font-bold text-red-600">0</strong>
+            </div>
+            <div>
+                <span class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500">Disponibles</span>
+                <strong id="ajuste-vac-saldo-pend" class="text-base font-bold text-green-600">0</strong>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                @component('components.select', [
+                    'id' => 'ajuste-vac-operacion',
+                    'name' => 'operacion',
+                    'label' => 'Tipo de ajuste',
+                    'placeholder' => 'Selecciona el tipo de ajuste...',
+                    'required' => true,
+                    'selected' => 'sumar',
+                    'options' => [
+                        'sumar' => 'Sumar días',
+                        'quitar' => 'Quitar días',
+                    ],
+                ])
+                @endcomponent
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="ajuste-vac-dias" class="block text-sm font-medium text-zinc-900">
+                    Cantidad de días
+                </label>
+                <input
+                    id="ajuste-vac-dias"
+                    name="dias"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Días"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2"
+                />
+            </div>
+        </div>
+
+        <p id="ajuste-vac-vista-previa" class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-zinc-700"></p>
+
+        <div class="space-y-1.5">
+            <label for="ajuste-vac-motivo" class="block text-sm font-medium text-zinc-900">
+                Motivo del ajuste *
+            </label>
+            <textarea
+                id="ajuste-vac-motivo"
+                name="motivo"
+                rows="3"
+                minlength="5"
+                maxlength="500"
+                required
+                placeholder="Indica la razón del ajuste (ej. corrección de saldo, días adicionales por contrato colectivo, descuento administrativo)..."
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2 resize-y"
+            ></textarea>
+        </div>
+    </form>
 @endcomponent
 @endsection
 

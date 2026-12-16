@@ -9,6 +9,7 @@ use App\Services\ExploradorArchivosService;
 use App\Services\VacacionesService;
 use App\Utils\Config;
 use flight\Engine;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -108,6 +109,54 @@ final class DetallesVacacionesController extends BaseController
             ]);
         } catch (Throwable) {
             $this->jsonError('No se pudo consultar el historial de vacaciones del trabajador.', 500);
+        }
+    }
+
+    /**
+     * [POST] Ajusta (suma o quita) días de vacaciones de un período específico del trabajador con motivo obligatorio.
+     */
+    public function ajustarDias(string $empleadoId): void
+    {
+        $idNumerico = (int) $empleadoId;
+        if ($idNumerico <= 0) {
+            $this->jsonError('Identificador de trabajador inválido.', 422);
+            return;
+        }
+
+        $body = $this->app->request()->data->getData();
+        if (!is_array($body)) {
+            $body = [];
+        }
+        $periodoId = isset($body['periodo_vacaciones_id']) && is_numeric($body['periodo_vacaciones_id'])
+            ? (int) $body['periodo_vacaciones_id']
+            : 0;
+        $operacion = is_string($body['operacion'] ?? null) ? trim($body['operacion']) : '';
+        $dias = isset($body['dias']) && is_numeric($body['dias']) ? (int) $body['dias'] : 0;
+        $motivo = is_string($body['motivo'] ?? null) ? trim($body['motivo']) : '';
+
+        if ($periodoId <= 0) {
+            $this->jsonError('Debes seleccionar un año vacacional válido.', 422);
+            return;
+        }
+
+        try {
+            $resultado = $this->vacacionesService->ajustarDiasPeriodo(
+                $idNumerico,
+                $periodoId,
+                $operacion,
+                $dias,
+                $motivo
+            );
+
+            $accionTexto = $resultado['operacion'] === 'sumar' ? 'sumaron' : 'quitaron';
+            $this->jsonOk(
+                $resultado,
+                "Se {$accionTexto} {$resultado['dias_ajustados']} día(s) al período {$resultado['periodo']} correctamente."
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->jsonError($e->getMessage(), 422);
+        } catch (Throwable) {
+            $this->jsonError('No se pudo aplicar el ajuste de días de vacaciones.', 500);
         }
     }
 }

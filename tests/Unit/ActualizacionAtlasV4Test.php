@@ -723,9 +723,9 @@ final class ActualizacionAtlasV4Test extends TestCase
         $detalles = $servicio->listarDetallesGenerales();
 
         self::assertCount(2, $detalles['registros']);
-        // Orden descendente: primero el último registro creado (empleado 2), de último el primero (empleado 1)
-        self::assertSame(2, (int) $detalles['registros'][0]['empleado_id']);
-        self::assertSame(1, (int) $detalles['registros'][1]['empleado_id']);
+        // Orden ascendente: primero el primer registro de la tabla (empleado 1), luego empleado 2
+        self::assertSame(1, (int) $detalles['registros'][0]['empleado_id']);
+        self::assertSame(2, (int) $detalles['registros'][1]['empleado_id']);
 
         $porEmpleado = [];
         foreach ($detalles['registros'] as $filaEmp) {

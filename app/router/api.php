@@ -91,6 +91,7 @@ $router->group('/api', function (Router $router): void {
     $router->get('/vacaciones', [RegistroVacacionesController::class, 'listar']);
     $router->get('/vacaciones/detalles', [DetallesVacacionesController::class, 'listar']);
     $router->get('/vacaciones/historial-empleado/@empleadoId:[0-9]+', [DetallesVacacionesController::class, 'historialEmpleado']);
+    $router->post('/vacaciones/historial-empleado/@empleadoId:[0-9]+/ajustar-dias', [DetallesVacacionesController::class, 'ajustarDias']);
     $router->get('/vacaciones/feriados', [RegistroVacacionesController::class, 'feriados']);
     $router->get('/vacaciones/colectivas/info', [RegistroVacacionesController::class, 'infoColectivas']);
     $router->post('/vacaciones/colectivas/generar', [RegistroVacacionesController::class, 'generarColectivas']);

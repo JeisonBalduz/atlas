@@ -1821,9 +1821,9 @@ final class VacacionesService extends AbstractPrecargaService
         }
 
         $filas = $query
-            ->orderByDesc('pv.periodo_vacaciones_id')
-            ->orderByDesc('pv.periodo')
-            ->limit(2500)
+            ->orderBy('pv.empleado_id', 'asc')
+            ->orderBy('pv.periodo', 'asc')
+            ->orderBy('pv.periodo_vacaciones_id', 'asc')
             ->get();
 
         $empleadoIds = [];
@@ -2101,8 +2101,8 @@ final class VacacionesService extends AbstractPrecargaService
         $hoy = date('Y-m-d');
         $filas = PeriodoVacacionesModel::query()
             ->where('empleado_id', $empleadoId)
-            ->orderByDesc('periodo')
-            ->orderByDesc('periodo_vacaciones_id')
+            ->orderBy('periodo', 'asc')
+            ->orderBy('periodo_vacaciones_id', 'asc')
             ->get([
                 'periodo_vacaciones_id',
                 'periodo',
@@ -2189,5 +2189,191 @@ final class VacacionesService extends AbstractPrecargaService
                 'total_solicitudes' => count($solicitudes),
             ],
         ];
+    }
+
+    /**
+     * Valida y calcula el nuevo balance de un período vacacional tras un ajuste manual (sumar o quitar días).
+     *
+     * Reglas estrictas:
+     * - Operación válida: 'sumar' o 'quitar'.
+     * - Cantidad de días entera positiva (>= 1).
+     * - Motivo obligatorio (mínimo 5 y máximo 500 caracteres).
+     * - Al quitar días, nunca se pueden descontar más días de los pendientes/disponibles del período.
+     *
+     * @return array{
+     *     operacion: 'sumar'|'quitar',
+     *     dias_correspondientes: int,
+     *     dias_disfrutados: int,
+     *     dias_pendientes: int,
+     *     estado_vacaciones: string,
+     *     motivo: string
+     * }
+     */
+    public static function calcularAjusteDiasPeriodo(
+        int $diasCorrespondientes,
+        int $diasDisfrutados,
+        int $diasPendientes,
+        string $estadoActual,
+        int $anio,
+        string $operacion,
+        int $dias,
+        string $motivo
+    ): array {
+        $opNormalizada = strtolower(trim($operacion));
+        if (!in_array($opNormalizada, ['sumar', 'quitar'], true)) {
+            throw new InvalidArgumentException('Debes indicar si deseas sumar o quitar días de vacaciones.');
+        }
+
+        if ($dias <= 0) {
+            throw new InvalidArgumentException('La cantidad de días debe ser un número entero mayor o igual a 1.');
+        }
+
+        $motivoLimpio = trim($motivo);
+        if ($motivoLimpio === '' || mb_strlen($motivoLimpio) < 5) {
+            throw new InvalidArgumentException('El motivo del ajuste es obligatorio y debe tener al menos 5 caracteres.');
+        }
+        if (mb_strlen($motivoLimpio) > 500) {
+            throw new InvalidArgumentException('El motivo del ajuste no puede superar los 500 caracteres.');
+        }
+
+        if ($opNormalizada === 'quitar') {
+            if ($diasPendientes <= 0) {
+                throw new InvalidArgumentException(
+                    "El período {$anio} no tiene días disponibles para quitar."
+                );
+            }
+            if ($dias > $diasPendientes) {
+                throw new InvalidArgumentException(
+                    "No puedes quitar {$dias} día(s) al año {$anio} porque solo tiene {$diasPendientes} día(s) disponibles."
+                );
+            }
+
+            $nuevoPendientes = $diasPendientes - $dias;
+            $nuevoEstado = ($nuevoPendientes === 0 && $estadoActual !== PeriodoVacacionesModel::ESTADO_PRECARGA)
+                ? PeriodoVacacionesModel::ESTADO_TERMINADO
+                : $estadoActual;
+        } else {
+            $maximoSumable = max(0, $diasCorrespondientes - $diasPendientes);
+            if ($maximoSumable <= 0) {
+                throw new InvalidArgumentException(
+                    "El período {$anio} ya alcanzó el máximo de {$diasCorrespondientes} día(s) disponibles."
+                );
+            }
+            if ($dias > $maximoSumable) {
+                throw new InvalidArgumentException(
+                    "No puedes sumar {$dias} día(s) al año {$anio} porque solo faltan {$maximoSumable} día(s) para alcanzar el máximo de {$diasCorrespondientes} días."
+                );
+            }
+
+            $nuevoPendientes = $diasPendientes + $dias;
+            $nuevoEstado = ($estadoActual === PeriodoVacacionesModel::ESTADO_TERMINADO && $nuevoPendientes > 0)
+                ? PeriodoVacacionesModel::ESTADO_PENDIENTE
+                : $estadoActual;
+        }
+
+        return [
+            'operacion' => $opNormalizada,
+            'dias_correspondientes' => $diasCorrespondientes,
+            'dias_disfrutados' => $diasDisfrutados,
+            'dias_pendientes' => $nuevoPendientes,
+            'estado_vacaciones' => $nuevoEstado,
+            'motivo' => $motivoLimpio,
+        ];
+    }
+
+    /**
+     * Aplica un ajuste manual (sumar o quitar días) a un período vacacional del trabajador
+     * y registra el motivo obligatorio en la auditoría del sistema.
+     *
+     * @return array{
+     *     periodo_vacaciones_id: int,
+     *     empleado_id: int,
+     *     periodo: int,
+     *     operacion: string,
+     *     dias_ajustados: int,
+     *     dias_correspondientes: int,
+     *     dias_disfrutados: int,
+     *     dias_pendientes: int,
+     *     estado_vacaciones: string,
+     *     motivo: string
+     * }
+     */
+    public function ajustarDiasPeriodo(
+        int $empleadoId,
+        int $periodoVacacionesId,
+        string $operacion,
+        int $dias,
+        string $motivo
+    ): array {
+        if ($empleadoId <= 0 || $periodoVacacionesId <= 0) {
+            throw new InvalidArgumentException('Identificador de trabajador o período vacacional inválido.');
+        }
+
+        return DB::transaction(function () use ($empleadoId, $periodoVacacionesId, $operacion, $dias, $motivo): array {
+            $periodo = PeriodoVacacionesModel::query()
+                ->where('periodo_vacaciones_id', $periodoVacacionesId)
+                ->where('empleado_id', $empleadoId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($periodo === null) {
+                throw new InvalidArgumentException('El período vacacional seleccionado no pertenece al trabajador o no existe.');
+            }
+
+            $anio = (int) $periodo->periodo;
+            $calculo = self::calcularAjusteDiasPeriodo(
+                (int) $periodo->dias_correspondientes,
+                (int) $periodo->dias_disfrutados,
+                (int) $periodo->dias_pendientes,
+                (string) $periodo->estado_vacaciones,
+                $anio,
+                $operacion,
+                $dias,
+                $motivo
+            );
+
+            $periodo->dias_pendientes = $calculo['dias_pendientes'];
+            $periodo->estado_vacaciones = $calculo['estado_vacaciones'];
+            $periodo->save();
+
+            // Enriquecer el registro de auditoría recién generado por el trigger con el motivo obligatorio.
+            try {
+                $signo = $calculo['operacion'] === 'sumar' ? '+' : '-';
+                $descripcionMotivo = sprintf(
+                    'Ajuste manual de vacaciones (%s%d días) en período %d. Motivo: %s',
+                    $signo,
+                    $dias,
+                    $anio,
+                    $calculo['motivo']
+                );
+
+                $ultimaAuditoriaId = DB::table('auditoria')
+                    ->where('tabla_afectada', 'periodo_vacaciones')
+                    ->where('registro_id', (string) $periodoVacacionesId)
+                    ->orderByDesc('auditoria_id')
+                    ->value('auditoria_id');
+
+                if ($ultimaAuditoriaId !== null) {
+                    DB::table('auditoria')
+                        ->where('auditoria_id', (int) $ultimaAuditoriaId)
+                        ->update(['descripcion' => $descripcionMotivo]);
+                }
+            } catch (\Throwable) {
+                // No bloquear la transacción si el esquema de auditoría no está disponible en entornos de prueba.
+            }
+
+            return [
+                'periodo_vacaciones_id' => $periodoVacacionesId,
+                'empleado_id' => $empleadoId,
+                'periodo' => $anio,
+                'operacion' => $calculo['operacion'],
+                'dias_ajustados' => $dias,
+                'dias_correspondientes' => $calculo['dias_correspondientes'],
+                'dias_disfrutados' => $calculo['dias_disfrutados'],
+                'dias_pendientes' => $calculo['dias_pendientes'],
+                'estado_vacaciones' => $this->resolverEstatusPeriodo($calculo['dias_pendientes'], $calculo['estado_vacaciones']),
+                'motivo' => $calculo['motivo'],
+            ];
+        });
     }
 }

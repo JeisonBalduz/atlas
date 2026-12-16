@@ -19,14 +19,14 @@
 @section('contenido')
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
-    {{-- Card 1 (Bento Marca): Título de Precarga de vacaciones colectivas --}}
-    <header class="col-span-full lg:col-span-8 rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    {{-- Card 1 (Bento Hero Oscura): Título de Precarga de vacaciones colectivas --}}
+    <header class="col-span-full lg:col-span-8 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-                <span>Período <span id="precarga-vac-anio" class="font-bold text-red-600">{{ $info_colectivas['anio'] ?? date('Y') }}</span></span>
+            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Período <span id="precarga-vac-anio" class="font-bold text-red-600">{{ date('Y') }}</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de vacaciones colectivas</h1>
-            <p id="subtitulo-precarga-vacaciones" class="text-sm text-marca-100">
+            <p id="subtitulo-precarga-vacaciones" class="text-sm text-zinc-400">
                 Revisa la nómina activa incluida con {{ $info_colectivas['dias_precarga_aplicados'] ?? 0 }} días colectivos descontados y {{ $info_colectivas['dias_precarga_acumulados'] ?? 0 }} días acumulados por trabajador.
             </p>
         </div>

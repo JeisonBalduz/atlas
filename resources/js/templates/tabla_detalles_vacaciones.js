@@ -58,13 +58,13 @@ export const columnasTablaDetallesVacaciones = () => [
     data: 'dias_disfrutados',
     className: 'text-center',
     defaultContent: '0',
-    render: (valorCelda) => `<span class="font-medium text-zinc-700">${Number(valorCelda ?? 0)}</span>`,
+    render: (valorCelda) => `<span class="font-semibold text-red-600">${Number(valorCelda ?? 0)}</span>`,
   },
   {
     data: 'dias_pendientes',
     className: 'text-center',
     defaultContent: '0',
-    render: (valorCelda) => `<span class="font-semibold text-marca-800">${Number(valorCelda ?? 0)}</span>`,
+    render: (valorCelda) => `<span class="font-semibold text-green-600">${Number(valorCelda ?? 0)}</span>`,
   },
   {
     data: 'estado_vacaciones',
@@ -91,8 +91,8 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
       `<span class="font-bold text-zinc-900">${escaparHtml(String(periodoItem.periodo ?? '—'))}</span>`,
       crearBadge(modalidad, varianteModalidad),
       `<span class="font-semibold text-zinc-900">${Number(periodoItem.dias_correspondientes ?? 0)} días</span>`,
-      `<span>${Number(periodoItem.dias_disfrutados ?? 0)} días</span>`,
-      `<span class="font-semibold text-marca-800">${Number(periodoItem.dias_pendientes ?? 0)} días</span>`,
+      `<span class="font-semibold text-red-600">${Number(periodoItem.dias_disfrutados ?? 0)} días</span>`,
+      `<span class="font-semibold text-green-600">${Number(periodoItem.dias_pendientes ?? 0)} días</span>`,
       crearBadgeEstatus(periodoItem.estado_vacaciones || periodoItem.estatus_disfrute || 'Pendiente'),
     ];
   });
