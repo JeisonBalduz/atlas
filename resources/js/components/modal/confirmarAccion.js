@@ -1,3 +1,8 @@
+import {
+  animarAperturaDialogo,
+  animarCierreDialogo,
+} from '/js/utils/animaciones.js';
+
 const resolutoresPorDialogo = new WeakMap();
 
 /**
@@ -22,6 +27,11 @@ export const crearConfirmadorDialogo = (selector) => {
   if (!dialogo.dataset.confirmadorVinculado) {
     dialogo.dataset.confirmadorVinculado = '1';
 
+    dialogo.addEventListener('cancel', (evento) => {
+      evento.preventDefault();
+      animarCierreDialogo(dialogo, 'cancelar');
+    });
+
     dialogo.addEventListener('close', () => {
       const aceptado = dialogo.returnValue === 'aceptar';
       dialogo.returnValue = '';
@@ -41,12 +51,12 @@ export const crearConfirmadorDialogo = (selector) => {
           evento.clientY <= rect.top + rect.height &&
           rect.left <= evento.clientX &&
           evento.clientX <= rect.left + rect.width;
-        if (!dentro) dialogo.close('cancelar');
+        if (!dentro) animarCierreDialogo(dialogo, 'cancelar');
       });
     }
 
-    btnCancelar?.addEventListener('click', () => dialogo.close('cancelar'));
-    btnAceptar?.addEventListener('click', () => dialogo.close('aceptar'));
+    btnCancelar?.addEventListener('click', () => animarCierreDialogo(dialogo, 'cancelar'));
+    btnAceptar?.addEventListener('click', () => animarCierreDialogo(dialogo, 'aceptar'));
   }
 
   return (opciones = {}) => {
@@ -68,7 +78,9 @@ export const crearConfirmadorDialogo = (selector) => {
     return new Promise((resolve) => {
       resolutoresPorDialogo.set(dialogo, resolve);
       dialogo.returnValue = '';
-      dialogo.showModal();
+      animarAperturaDialogo(dialogo, {
+        disparador: opciones.disparador || null,
+      });
     });
   };
 };

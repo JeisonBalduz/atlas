@@ -29,6 +29,8 @@
         @yield('contenido')
     </main>
     @include('components.templates.estados_modal')
+    {{-- Motor global de animaciones y rastreo de disparadores --}}
+    <script type="module" src="/js/utils/animaciones.js"></script>
     {{-- Controlador global para dropdowns "Opciones" --}}
     <script type="module" src="/js/components/dropdown/dropdownOpciones.js"></script>
     {{-- Inyección de scripts --}}

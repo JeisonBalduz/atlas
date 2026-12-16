@@ -38,7 +38,7 @@
     id="{{ $modalId }}"
     closedby="any"
     aria-labelledby="{{ $modalId }}-titulo"
-    class="m-auto w-[calc(100%-2rem)] {{ $claseTamano }} rounded-2xl border border-slate-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:bg-zinc-900/50 backdrop:backdrop-blur-xs backdrop:overflow-hidden backdrop:overscroll-contain"
+    class="atlas-modal-animado m-auto w-[calc(100%-2rem)] {{ $claseTamano }} rounded-2xl border border-slate-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain"
 >
     {{-- Cabecera del modal --}}
     <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">

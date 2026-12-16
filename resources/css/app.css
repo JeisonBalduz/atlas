@@ -11,12 +11,12 @@
 }
 
 /* ==========================================================================
-   1. Animación Global de Entrada (Bento Grid & Vistas Atlas)
+   1. Animación Global de Entrada y Revelado de Cards (Bento Grid & Vistas Atlas)
    ========================================================================== */
 @keyframes atlas-entrada-suave {
   0% {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 12px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -24,22 +24,18 @@
   }
 }
 
-.atlas-vista-entrada,
-.cascade-enter,
-#main-content > .grid,
-#main-content > form {
-  animation: atlas-entrada-suave 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.atlas-card-scroll-pendiente {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.97);
+  will-change: transform, opacity;
 }
 
-.atlas-vista-entrada > * {
-  animation: atlas-entrada-suave 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.atlas-card-scroll-visible {
+  opacity: 1;
+  transform: none;
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.atlas-vista-entrada > *:nth-child(1) { animation-delay: 20ms; }
-.atlas-vista-entrada > *:nth-child(2) { animation-delay: 55ms; }
-.atlas-vista-entrada > *:nth-child(3) { animation-delay: 90ms; }
-.atlas-vista-entrada > *:nth-child(4) { animation-delay: 125ms; }
-.atlas-vista-entrada > *:nth-child(5) { animation-delay: 155ms; }
 
 /* Garantiza que cualquier card o contenedor con un select desplegado quede por encima de sus hermanos */
 :is(section, article, header, aside, fieldset):has(.custom-select-dropdown:not(.hidden)) {
@@ -51,9 +47,12 @@
   .atlas-vista-entrada,
   .atlas-vista-entrada > *,
   .cascade-enter,
+  .atlas-card-scroll-pendiente,
+  .atlas-card-scroll-visible,
   #main-content > .grid,
   #main-content > form {
     animation: none !important;
+    transition: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
@@ -542,4 +541,47 @@ span.flatpickr-weekday {
   color: #cbd5e1;
   background: transparent;
   border-color: transparent;
+}
+
+/* ==========================================================================
+   5. Animación Fluida de Modales (<dialog>) y Backdrop Sincronizado
+   ========================================================================== */
+dialog.atlas-modal-animado {
+  will-change: transform, opacity;
+}
+
+dialog.atlas-modal-animado::backdrop {
+  background-color: rgba(24, 24, 27, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              backdrop-filter 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              -webkit-backdrop-filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.atlas-modal-animado[open]:not([data-modal-estado="cerrando"])::backdrop {
+  background-color: rgba(24, 24, 27, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  dialog.atlas-modal-animado[open]:not([data-modal-estado="cerrando"])::backdrop {
+    background-color: rgba(24, 24, 27, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+dialog.atlas-modal-animado[data-modal-estado="cerrando"]::backdrop {
+  background-color: rgba(24, 24, 27, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition-duration: 190ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.atlas-modal-animado::backdrop {
+    transition: none !important;
+  }
 }

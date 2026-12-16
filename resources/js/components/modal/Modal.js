@@ -4,6 +4,11 @@ import {
   reiniciarSelectPersonalizado,
 } from "/js/components/select/selectPersonalizado.js";
 import { VARIANTES_BOTON_MODAL } from "/js/components/variantes.js";
+import {
+  animarAperturaDialogo,
+  animarCierreDialogo,
+  animarFilasTabla,
+} from "/js/utils/animaciones.js";
 
 /**
  * Genera una grilla <dl> de tarjetas de detalle estático para el cuerpo del modal.
@@ -33,6 +38,7 @@ const TAMANOS_MODAL = {
   md: "max-w-xl",
   lg: "max-w-3xl",
   xl: "max-w-5xl",
+  "2xl": "max-w-6xl",
 };
 
 /**
@@ -103,22 +109,28 @@ export class Modal {
     this.configurarBotonConfirmar(opciones);
 
     if (!this.dialogo.open) {
-      this.dialogo.showModal();
+      animarAperturaDialogo(this.dialogo, {
+        disparador: opciones.disparador || null,
+      });
     }
 
     if (typeof opciones.alAbrir === "function") {
       opciones.alAbrir(this.dialogo);
     }
 
+    if (this.nodoCuerpo) {
+      animarFilasTabla(this.nodoCuerpo, { retrasoInicial: 170 });
+    }
+
     window.lucide?.createIcons();
   }
 
   /**
-   * Cierra el modal si se encuentra abierto.
+   * Cierra el modal con animación fluida de retorno hacia su disparador.
    */
   cerrar() {
     if (this.dialogo.open) {
-      this.dialogo.close();
+      animarCierreDialogo(this.dialogo);
     }
   }
 
@@ -196,6 +208,7 @@ export class Modal {
     }
     inicializarSelectsPersonalizados(this.nodoCuerpo);
     inicializarCalendariosContenedor(this.nodoCuerpo);
+    animarFilasTabla(this.nodoCuerpo, { retrasoInicial: 80 });
     window.lucide?.createIcons();
   }
 
@@ -260,12 +273,38 @@ export class Modal {
    * Registra los eventos de cierre, confirmación, respaldo de backdrop y limpieza automática al cerrar.
    */
   vincularEventos() {
+    this.dialogo.addEventListener("cancel", (evento) => {
+      evento.preventDefault();
+      this.cerrar();
+    });
+
     this.dialogo.addEventListener("close", () => {
       if (this.reiniciarAlCerrar) {
         this.limpiarEstadoInterno();
       }
       this.reiniciarAlCerrar = true;
     });
+
+    if (this.nodoCuerpo && typeof MutationObserver === "function") {
+      let framePendiente = null;
+      const observadorTablas = new MutationObserver((mutaciones) => {
+        if (!this.dialogo.open) return;
+        const hayFilasNuevas = mutaciones.some((m) =>
+          Array.from(m.addedNodes).some(
+            (nodo) =>
+              nodo instanceof HTMLElement &&
+              (nodo.tagName === "TR" || nodo.tagName === "TABLE" || nodo.querySelector?.("tbody tr")),
+          ),
+        );
+        if (!hayFilasNuevas) return;
+        if (framePendiente) window.cancelAnimationFrame(framePendiente);
+        framePendiente = window.requestAnimationFrame(() => {
+          framePendiente = null;
+          animarFilasTabla(this.nodoCuerpo);
+        });
+      });
+      observadorTablas.observe(this.nodoCuerpo, { childList: true, subtree: true });
+    }
 
     this.dialogo.addEventListener("click", (evento) => {
       if (evento.target.closest("[data-modal-cerrar]")) {

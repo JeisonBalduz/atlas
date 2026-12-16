@@ -1,3 +1,5 @@
+import { animarEntradaElementoPop } from '/js/utils/animaciones.js';
+
 const VARIANTES_ITEM_DROPDOWN = {
   marca: 'text-marca hover:bg-marca-50',
   zinc: 'text-zinc-800 hover:bg-slate-100',
@@ -62,6 +64,7 @@ const posicionarMenuDropdown = (boton, menu) => {
     menu.style.bottom = 'auto';
     menu.style.top = `${rect.bottom + 6}px`;
   }
+  menu.dataset.dropdownAbrirArriba = abrirArriba ? '1' : '0';
 
   return rect.bottom > 0 && rect.top < window.innerHeight;
 };
@@ -175,6 +178,9 @@ export const inicializarDropdownsAcciones = () => {
         }
       }
       posicionarMenuDropdown(disparador, menu);
+      animarEntradaElementoPop(menu, {
+        abrirArriba: menu.dataset.dropdownAbrirArriba === '1',
+      });
       disparador.setAttribute('aria-expanded', 'true');
       window.lucide?.createIcons();
 

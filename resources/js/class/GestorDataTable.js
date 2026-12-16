@@ -5,6 +5,7 @@ import {
   inicializarSelectsPersonalizados,
 } from '/js/components/select/selectPersonalizado.js';
 import { mostrarToast } from '/js/components/toast/toast.js';
+import { animarFilasTabla } from '/js/utils/animaciones.js';
 
 export const IDIOMA_ES = {
   processing: 'Procesando registros...',
@@ -141,6 +142,7 @@ export class GestorDataTable {
     const renderizarIconosTabla = () => {
       asegurarSelectLongitud();
       window.lucide?.createIcons({ root: tablaElemento });
+      animarFilasTabla(tablaElemento);
     };
 
     const configuracion = {

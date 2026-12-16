@@ -9,6 +9,8 @@
  * detrás de tarjetas, filtros o tablas.
  */
 
+import { animarEntradaElementoPop } from '/js/utils/animaciones.js';
+
 const SELECTOR_CONTENEDOR = '[data-dropdown-opciones]';
 const SELECTOR_TRIGGER = '[data-dropdown-trigger]';
 const SELECTOR_MENU = '[data-dropdown-menu]';
@@ -63,6 +65,7 @@ function posicionarMenuFijo(menu, trigger) {
 
   menu.style.left = `${Math.round(left)}px`;
   menu.style.top = `${Math.round(top)}px`;
+  menu.dataset.dropdownAbrirArriba = abrirArriba ? '1' : '0';
 }
 
 /**
@@ -189,6 +192,9 @@ function alternarDropdown(contenedor) {
 
   menu.classList.remove('hidden');
   activarPortalMenu(menu, trigger, contenedor);
+  animarEntradaElementoPop(menu, {
+    abrirArriba: menu.dataset.dropdownAbrirArriba === '1',
+  });
   trigger.setAttribute('aria-expanded', 'true');
   if (chevron) chevron.classList.add('rotate-180');
 }

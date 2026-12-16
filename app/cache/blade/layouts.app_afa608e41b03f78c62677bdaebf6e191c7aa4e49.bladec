@@ -29,6 +29,8 @@
  <?php echo $this->yieldContent('contenido'); ?>
  </main>
  <?php echo $this->runChild('components.templates.estados_modal'); ?>
+ <?php /* Motor global de animaciones y rastreo de disparadores */ ?>
+ <script type="module" src="/js/utils/animaciones.js"></script>
  <?php /* Controlador global para dropdowns "Opciones" */ ?>
  <script type="module" src="/js/components/dropdown/dropdownOpciones.js"></script>
  <?php /* Inyección de scripts */ ?>

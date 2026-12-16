@@ -1,4 +1,5 @@
 import { escaparHtml } from '/js/utils/html.js';
+import { animarFilasTabla } from '/js/utils/animaciones.js';
 
 /**
  * Define la columna 0 estándar con botón chevron para expandir o contraer el historial hijo de cada fila.
@@ -68,6 +69,7 @@ export const vincularFilasDesplegables = ({ tabla, renderSubtabla } = {}) => {
     const filaHija = filaTr.nextElementSibling;
     if (filaHija) {
       window.lucide?.createIcons({ root: filaHija });
+      animarFilasTabla(filaHija);
     }
   });
 };
