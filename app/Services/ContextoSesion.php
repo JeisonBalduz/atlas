@@ -102,7 +102,7 @@ final class ContextoSesion
     /**
      * Obtiene la lista completa de permisos asignados al usuario.
      *
-     * @return array<int, string> Arreglo con los permisos del usuario (vacío si no tiene).
+     * @return array<int, mixed> Arreglo con los permisos del usuario (vacío si no tiene).
      */
     public static function permisos(): array
     {
@@ -110,14 +110,70 @@ final class ContextoSesion
     }
 
     /**
+     * Indica si el usuario autenticado posee el rol Administrador (bypass centralizado).
+     */
+    public static function esAdministrador(): bool
+    {
+        return strtolower(trim((string) (self::role() ?? ''))) === 'administrador';
+    }
+
+    /**
+     * Normaliza y devuelve los nombres de permisos del usuario autenticado.
+     *
+     * @return list<string>
+     */
+    public static function nombresPermisos(): array
+    {
+        $crudos = self::permisos();
+        $nombres = [];
+
+        foreach ($crudos as $item) {
+            if (is_string($item) && $item !== '') {
+                $nombres[] = $item;
+            } elseif (is_array($item) && !empty($item['nombre_permiso']) && is_string($item['nombre_permiso'])) {
+                $nombres[] = $item['nombre_permiso'];
+            } elseif (is_object($item) && !empty($item->nombre_permiso) && is_string($item->nombre_permiso)) {
+                $nombres[] = $item->nombre_permiso;
+            }
+        }
+
+        return array_values(array_unique($nombres));
+    }
+
+    /**
      * Comprueba si el usuario cuenta con un permiso específico.
      *
      * @param string $permiso Nombre del permiso a verificar.
-     * @return bool True si el usuario posee el permiso, false en caso contrario.
+     * @return bool True si el usuario posee el permiso (o es Administrador), false en caso contrario.
      */
     public static function tienePermiso(string $permiso): bool
     {
-        return in_array($permiso, self::permisos(), true);
+        if (self::esAdministrador()) {
+            return true;
+        }
+
+        return in_array($permiso, self::nombresPermisos(), true);
+    }
+
+    /**
+     * Comprueba si el usuario cuenta con al menos uno de los permisos indicados.
+     *
+     * @param list<string> $permisos Lista de permisos aceptados.
+     */
+    public static function tieneAlgunPermiso(array $permisos): bool
+    {
+        if (self::esAdministrador()) {
+            return true;
+        }
+
+        $actuales = self::nombresPermisos();
+        foreach ($permisos as $permiso) {
+            if (in_array($permiso, $actuales, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

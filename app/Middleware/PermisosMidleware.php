@@ -5,61 +5,80 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use App\Services\ContextoSesion;
-use App\Model\VwEmpleadoModel;
 use Flight;
 
 final class PermisosMidleware
 {
+    /** @var list<string> */
+    private array $permisosRequeridos;
 
-    public function __construct(
-        private string $permisoRequerido,
-    ) {}
+    /**
+     * @param string|list<string> $permisosRequeridos
+     */
+    public function __construct(string|array $permisosRequeridos)
+    {
+        $this->permisosRequeridos = is_array($permisosRequeridos)
+            ? array_values($permisosRequeridos)
+            : [$permisosRequeridos];
+    }
 
-    
-    // CREAS EL MÉTODO ESTÁTICO FABRICANTE
     public static function permiso(string $permiso): self
     {
         return new self($permiso);
     }
 
+    /**
+     * @param list<string> $permisos
+     */
+    public static function alguno(array $permisos): self
+    {
+        return new self($permisos);
+    }
+
     public function before(): void
     {
-
-        // Excepción de seguridad: El Administrador tiene acceso total
-        if (ContextoSesion::role() === 'Administrador') {
-            return; // Permite continuar la ejecución
+        if (ContextoSesion::tieneAlgunPermiso($this->permisosRequeridos)) {
+            return;
         }
 
-        $nombrePermiso = array_column(ContextoSesion::permisos(), 'nombre_permiso');
-
-        if (!in_array($this->permisoRequerido, $nombrePermiso, true)) {
-            $this->restriccionAcceso();
-        }
+        $this->restriccionAcceso();
     }
 
     private function restriccionAcceso(): void
     {
+        $request = Flight::request();
+        $esPeticionJson = $request->ajax
+            || str_starts_with($request->url, '/api/')
+            || str_contains(strtolower($request->accept), 'application/json');
 
-        if (Flight::request()->ajax) {
+        $etiquetaPermiso = implode(' o ', $this->permisosRequeridos);
+
+        if ($esPeticionJson) {
             Flight::json([
-                'error'   => 'Acceso denegado',
-                'mensaje' => 'No tienes permisos para realizar esta acción (' . $this->permisoRequerido . ')'
+                'ok' => false,
+                'error' => 'Acceso denegado',
+                'message' => 'No tienes permisos para realizar esta acción (' . $etiquetaPermiso . ')',
             ], 403);
             exit;
         }
 
+        $datos = ContextoSesion::todo();
+        $nombreMostrar = trim((string) ($datos['empleado_nombre'] ?? ''));
+        if ($nombreMostrar === '') {
+            $nombreMostrar = trim((string) ($datos['nombre_usuario'] ?? 'Usuario'));
+        }
+        $rol = trim((string) ($datos['rol'] ?? 'Usuario'));
+        $datos['username'] = $nombreMostrar;
+        $datos['role'] = $rol;
+
         Flight::response()->status(403);
-
-        // Aquí BladeOne guarda el HTML listo dentro de Flight::response()
         Flight::render('layouts.permiso_acceso', [
-            'permisoRequerido' => $this->permisoRequerido,
-            'user' => (object) ContextoSesion::todo(),
-            'cedula' => preg_replace('/^v-/i', '', VwEmpleadoModel::obtenerCedulaId(1))
+            'permisoRequerido' => $etiquetaPermiso,
+            'usuario' => (object) $datos,
+            'es_administrador' => ContextoSesion::esAdministrador(),
+            'permisos_usuario' => ContextoSesion::nombresPermisos(),
         ]);
-
-        // Forzamos el envío INMEDIATO del HTML al navegador
         Flight::response()->send();
-
         exit;
     }
 }
