@@ -19,15 +19,14 @@
 @section('contenido')
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
-    {{-- Card 1 (Bento Marca): Título de Precarga y enlace para volver --}}
-    <header class="col-span-full lg:col-span-8 rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    {{-- Card 1 (Bento Hero Oscura): Título de Precarga --}}
+    <header class="col-span-full lg:col-span-8 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-                <i data-lucide="layers" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span>Bienestar Social · Revisión Previa</span>
+            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                <span>Precarga de beneficios <span class="text-red-600 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de beneficios masivos</h1>
-            <p class="text-sm text-marca-100">Revisa, depura o agrega beneficiarios pendientes antes de confirmar la asignación definitiva y su fecha de aprobación.</p>
+            <p class="text-sm text-zinc-400">Revisa, depura o agrega beneficiarios pendientes antes de confirmar la asignación definitiva y su fecha de aprobación.</p>
         </div>
     </header>
 
@@ -37,7 +36,7 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personas en Precarga</span>
             <span
                 id="badge-estatus-precarga-beneficios"
-                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ ($total_pendientes ?? 0) > 0 ? 'border-yellow-400 bg-yellow-400 text-zinc-900' : 'border-zinc-700 bg-zinc-700 text-white' }}"
+                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ ($total_pendientes ?? 0) > 0 ? 'border-yellow-600 bg-yellow-600 text-white' : 'border-zinc-700 bg-zinc-700 text-white' }}"
             >
                 {{ ($total_pendientes ?? 0) > 0 ? 'Pendiente' : 'Sin precarga activa' }}
             </span>
@@ -203,7 +202,7 @@
     'id' => 'modal-agregar-persona-precarga',
     'titulo' => 'Agregar persona a la precarga',
     'subtitulo' => 'Selecciona un empleado o familiar y el beneficio aplicable.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Asignar beneficio',
     'varianteConfirmar' => 'green',

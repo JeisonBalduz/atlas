@@ -60,7 +60,7 @@
             <span class="inline-flex items-center rounded-md bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">
                 INSERT: <span id="resumen-auditoria-inserts" class="ml-1">{{ $resumen_auditoria['inserts'] ?? 0 }}</span>
             </span>
-            <span class="inline-flex items-center rounded-md bg-yellow-400 px-2 py-0.5 text-xs font-semibold text-zinc-900">
+            <span class="inline-flex items-center rounded-md bg-yellow-600 px-2 py-0.5 text-xs font-semibold text-white">
                 UPDATE: <span id="resumen-auditoria-updates" class="ml-1">{{ $resumen_auditoria['updates'] ?? 0 }}</span>
             </span>
             <span class="inline-flex items-center rounded-md bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">

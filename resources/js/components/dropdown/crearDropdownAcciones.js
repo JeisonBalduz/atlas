@@ -12,7 +12,7 @@ const BADGE_ITEM_DROPDOWN = {
   zinc: 'bg-zinc-900 text-white',
   sky: 'bg-sky-600 text-white',
   green: 'bg-green-600 text-white',
-  yellow: 'bg-yellow-400 text-zinc-900',
+  yellow: 'bg-yellow-600 text-white',
   red: 'bg-red-600 text-white',
 };
 
@@ -116,7 +116,7 @@ export const crearDropdownAcciones = ({
   const listaValida = items.filter(Boolean);
   const claseTrigger =
     variante === 'yellow'
-      ? 'bg-yellow-400 text-zinc-900 hover:bg-yellow-500 focus:ring-yellow-500'
+      ? 'bg-yellow-600 text-white hover:bg-yellow-700 focus:ring-yellow-600'
       : 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900';
 
   const claseChevron = variante === 'yellow' ? 'text-zinc-900' : 'text-zinc-300';

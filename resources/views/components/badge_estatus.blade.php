@@ -29,7 +29,7 @@
         ? [
             'green' => 'bg-green-600 border border-green-600 text-white font-semibold',
             'red' => 'bg-red-600 border border-red-600 text-white font-semibold',
-            'yellow' => 'bg-yellow-400 border border-yellow-400 text-zinc-900 font-semibold',
+            'yellow' => 'bg-yellow-600 border border-yellow-600 text-white font-semibold',
             'sky' => 'bg-sky-600 border border-sky-600 text-white font-semibold',
             'marca' => 'bg-marca border border-marca text-white font-semibold',
             'neutro' => 'bg-zinc-700 border border-zinc-700 text-white font-semibold',

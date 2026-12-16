@@ -26,13 +26,18 @@
             <p class="mt-1 text-sm text-zinc-500">Asocia una nueva carga familiar a un empleado titular con sus datos de filiación.</p>
         </div>
 
-        <a
-            href="/empleado/registros/familiar"
-            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2"
-        >
-            <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-            <span>Volver al listado</span>
-        </a>
+        @component('components.dropdown_opciones', [
+            'id' => 'opciones-registrar-familiar',
+        ])
+            <a
+                href="/empleado/registros/familiar"
+                role="menuitem"
+                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+            >
+                <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                <span>Volver al listado</span>
+            </a>
+        @endcomponent
     </header>
 
     @component('components.alerta_formulario')

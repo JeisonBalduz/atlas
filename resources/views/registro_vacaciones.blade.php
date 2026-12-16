@@ -230,18 +230,6 @@
         'subtitulo' => 'Consulta el estatus de aprobación y el desglose de períodos descontados.',
     ])
         @slot('acciones')
-            @if (!empty($info_colectivas['tiene_precarga_pendiente']))
-                <a
-                    href="/vacaciones/colectivas/precarga"
-                    id="btn-revisar-precarga-colectivas"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
-                >
-                    <i data-lucide="clipboard-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                    <span>Revisar Precarga Colectiva</span>
-                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold leading-none text-zinc-900">{{ $info_colectivas['total_precarga_pendiente'] ?? 0 }}</span>
-                </a>
-            @endif
-
             <div id="contenedor-dropdown-colectivas" class="relative z-40 w-full sm:w-auto">
                 <button
                     type="button"
@@ -258,8 +246,22 @@
                 <div
                     id="menu-dropdown-colectivas"
                     role="menu"
-                    class="hidden absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
+                    class="hidden absolute right-0 mt-2 w-72 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-50"
                 >
+                    @if (!empty($info_colectivas['tiene_precarga_pendiente']))
+                        <a
+                            href="/vacaciones/colectivas/precarga"
+                            id="btn-revisar-precarga-colectivas"
+                            role="menuitem"
+                            class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors border-b border-slate-100 mb-1 pb-2"
+                        >
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="clipboard-check" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                                <span>Revisar Precarga Colectiva</span>
+                            </span>
+                            <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $info_colectivas['total_precarga_pendiente'] ?? 0 }}</span>
+                        </a>
+                    @endif
                     <button
                         type="button"
                         id="opcion-vacaciones-colectivas"
@@ -378,7 +380,7 @@
     'id' => 'modal-accion-vacaciones',
     'titulo' => 'Gestionar solicitud de vacaciones',
     'subtitulo' => 'Actualiza o suspende el disfrute vacacional seleccionado.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
     'varianteConfirmar' => 'green',
@@ -390,7 +392,7 @@
     'id' => 'modal-vacaciones-colectivas',
     'titulo' => 'Vacaciones Colectivas Anuales',
     'subtitulo' => 'Genera la precarga colectiva anual conforme al Contrato Colectivo INCES.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Generar precarga colectiva',
     'varianteConfirmar' => 'green',
@@ -490,7 +492,7 @@
     'id' => 'modal-vacaciones-semana-santa',
     'titulo' => 'Vacaciones de Semana Santa',
     'subtitulo' => 'Descuenta de 1 a 3 días hábiles del período vacacional anual del personal activo.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Cargar Semana Santa',
     'varianteConfirmar' => 'green',

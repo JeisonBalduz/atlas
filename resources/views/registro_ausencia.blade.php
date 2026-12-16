@@ -401,7 +401,7 @@
     'id' => 'modal-detalle-ausencia',
     'titulo' => 'Detalle de ausencia justificada',
     'subtitulo' => 'Información registrada del permiso o reposo médico.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
 ])
 @endcomponent
 
@@ -410,7 +410,7 @@
     'id' => 'modal-accion-ausencia',
     'titulo' => 'Gestionar ausencia justificada',
     'subtitulo' => 'Edita los datos de la ausencia seleccionada.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar cambios',
     'varianteConfirmar' => 'green',

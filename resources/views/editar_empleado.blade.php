@@ -56,22 +56,31 @@
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-                <button type="button"
-                    id="btn-ver-familiares-empleado"
-                    data-empleado-id="{{ $empleado->empleado_id ?? '' }}"
-                    data-codigo-empleado="{{ $empleado->codigo_empleado ?? '' }}"
-                    data-cedula-empleado="{{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}"
-                    data-nombre-empleado="{{ trim(($persona->primer_nombre ?? '') . ' ' . ($persona->segundo_nombre ?? '') . ' ' . ($persona->primer_apellido ?? '') . ' ' . ($persona->segundo_apellido ?? '')) }}"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 focus:ring-offset-zinc-950 cursor-pointer">
-                    <i data-lucide="heart-handshake" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Familiares</span>
-                </button>
-
-                <a href="/empleado/registros"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 focus:ring-offset-zinc-950">
-                    <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Volver a Empleados</span>
-                </a>
+                @component('components.dropdown_opciones', [
+                    'id' => 'opciones-editar-empleado',
+                ])
+                    <button
+                        type="button"
+                        id="btn-ver-familiares-empleado"
+                        role="menuitem"
+                        data-empleado-id="{{ $empleado->empleado_id ?? '' }}"
+                        data-codigo-empleado="{{ $empleado->codigo_empleado ?? '' }}"
+                        data-cedula-empleado="{{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}"
+                        data-nombre-empleado="{{ trim(($persona->primer_nombre ?? '') . ' ' . ($persona->segundo_nombre ?? '') . ' ' . ($persona->primer_apellido ?? '') . ' ' . ($persona->segundo_apellido ?? '')) }}"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="heart-handshake" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                        <span>Familiares</span>
+                    </button>
+                    <a
+                        href="/empleado/registros"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                    >
+                        <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                        <span>Volver a Empleados</span>
+                    </a>
+                @endcomponent
             </div>
         </header>
 
@@ -662,7 +671,7 @@
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <span id="badge-contador-obligatorios"
-                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'border-green-600 bg-green-600 text-white' : 'border-yellow-400 bg-yellow-400 text-zinc-900' }}">
+                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold {{ $resumenDoc['completos'] ? 'border-green-600 bg-green-600 text-white' : 'border-yellow-600 bg-yellow-600 text-white' }}">
                         <i data-lucide="{{ $resumenDoc['completos'] ? 'check-circle-2' : 'file-warning' }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span id="texto-contador-obligatorios">Obligatorios vigentes: {{ $resumenDoc['obligatorios_cargados'] }} / {{ $resumenDoc['obligatorios_total'] }}</span>
                     </span>

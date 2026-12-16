@@ -5,7 +5,7 @@
 export const ESTILOS_BADGE = {
   green: 'bg-green-600 border border-green-600 text-white font-semibold',
   red: 'bg-red-600 border border-red-600 text-white font-semibold',
-  yellow: 'bg-yellow-400 border border-yellow-400 text-zinc-900 font-semibold',
+  yellow: 'bg-yellow-600 border border-yellow-600 text-white font-semibold',
   sky: 'bg-sky-600 border border-sky-600 text-white font-semibold',
   marca: 'bg-marca border border-marca text-white font-semibold',
   neutro: 'bg-zinc-700 border border-zinc-700 text-white font-semibold',
@@ -52,7 +52,7 @@ export const VARIANTES_BOTON_ACCION = {
   marca: 'bg-marca hover:bg-marca-700 text-white focus:ring-marca-500',
   red: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
   green: 'bg-green-600 hover:bg-green-700 text-white focus:ring-green-500',
-  yellow: 'bg-yellow-400 hover:bg-yellow-500 text-zinc-900 focus:ring-yellow-500',
+  yellow: 'bg-yellow-600 hover:bg-yellow-700 text-white focus:ring-yellow-600',
   sky: 'bg-sky-600 hover:bg-sky-700 text-white focus:ring-sky-500',
   secundario: 'bg-slate-200 hover:bg-slate-300 text-zinc-900 focus:ring-marca-500',
 };

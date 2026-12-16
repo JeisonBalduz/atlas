@@ -305,7 +305,7 @@
     'id' => 'modal-detalle-asistencia',
     'titulo' => 'Detalle de jornada laboral',
     'subtitulo' => 'Información registrada en el control de asistencia.',
-    'tamano' => 'md',
+    'tamano' => 'lg',
 ])
 @endcomponent
 @endsection

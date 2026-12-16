@@ -41,10 +41,10 @@ export const actualizarBadgesContadoresRecaudos = ({
   if (badgeObligatoriosEl) {
     badgeObligatoriosEl.classList.toggle('border-green-600', completos);
     badgeObligatoriosEl.classList.toggle('bg-green-600', completos);
-    badgeObligatoriosEl.classList.toggle('text-white', completos);
-    badgeObligatoriosEl.classList.toggle('border-yellow-400', !completos);
-    badgeObligatoriosEl.classList.toggle('bg-yellow-400', !completos);
-    badgeObligatoriosEl.classList.toggle('text-zinc-900', !completos);
+    badgeObligatoriosEl.classList.toggle('border-yellow-600', !completos);
+    badgeObligatoriosEl.classList.toggle('bg-yellow-600', !completos);
+    badgeObligatoriosEl.classList.add('text-white');
+    badgeObligatoriosEl.classList.remove('text-zinc-900', 'border-yellow-400', 'bg-yellow-400');
   }
 };
 

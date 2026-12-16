@@ -22,7 +22,7 @@
         'secundario' => 'bg-slate-200 text-zinc-900 hover:bg-slate-300 focus:ring-marca-500',
         'green' => 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
         'red' => 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-        'yellow' => 'bg-yellow-400 text-zinc-900 hover:bg-yellow-500 focus:ring-yellow-500',
+        'yellow' => 'bg-yellow-600 text-white hover:bg-yellow-700 focus:ring-yellow-600',
         'sky' => 'bg-sky-600 text-white hover:bg-sky-700 focus:ring-sky-500',
     ];
 

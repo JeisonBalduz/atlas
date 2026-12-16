@@ -25,13 +25,19 @@
             <p class="text-sm text-zinc-400">Consulta los documentos cargados y faltantes de cada empleado y sube o actualiza recaudos individualmente.</p>
         </div>
 
-        <a
-            href="/archivos"
-            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-100 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950 shrink-0"
-        >
-            <i data-lucide="folder-tree" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-            <span>Ir al Explorador</span>
-        </a>
+        @component('components.dropdown_opciones', [
+            'id' => 'opciones-cargar-archivos',
+            'claseContenedor' => 'shrink-0',
+        ])
+            <a
+                href="/archivos"
+                role="menuitem"
+                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+            >
+                <i data-lucide="folder-tree" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                <span>Ir al Explorador</span>
+            </a>
+        @endcomponent
     </header>
 
     {{-- Barra de búsqueda de trabajador --}}
@@ -84,7 +90,7 @@
     <section id="panel-carga-recaudos" class="hidden col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
         <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div class="flex flex-wrap items-center gap-2.5">
-                <span id="badge-contador-obligatorios" class="inline-flex items-center gap-1.5 rounded-full border border-yellow-400 bg-yellow-400 px-3 py-1 text-xs font-semibold text-zinc-900">
+                <span id="badge-contador-obligatorios" class="inline-flex items-center gap-1.5 rounded-full border border-yellow-600 bg-yellow-600 px-3 py-1 text-xs font-semibold text-white">
                     <span id="texto-contador-obligatorios">Obligatorios vigentes: 0 / 0</span>
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-green-600 bg-green-600 px-3 py-1 text-xs font-semibold text-white">

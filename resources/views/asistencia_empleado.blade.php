@@ -33,7 +33,7 @@
                 </span>
                 <span
                     id="badge-estado-marcaje"
-                    class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold {{ $tieneSalidaPendiente ? 'bg-yellow-400 text-zinc-900' : ($jornadaCompletadaHoy ? 'bg-green-600 text-white' : 'bg-zinc-700 text-white') }}"
+                    class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold {{ $tieneSalidaPendiente ? 'bg-yellow-600 text-white' : ($jornadaCompletadaHoy ? 'bg-green-600 text-white' : 'bg-zinc-700 text-white') }}"
                 >
                     {{ $tieneSalidaPendiente ? 'En jornada' : ($jornadaCompletadaHoy ? 'Jornada completada hoy' : 'Fuera de jornada') }}
                 </span>

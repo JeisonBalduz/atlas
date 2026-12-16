@@ -29,6 +29,8 @@
  <?php echo $this->yieldContent('contenido'); ?>
  </main>
  <?php echo $this->runChild('components.templates.estados_modal'); ?>
+ <?php /* Controlador global para dropdowns "Opciones" */ ?>
+ <script type="module" src="/js/components/dropdown/dropdownOpciones.js"></script>
  <?php /* Inyección de scripts */ ?>
  <?php echo  $this->CompileStackFinal('scripts'); ?>
  <script>

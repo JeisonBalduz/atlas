@@ -20,6 +20,7 @@
         'md' => 'max-w-xl',
         'lg' => 'max-w-3xl',
         'xl' => 'max-w-5xl',
+        '2xl' => 'max-w-6xl',
     ];
     $claseTamano = $tamanos[$tamano ?? 'md'] ?? $tamanos['md'];
 
@@ -61,7 +62,7 @@
     </header>
 
     {{-- Cuerpo principal del modal --}}
-    <div data-modal-cuerpo class="max-h-[70vh] overflow-y-auto px-6 py-5">
+    <div data-modal-cuerpo class="max-h-[78vh] overflow-y-auto px-6 py-5">
         {!! $slot ?? '' !!}
     </div>
 

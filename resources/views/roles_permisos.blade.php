@@ -67,20 +67,27 @@
         'subtitulo' => 'Selecciona un rol para configurar sus permisos.',
     ])
         @slot('acciones')
-            <a href="/usuarios"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
-                <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Ir a Usuarios</span>
-            </a>
-
-            <button
-                type="button"
-                id="btn-nuevo-rol"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-            >
-                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Nuevo Rol</span>
-            </button>
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-roles-permisos',
+            ])
+                <a
+                    href="/usuarios"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Ir a Usuarios</span>
+                </a>
+                <button
+                    type="button"
+                    id="btn-nuevo-rol"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                    <i data-lucide="plus" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                    <span>Nuevo Rol</span>
+                </button>
+            @endcomponent
         @endslot
         <table id="tabla-roles" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
@@ -167,7 +174,7 @@
     'id' => 'modal-formulario-rol',
     'titulo' => 'Nuevo rol',
     'subtitulo' => 'Define el nombre del rol institucional.',
-    'tamano' => 'sm',
+    'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Guardar rol',
     'varianteConfirmar' => 'green',

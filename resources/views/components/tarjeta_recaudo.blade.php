@@ -18,7 +18,7 @@
                 @if ($cargado)
                     <span class="inline-flex items-center rounded-md bg-green-600 px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">Vigente</span>
                 @elseif ($obligatorio)
-                    <span class="inline-flex items-center rounded-md bg-yellow-400 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 whitespace-nowrap">Obligatorio</span>
+                    <span class="inline-flex items-center rounded-md bg-yellow-600 px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">Obligatorio</span>
                 @else
                     <span class="inline-flex items-center rounded-md bg-zinc-700 px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">Opcional</span>
                 @endif

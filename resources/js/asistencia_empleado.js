@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? 'Jornada completada hoy'
           : 'Fuera de jornada';
       badgeEstado.className = salidaPendiente
-        ? 'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-yellow-400 text-zinc-900'
+        ? 'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-yellow-600 text-white'
         : completadaHoy
           ? 'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-green-600 text-white'
           : 'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-zinc-700 text-white';

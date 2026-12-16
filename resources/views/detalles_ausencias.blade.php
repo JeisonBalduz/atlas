@@ -74,11 +74,18 @@
         'subtitulo' => 'Despliega cada trabajador para revisar todos sus permisos, reposos, prórrogas y vinculación con familiares.',
     ])
         @slot('acciones')
-            <a href="/ausencia"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
-                <i data-lucide="arrow-left" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Permisos y Reposos</span>
-            </a>
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-detalles-ausencias',
+            ])
+                <a
+                    href="/ausencia"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Volver a Permisos y Reposos</span>
+                </a>
+            @endcomponent
         @endslot
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div>
@@ -243,7 +250,7 @@
     'id' => 'modal-historial-ausencia-detalle',
     'titulo' => 'Historial',
     'subtitulo' => 'Trazabilidad cronológica completa del permiso o reposo seleccionado.',
-    'tamano' => 'lg',
+    'tamano' => 'xl',
     'textoCancelar' => 'Cerrar',
 ])
     <div id="contenido-modal-historial-ausencia" class="space-y-3"></div>

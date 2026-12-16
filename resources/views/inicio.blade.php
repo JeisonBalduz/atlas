@@ -30,15 +30,26 @@
             </p>
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto cascade-enter" style="animation-delay: 0.2s;">
-            <a href="/empleado/registrar/familiar"
-                class="w-full sm:w-auto px-5 py-2.5 bg-zinc-900 text-white text-sm font-medium rounded-xl hover:bg-zinc-800 hover:-translate-y-0.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
-                Asignar Familiar
-            </a>
-            <a href="/empleado/registrar"
-                class="w-full sm:w-auto px-5 py-2.5 bg-marca text-white text-sm font-medium rounded-xl hover:bg-marca-700 hover:-translate-y-0.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                <span>Registrar Empleado</span>
-            </a>
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-inicio-header',
+            ])
+                <a
+                    href="/empleado/registrar/familiar"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="users" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Asignar Familiar</span>
+                </a>
+                <a
+                    href="/empleado/registrar"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="user-plus" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                    <span>Registrar Empleado</span>
+                </a>
+            @endcomponent
         </div>
     </header>
 
@@ -229,9 +240,20 @@
         'mostrarRefrescar' => false,
     ])
         @slot('acciones')
-            <button type="button" id="btn-ver-usuarios" class="w-full sm:w-auto rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
-                Ver todos
-            </button>
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-inicio-usuarios',
+                'anchoMenu' => 'w-56',
+            ])
+                <button
+                    type="button"
+                    id="btn-ver-usuarios"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                    <i data-lucide="users" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                    <span>Ver todos</span>
+                </button>
+            @endcomponent
         @endslot
         <table class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">

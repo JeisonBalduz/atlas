@@ -67,20 +67,27 @@
         'subtitulo' => 'Busca por trabajador, cédula o usuario y filtra por estado.',
     ])
         @slot('acciones')
-            <a href="/roles-permisos"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-zinc-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
-                <i data-lucide="key-round" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Roles y Permisos</span>
-            </a>
-
-            <button
-                type="button"
-                id="btn-crear-usuario"
-                class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-            >
-                <i data-lucide="user-plus" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Crear</span>
-            </button>
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-usuarios',
+            ])
+                <a
+                    href="/roles-permisos"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="key-round" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Roles y Permisos</span>
+                </a>
+                <button
+                    type="button"
+                    id="btn-crear-usuario"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                    <i data-lucide="user-plus" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                    <span>Crear</span>
+                </button>
+            @endcomponent
         @endslot
         <div class="flex flex-wrap items-center justify-end gap-2.5 mb-4">
             <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por estado">
@@ -213,7 +220,7 @@
     'id' => 'modal-estatus-usuario',
     'titulo' => 'Cambiar estatus',
     'subtitulo' => '',
-    'tamano' => 'sm',
+    'tamano' => 'md',
     'textoCancelar' => 'Cancelar',
     'textoConfirmar' => 'Confirmar',
     'varianteConfirmar' => 'red',
