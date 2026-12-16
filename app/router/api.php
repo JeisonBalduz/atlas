@@ -217,8 +217,16 @@ $router->group('/api', function (Router $router): void {
     // --- Póliza HCM (Hospitalización, Cirugía y Maternidad) ---
     $router->get('/hcm', [HcmController::class, 'listar'])
         ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
+    $router->post('/hcm', [HcmController::class, 'store'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.crear'));
+    $router->post('/hcm/estatus/@id:[0-9]+', [HcmController::class, 'cambiarEstatus'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.aprobar'));
+    $router->post('/hcm/excluir/@id:[0-9]+', [HcmController::class, 'excluir'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.excluir'));
     $router->get('/hcm/empleado/@id:[0-9]+/familiares', [HcmController::class, 'familiaresEmpleado'])
         ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
+    $router->get('/hcm/empleado/@id:[0-9]+/historial', [HcmController::class, 'historial'])
+        ->addMiddleware(PermisosMidleware::permiso('hcm.historial'));
 
     // --- Seguridad: Usuarios, Roles y Permisos ---
     $router->get('/usuarios', [UsuariosController::class, 'listar'])

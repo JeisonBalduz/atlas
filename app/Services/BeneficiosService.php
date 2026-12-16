@@ -22,13 +22,16 @@ final class BeneficiosService extends AbstractPrecargaService
 {
     private UtilidadesService $utilidades;
     private ElegibilidadBeneficiosService $elegibilidadService;
+    private HcmService $hcmService;
 
     public function __construct(
         ?UtilidadesService $utilidades = null,
-        ?ElegibilidadBeneficiosService $elegibilidadService = null
+        ?ElegibilidadBeneficiosService $elegibilidadService = null,
+        ?HcmService $hcmService = null
     ) {
         $this->utilidades = $utilidades ?? new UtilidadesService();
         $this->elegibilidadService = $elegibilidadService ?? new ElegibilidadBeneficiosService();
+        $this->hcmService = $hcmService ?? new HcmService();
     }
 
     /**
@@ -648,6 +651,7 @@ final class BeneficiosService extends AbstractPrecargaService
 
         $this->validarBeneficioActivo($beneficioId);
         $this->validarDestinatarioBeneficio($personaId, $beneficioId, $tipoFiltro);
+        $this->hcmService->validarPersonaIncorporadaParaBeneficio($personaId);
 
         $motivoRechazo = $this->elegibilidadService->evaluarElegibilidadIndividual($personaId, $beneficioId, true, $tipoFiltro);
         if ($motivoRechazo !== null) {
@@ -821,6 +825,8 @@ final class BeneficiosService extends AbstractPrecargaService
         bool $requiereUploadHttp = true,
         ?int $estatus = null
     ): DetalleBeneficioModel {
+        $this->hcmService->validarPersonaIncorporadaParaBeneficio($personaId);
+
         $normalizados = $this->validarYNormalizarSolicitud(
             $personaId,
             $beneficioId,

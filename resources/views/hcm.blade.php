@@ -100,11 +100,11 @@
     {{-- Columna 1: Formulario de Incorporación por Lote (Titular + Familiares) --}}
     <section class="col-span-full lg:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
         <header class="mb-5">
-            <h2 class="text-lg font-semibold text-zinc-900">Incorporación por Lote</h2>
+            <h2 class="text-lg font-semibold text-zinc-900">Registro de póliza de HCM</h2>
             <p class="text-sm text-zinc-500">Selecciona al trabajador titular y marca uno o varios familiares registrados para incorporarlos juntos al HCM.</p>
         </header>
 
-        <form id="formulario-hcm-lote" class="space-y-5" novalidate>
+        <form id="formulario-hcm-lote" enctype="multipart/form-data" class="space-y-5" novalidate>
             @component('components.alerta_formulario')
             @endcomponent
 
@@ -164,6 +164,20 @@
                     <span>Recaudos Documentales HCM</span>
                 </div>
                 <div id="hcm-lista-recaudos-dinamicos" class="space-y-2 text-xs text-zinc-500"></div>
+            </div>
+
+            {{-- Documento soporte opcional sincronizado automáticamente al Expediente --}}
+            <div>
+                <label for="hcm_documento_soporte" class="block text-sm font-medium text-zinc-700 mb-1.5">
+                    Documento soporte inicial <span class="text-xs font-normal text-zinc-400">(opcional · se guarda en Expediente)</span>
+                </label>
+                <input
+                    type="file"
+                    id="hcm_documento_soporte"
+                    name="documento_soporte"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-zinc-800 hover:file:bg-slate-200 cursor-pointer transition-all"
+                >
             </div>
 
             {{-- Observaciones opcionales --}}
@@ -276,6 +290,117 @@
     'tamano' => 'lg',
     'textoCancelar' => 'Cerrar',
 ])
+@endcomponent
+
+{{-- Modal Fase 3: Confirmación de Caracas (INCORPORADO / EXCLUIDO con documento obligatorio) --}}
+@component('components.modal', [
+    'id' => 'modal-hcm-caracas',
+    'titulo' => 'Respuesta de Caracas · Cambio de Estatus',
+    'subtitulo' => 'Adjunta obligatoriamente el documento oficial emitido por Caracas para confirmar el cambio.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Confirmar con Documento',
+    'varianteConfirmar' => 'green',
+])
+    <form id="form-hcm-caracas" enctype="multipart/form-data" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <div>
+            <label for="caracas_dthcm_id" class="block text-sm font-medium text-zinc-700 mb-1.5">Integrante en trámite</label>
+            <select id="caracas_dthcm_id" name="dthcm_id"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20"></select>
+        </div>
+
+        <div id="caracas-resumen-transicion" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-zinc-700"></div>
+
+        <label id="caracas-wrap-lote" class="hidden flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-zinc-700 cursor-pointer">
+            <input type="checkbox" id="caracas_aplicar_lote" name="aplicar_lote" value="1" checked
+                class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500 cursor-pointer">
+            <span>Aplicar esta confirmación de Caracas a todos los integrantes pendientes del mismo lote</span>
+        </label>
+
+        <div>
+            <label for="caracas_documento" class="block text-sm font-medium text-zinc-700 mb-1.5">
+                Documento oficial de Caracas <span class="text-red-600 font-semibold">(obligatorio)</span>
+            </label>
+            <input type="file" id="caracas_documento" name="documento_caracas" accept=".pdf,.jpg,.jpeg,.png,.webp" required
+                class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-marca file:px-3 py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-marca-700 cursor-pointer">
+            <p class="mt-1 text-[11px] text-zinc-500">Se guardará y vinculará automáticamente en el Expediente del trabajador.</p>
+        </div>
+
+        <div>
+            <label for="caracas_observaciones" class="block text-sm font-medium text-zinc-700 mb-1.5">Observaciones (opcional)</label>
+            <textarea id="caracas_observaciones" name="observaciones" rows="2"
+                placeholder="Número de oficio, fecha de recepción de Caracas u observaciones..."
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20"></textarea>
+        </div>
+    </form>
+@endcomponent
+
+{{-- Modal Fase 3: Historial Inmutable HCM --}}
+@component('components.modal', [
+    'id' => 'modal-hcm-historial',
+    'titulo' => 'Historial de Movimientos HCM',
+    'subtitulo' => 'Trazabilidad completa de incorporaciones, confirmaciones de Caracas y exclusiones.',
+    'tamano' => 'xl',
+    'textoCancelar' => 'Cerrar',
+])
+@endcomponent
+
+{{-- Modal Fase 4: Solicitud de Exclusión HCM --}}
+@component('components.modal', [
+    'id' => 'modal-hcm-exclusion',
+    'titulo' => 'Solicitar Exclusión de Póliza HCM',
+    'subtitulo' => 'Adjunta los recaudos obligatorios según el motivo de exclusión.',
+    'tamano' => 'md',
+    'textoCancelar' => 'Cancelar',
+    'textoConfirmar' => 'Registrar Exclusión',
+    'varianteConfirmar' => 'red',
+])
+    <form id="form-hcm-exclusion" enctype="multipart/form-data" class="space-y-4" novalidate>
+        @component('components.alerta_formulario')
+        @endcomponent
+
+        <input type="hidden" id="exclusion_dthcm_id" name="dthcm_id" value="">
+
+        <div id="exclusion-info-persona" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-zinc-700"></div>
+
+        <div>
+            <label for="exclusion_motivo" class="block text-sm font-medium text-zinc-700 mb-1.5">Motivo de exclusión</label>
+            <select id="exclusion_motivo" name="motivo_exclusion"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20">
+                @foreach (($motivos_exclusion ?? []) as $claveMotivo => $etiquetaMotivo)
+                    <option value="{{ $claveMotivo }}">{{ $etiquetaMotivo }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div id="exclusion-wrap-doc-respaldo">
+            <label id="exclusion-label-doc-respaldo" for="exclusion_doc_respaldo" class="block text-sm font-medium text-zinc-700 mb-1.5">
+                Acta de Divorcio <span class="text-red-600 font-semibold">(obligatorio)</span>
+            </label>
+            <input type="file" id="exclusion_doc_respaldo" name="documento_respaldo" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer">
+        </div>
+
+        <div>
+            <label for="exclusion_exposicion_texto" class="block text-sm font-medium text-zinc-700 mb-1.5">
+                Exposición de motivos <span class="text-red-600 font-semibold">(obligatorio)</span>
+            </label>
+            <textarea id="exclusion_exposicion_texto" name="exposicion_motivos" rows="3"
+                placeholder="Describe detalladamente el motivo de la exclusión para la remisión a Caracas..."
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20"></textarea>
+        </div>
+
+        <div>
+            <label for="exclusion_doc_exposicion" class="block text-sm font-medium text-zinc-700 mb-1.5">
+                Adjuntar Exposición de motivos firmada <span class="text-xs font-normal text-zinc-400">(opcional si se redacta arriba)</span>
+            </label>
+            <input type="file" id="exclusion_doc_exposicion" name="documento_exposicion" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 py-1.5 file:text-xs file:font-semibold file:text-zinc-800 hover:file:bg-slate-200 cursor-pointer">
+        </div>
+    </form>
 @endcomponent
 @endsection
 

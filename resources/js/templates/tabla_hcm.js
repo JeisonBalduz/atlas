@@ -196,3 +196,73 @@ export const renderModalFamiliaresHcm = (registro) => {
     </div>
   `;
 };
+
+/**
+ * Construye el HTML de la tabla cronológica del Historial HCM (Fase 3).
+ *
+ * @param {Array<Object>} eventos
+ * @returns {string}
+ */
+export const renderModalHistorialHcm = (eventos = []) => {
+  if (!Array.isArray(eventos) || eventos.length === 0) {
+    return `
+      <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+        <i data-lucide="history" class="mx-auto h-8 w-8 text-zinc-300 mb-2" aria-hidden="true"></i>
+        <p class="text-sm font-semibold text-zinc-700">Sin movimientos registrados</p>
+        <p class="mt-1 text-xs text-zinc-500">Aún no existen eventos en el historial HCM de este trabajador.</p>
+      </div>
+    `;
+  }
+
+  const filasHtml = eventos
+    .map((ev) => {
+      const transicion = ev.estatus_anterior
+        ? `${renderBadgeEstatusHcm(ev.estatus_anterior)} <span class="mx-1 text-zinc-400">→</span> ${renderBadgeEstatusHcm(ev.estatus_nuevo)}`
+        : renderBadgeEstatusHcm(ev.estatus_nuevo);
+
+      const docHtml = ev.documento
+        ? `<a href="${escaparHtml(ev.documento.url_descarga)}" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-1 rounded-lg bg-marca px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-marca-700 transition-colors">
+              <i data-lucide="file-down" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              <span>Ver soporte</span>
+           </a>`
+        : '<span class="text-xs text-zinc-400">—</span>';
+
+      return `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="px-3 py-3 text-xs text-zinc-600 whitespace-nowrap">${escaparHtml(ev.fecha_evento || '—')}</td>
+          <td class="px-3 py-3">
+            <p class="text-xs font-semibold text-zinc-900">${escaparHtml(ev.afiliado_nombre || '—')}</p>
+            <p class="text-[11px] text-zinc-500">${escaparHtml(ev.tipo_afiliacion || '')}${ev.lote_codigo ? ' · ' + escaparHtml(ev.lote_codigo) : ''}</p>
+          </td>
+          <td class="px-3 py-3 whitespace-nowrap">${transicion}</td>
+          <td class="px-3 py-3 text-xs text-zinc-700 max-w-xs">
+            <p class="font-medium text-zinc-900">${escaparHtml(ev.motivo || ev.accion || '—')}</p>
+            ${ev.observaciones ? `<p class="mt-0.5 text-[11px] text-zinc-500">${escaparHtml(ev.observaciones)}</p>` : ''}
+            <p class="mt-0.5 text-[11px] text-zinc-400">Por: ${escaparHtml(ev.usuario || 'Sistema')}</p>
+          </td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">${docHtml}</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table class="w-full text-left border-collapse">
+        <thead class="border-b border-slate-200 bg-slate-50">
+          <tr>
+            <th class="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Fecha</th>
+            <th class="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Afiliado</th>
+            <th class="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Transición</th>
+            <th class="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Motivo / Responsable</th>
+            <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-zinc-500">Documento</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${filasHtml}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
