@@ -57,9 +57,9 @@ const renderListaVerticalHistorial = (periodos = [], resumen = {}, solicitudes =
     nodoLista.innerHTML = periodos
       .map((periodoItem) => {
         const badgeModalidad = periodoItem.es_colectiva
-          ? crearBadge('Vacación Colectiva', 'sky')
+          ? crearBadge('Vacación Colectiva', 'marca')
           : periodoItem.es_semana_santa
-            ? crearBadge('Semana Santa', 'yellow')
+            ? crearBadge('Semana Santa', 'marca')
             : crearBadge('Vacación Individual', 'marca');
         const tieneFechas = Boolean(periodoItem.fecha_inicio || periodoItem.fecha_fin);
         const textoFechas = tieneFechas

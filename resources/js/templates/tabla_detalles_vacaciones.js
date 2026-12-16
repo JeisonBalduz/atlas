@@ -86,10 +86,9 @@ export const renderSubtablaHistorialVacaciones = (registroEmpleado = {}) => {
 
   const filasPeriodos = periodos.map((periodoItem) => {
     const modalidad = periodoItem.modalidad || (periodoItem.es_colectiva ? 'Colectiva' : periodoItem.es_semana_santa ? 'Semana Santa' : 'Individual');
-    const varianteModalidad = modalidad === 'Colectiva' ? 'sky' : modalidad === 'Semana Santa' ? 'yellow' : 'marca';
     return [
       `<span class="font-bold text-zinc-900">${escaparHtml(String(periodoItem.periodo ?? '—'))}</span>`,
-      crearBadge(modalidad, varianteModalidad),
+      crearBadge(modalidad, 'marca'),
       `<span class="font-semibold text-zinc-900">${Number(periodoItem.dias_correspondientes ?? 0)} días</span>`,
       `<span class="font-semibold text-red-600">${Number(periodoItem.dias_disfrutados ?? 0)} días</span>`,
       `<span class="font-semibold text-green-600">${Number(periodoItem.dias_pendientes ?? 0)} días</span>`,
