@@ -1,6 +1,6 @@
 {{-- HEADER FLUÍDO  --}}
 
-<header class="relative z-40 flex items-center justify-between gap-4 mb-10 bg-white p-2 rounded-2xl shadow-[0_15px_30px_rgba(0,0,0,0.05)] mx-auto max-w-400">
+<header class="relative z-40 flex items-center justify-between gap-4 mb-10 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-[0_15px_30px_rgba(0,0,0,0.05)] w-full">
     {{-- Izquierda: Hamburguesa (Toggle Sidebar) y Logo --}}
     <div class="flex items-center gap-4 shrink-0">
         <button id="hamburger-btn"

@@ -20,7 +20,7 @@
 @section('contenido')
 
 {{-- BENTO GRID 12 COLUMNAS (ATLAS PATTERN) --}}
-<div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 mx-auto max-w-400">
+<div class="w-full max-w-none grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
     {{-- CABECERA --}}
     <header class="col-span-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6 mb-2 sm:mb-4">
         <div>
