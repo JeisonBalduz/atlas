@@ -28,7 +28,7 @@ export const columnasTablaUsuarios = () => [
   {
     data: 'nombre_usuario',
     defaultContent: '—',
-    render: (valorCelda) => `<span class="font-semibold text-zinc-900">@${valorCelda || '—'}</span>`,
+    render: (valorCelda) => `<span class="font-semibold text-zinc-900">${valorCelda || '—'}</span>`,
   },
   {
     data: 'rol',

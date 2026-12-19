@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const abrirModalPermisosUsuario = async (usuario) => {
     modalGestion.abrir({
-      titulo: `Permisos asignados · @${usuario.nombre_usuario}`,
+      titulo: `Permisos asignados · ${usuario.nombre_usuario}`,
       subtitulo: `${usuario.nombre_completo} · Rol ${usuario.rol}`,
       contenidoNodo: clonarEstadoCargando('Consultando permisos asignados...'),
       mostrarConfirmar: false,
@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const idsActivos = res.data.data?.permiso_ids || [];
 
     modalGestion.abrir({
-      titulo: `Permisos asignados · @${usuario.nombre_usuario}`,
+      titulo: `Permisos asignados · ${usuario.nombre_usuario}`,
       subtitulo: `${usuario.nombre_completo} · Rol ${usuario.rol} · ${idsActivos.length} permisos actuales`,
       contenidoNodo: renderMatrizPermisosModal(catalogoPermisos, idsActivos),
       mostrarConfirmar: true,
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const abrirModalEditarUsuario = (usuario) => {
     modalGestion.abrir({
-      titulo: `Editar cuenta · @${usuario.nombre_usuario}`,
+      titulo: `Editar cuenta · ${usuario.nombre_usuario}`,
       subtitulo: usuario.nombre_completo || '',
       contenidoNodo: construirNodoEditarUsuario(usuario, rolesMapa),
       mostrarConfirmar: true,
@@ -335,13 +335,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const confirmarCambioEstatus = (usuario, activar) => {
     modalEstatus.abrir({
       titulo: activar ? 'Activar cuenta de usuario' : 'Desactivar cuenta de usuario',
-      subtitulo: `@${usuario.nombre_usuario} · ${usuario.nombre_completo}`,
+      subtitulo: `${usuario.nombre_usuario} · ${usuario.nombre_completo}`,
       contenidoHtml: crearAlertaConfirmacion({
         variante: activar ? 'green' : 'red',
         icono: activar ? 'user-check' : 'user-x',
         mensajeHtml: activar
-          ? `¿Confirmas reactivar la cuenta <strong>@${usuario.nombre_usuario}</strong>? El trabajador volverá a tener acceso al sistema.`
-          : `¿Deseas desactivar la cuenta <strong>@${usuario.nombre_usuario}</strong>? Su estatus cambiará a Desactivado y no podrá iniciar sesión.`,
+          ? `¿Confirmas reactivar la cuenta <strong>${usuario.nombre_usuario}</strong>? El trabajador volverá a tener acceso al sistema.`
+          : `¿Deseas desactivar la cuenta <strong>${usuario.nombre_usuario}</strong>? Su estatus cambiará a Desactivado y no podrá iniciar sesión.`,
       }),
       textoConfirmar: activar ? 'Activar usuario' : 'Desactivar usuario',
       varianteConfirmar: activar ? 'green' : 'red',
