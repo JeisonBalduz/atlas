@@ -1,10 +1,24 @@
 const menusData = {
   inicio: null,
+  mi_portal: [
+    { label: 'Vacaciones', url: '/mi-portal/vacaciones' },
+    { label: 'Permisos y Reposos', url: '/mi-portal/ausencias' },
+    { label: 'Perfil', url: '/mi-portal/perfil' },
+    { label: 'Carga Familiar', url: '/mi-portal/familiares' },
+  ],
   nomina: [
     { label: 'Registrar empleado', url: '/empleado/registrar' },
     { label: 'Registrar familiar', url: '/empleado/registrar/familiar' },
     { label: 'Ver Empleados', url: '/empleado/registros' },
     { label: 'Ver Familiares', url: '/empleado/registros/familiar' },
+    { label: 'Registro de Jubilados', url: '/jubilados' },
+  ],
+  movimientos: [
+    { label: 'Ingresos (Postulantes)', url: '/ingresos' },
+    { label: 'Revisión Jefatura', url: '/ingresos/jefatura' },
+    { label: 'Egresos', url: '/egresos' },
+    { label: 'Traslados', url: '/traslados' },
+    { label: 'Historial de Movimientos', url: '/movimientos/historial' },
   ],
   tablasmaestras: [{ label: 'Tablas maestras', url: '/tablasmaestras' }],
   beneficios: [
@@ -198,8 +212,26 @@ const alternarAcordeon = (accordion, chevron) => {
 };
 
 const mostrarBurbujaMenu = (btn, menuKey) => {
-  const items = menusData[menuKey];
-  if (!items || !sidebarBubble || !sidebarBubbleList) {
+  const todosItems = menusData[menuKey];
+  if (!todosItems || !sidebarBubble || !sidebarBubbleList) {
+    closeSidebarBubble();
+    return;
+  }
+
+  // Filtrar estrictamente por los enlaces permitidos ya renderizados en el acordeón DOM
+  const contenedorMenu = btn.closest('.menu-item-container');
+  const urlsPermitidas = contenedorMenu
+    ? new Set(
+        Array.from(contenedorMenu.querySelectorAll('.accordion-content a[href]')).map(
+          (a) => (a.getAttribute('href') || '').replace(/\/+$/, '') || '/'
+        )
+      )
+    : null;
+  const items = urlsPermitidas && urlsPermitidas.size > 0
+    ? todosItems.filter((item) => urlsPermitidas.has((item.url || '').replace(/\/+$/, '') || '/'))
+    : todosItems;
+
+  if (items.length === 0) {
     closeSidebarBubble();
     return;
   }

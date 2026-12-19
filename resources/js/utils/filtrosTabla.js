@@ -136,6 +136,16 @@ const DESCRIPTORES_FILTROS = {
   tablaAuditoria: { parametro: 'tabla_afectada', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
   tipoOperacionBd: { parametro: 'tipo_operacion', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
   formatoBd: { parametro: 'formato', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  usuarioJefatura: { parametro: 'usuario_jefatura_id', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  tipoJubilacion: { parametro: 'tipo_jubilacion', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  feVidaVigente: { parametro: 'fe_vida_vigente', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  categoriaEgreso: { parametro: 'categoria_egreso', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  tipoEgreso: { parametro: 'tpegreso_id', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  estatusFlujo: { parametro: 'estatus_flujo', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  tipoTraslado: { parametro: 'tipo_traslado', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  estatusTraslado: { parametro: 'estatus_traslado', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  moduloMovimiento: { parametro: 'modulo', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
+  remunerable: { parametro: 'remunerable', lector: (elementoSelect) => normalizarValorFiltro(elementoSelect) },
 };
 
 /**

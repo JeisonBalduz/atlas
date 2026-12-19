@@ -20,9 +20,14 @@ use App\Controller\DetallesVacacionesController;
 use App\Controller\DocumentosController;
 use App\Controller\EditarEmpleadoController;
 use App\Controller\EditarFamiliarController;
+use App\Controller\EgresosController;
 use App\Controller\FichaTecnicaController;
 use App\Controller\HcmController;
+use App\Controller\HistorialMovimientosController;
+use App\Controller\IngresosController;
 use App\Controller\InicioController;
+use App\Controller\JubiladosController;
+use App\Controller\PortalEmpleadoController;
 use App\Controller\RegistrarEmpleadoController;
 use App\Controller\RegistrarFamiliarController;
 use App\Controller\RegistroAusenciaController;
@@ -33,6 +38,7 @@ use App\Controller\RegistroVacacionesController;
 use App\Controller\RolesPermisosController;
 use App\Controller\SesionController;
 use App\Controller\TablasMaestrasController;
+use App\Controller\TrasladosController;
 use App\Controller\UsuariosController;
 use App\Middleware\PermisosMidleware;
 use App\Middleware\SesionMiddleware;
@@ -178,7 +184,45 @@ $router->get('/archivos', [ArchivosController::class, 'render'])
 
 $router->get('/documentos/@id:[0-9]+', [DocumentosController::class, 'descargarDocumento'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::alguno(['archivos.ver', 'registroEmpleado.ver', 'registroFamiliar.ver', 'ausencias.ver', 'beneficios.ver']));
+    ->addMiddleware(PermisosMidleware::alguno(['archivos.ver', 'registroEmpleado.ver', 'registroFamiliar.ver', 'ausencias.ver', 'beneficios.ver', 'portalEmpleado.perfil', 'movilizacion.ver']));
+
+// --- Portal de Autogestión (Rol Empleado) ---
+$router->get('/mi-portal/vacaciones', [PortalEmpleadoController::class, 'renderVacaciones'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.vacaciones'));
+$router->get('/mi-portal/ausencias', [PortalEmpleadoController::class, 'renderAusencias'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.ausencias'));
+$router->get('/mi-portal/perfil', [PortalEmpleadoController::class, 'renderPerfil'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.perfil'));
+$router->get('/mi-portal/familiares', [PortalEmpleadoController::class, 'renderFamiliares'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.familiares'));
+
+// --- Registro de Jubilados INCES ---
+$router->get('/jubilados', [JubiladosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('jubilados.ver'));
+
+// --- Módulo de Ingresos (RRHH + Jefatura) ---
+$router->get('/ingresos', [IngresosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('ingresos.ver'));
+$router->get('/ingresos/jefatura', [IngresosController::class, 'renderJefatura'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('ingresos.jefatura'));
+
+// --- Módulos de Egresos, Traslados e Historial de Movimientos ---
+$router->get('/egresos', [EgresosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('egresos.ver'));
+$router->get('/traslados', [TrasladosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('movilizacion.ver'));
+$router->get('/movimientos/historial', [HistorialMovimientosController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('movimientosHistorial.ver'));
 
 // Cerramos la sesión
 $router->get('/cerrar_sesion', [SesionController::class, 'cerrarSesion'])

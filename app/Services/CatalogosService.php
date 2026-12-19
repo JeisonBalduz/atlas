@@ -1387,4 +1387,81 @@ final class CatalogosService
             ? mb_convert_case($unido, MB_CASE_TITLE, 'UTF-8')
             : ucwords(strtolower($unido));
     }
+
+    /**
+     * Devuelve el catálogo de tipos de egreso (`tpegreso_id => tipo_egreso`).
+     *
+     * @return array<int|string, string>
+     */
+    public function tiposEgreso(): array
+    {
+        if (isset($this->memo['tipos_egreso'])) {
+            /** @var array<int|string, string> */
+            return $this->memo['tipos_egreso'];
+        }
+
+        /** @var array<int|string, string> $datos */
+        $datos = \App\Model\Movimientos\TipoEgresosModel::query()
+            ->orderBy('tpegreso_id')
+            ->pluck('tipo_egreso', 'tpegreso_id')
+            ->all();
+
+        return $this->memo['tipos_egreso'] = $datos;
+    }
+
+    /**
+     * Busca usuarios activos con rol `Jefatura` en formato compatible con `components.select` remoto.
+     *
+     * @return list<array{value: string, label: string, sublabel: string}>
+     */
+    public function usuariosConRolJefatura(string $busqueda = ''): array
+    {
+        $termino = trim($busqueda);
+        $consulta = \Illuminate\Database\Capsule\Manager::table('usuarios AS u')
+            ->join('rol AS r', 'r.rol_id', '=', 'u.rol_id')
+            ->join('empleados AS e', 'e.empleado_id', '=', 'u.empleado_id')
+            ->join('personas AS p', 'p.persona_id', '=', 'e.persona_id')
+            ->leftJoin('departamentos AS d', 'd.departamento_id', '=', 'e.departamento_id')
+            ->whereRaw("LOWER(TRIM(r.rol)) = 'jefatura'")
+            ->where('u.estatus', 1)
+            ->select([
+                'u.usuario_id',
+                'u.nombre_usuario',
+                'p.primer_nombre',
+                'p.segundo_nombre',
+                'p.primer_apellido',
+                'p.segundo_apellido',
+                'd.departamento',
+            ]);
+
+        if ($termino !== '') {
+            $like = '%' . $termino . '%';
+            $consulta->where(static function (QueryBuilder $q) use ($like): void {
+                $q->where('u.nombre_usuario', 'ilike', $like)
+                    ->orWhere('p.primer_nombre', 'ilike', $like)
+                    ->orWhere('p.primer_apellido', 'ilike', $like)
+                    ->orWhere('d.departamento', 'ilike', $like);
+            });
+        }
+
+        $filas = $consulta->orderBy('p.primer_nombre')->orderBy('p.primer_apellido')->get();
+        $resultado = [];
+
+        foreach ($filas as $fila) {
+            $nombre = self::formatearNombre(
+                (string) ($fila->primer_nombre ?? ''),
+                (string) ($fila->segundo_nombre ?? ''),
+                (string) ($fila->primer_apellido ?? ''),
+                (string) ($fila->segundo_apellido ?? '')
+            );
+            $depto = trim((string) ($fila->departamento ?? ''));
+            $resultado[] = [
+                'value' => (string) $fila->usuario_id,
+                'label' => $nombre !== '' ? $nombre : (string) $fila->nombre_usuario,
+                'sublabel' => '@' . (string) $fila->nombre_usuario . ($depto !== '' ? " · {$depto}" : ''),
+            ];
+        }
+
+        return $resultado;
+    }
 }

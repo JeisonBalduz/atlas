@@ -603,4 +603,120 @@ final class GestorDocumentos
 
         return $limpio !== '' ? rtrim(substr($limpio, 0, $max), '-') : 'documento';
     }
+
+    /**
+     * Valida y almacena temporalmente un documento de postulante bajo `DocumentosInces/postulantes/P{id}/`.
+     *
+     * @param array<string, mixed> $archivo
+     * @return array{ruta: string, nombre_original: string, tamano: int, formato: string}
+     */
+    public function subirParaPostulante(
+        array $archivo,
+        int $ingresoPostulanteId,
+        string $categoria,
+        bool $esSubidaHttp = true
+    ): array {
+        $validado = $this->validarArchivo($archivo, $esSubidaHttp);
+        $ahora = new DateTimeImmutable();
+        $hash = strtolower(bin2hex(random_bytes(3)));
+        $carpetaRelativa = sprintf('postulantes/P%d', max(1, $ingresoPostulanteId));
+        $nombreArchivo = sprintf(
+            '%s_%s_%s.%s',
+            $this->slug($categoria, 24),
+            $ahora->format('Ymd-His'),
+            $hash,
+            $validado['extension']
+        );
+
+        $this->guardarEnDisco($validado['tmp_name'], $carpetaRelativa, $nombreArchivo, $esSubidaHttp);
+
+        return [
+            'ruta' => "{$carpetaRelativa}/{$nombreArchivo}",
+            'nombre_original' => $validado['nombre_original'],
+            'tamano' => $validado['tamano'],
+            'formato' => $validado['extension'],
+        ];
+    }
+
+    /**
+     * Copia un documento previamente cargado de un postulante al expediente oficial del empleado
+     * y lo registra como `'Vigente'` en `public.documentos`.
+     */
+    public function transferirPostulanteAExpediente(
+        string $rutaRelativaPostulante,
+        string $nombreOriginal,
+        int $tipoDocumentoId,
+        int $empleadoId,
+        bool $permitirMultiplesVigentes = false
+    ): DocumentosModel {
+        $raizReal = realpath($this->raizAlmacenamiento);
+        if ($raizReal === false || $rutaRelativaPostulante === '' || str_contains($rutaRelativaPostulante, '..') || str_contains($rutaRelativaPostulante, "\0")) {
+            throw new InvalidArgumentException('Ruta de documento de postulante inválida.', 400);
+        }
+
+        $origenReal = realpath($raizReal . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($rutaRelativaPostulante, '/\\')));
+        if ($origenReal === false || !is_file($origenReal) || !str_starts_with($origenReal, $raizReal . DIRECTORY_SEPARATOR)) {
+            throw new InvalidArgumentException('El archivo temporal del postulante no existe en disco.', 404);
+        }
+
+        $extension = strtolower(pathinfo($origenReal, PATHINFO_EXTENSION));
+        if (!isset(self::MIME_POR_EXTENSION[$extension])) {
+            throw new InvalidArgumentException('Extensión de documento de postulante no permitida.', 422);
+        }
+
+        $tamano = filesize($origenReal);
+        $ahora = new DateTimeImmutable();
+        $destino = $this->construirDestino($tipoDocumentoId, $empleadoId, null, $extension, $ahora);
+        $rutaFisica = $this->guardarEnDisco($origenReal, $destino['carpeta_relativa'], $destino['nombre_archivo'], false);
+
+        try {
+            /** @var DocumentosModel $documento */
+            $documento = $this->db->transaction(static function () use ($destino, $nombreOriginal, $tamano, $extension, $ahora, $permitirMultiplesVigentes): DocumentosModel {
+                if (!$permitirMultiplesVigentes) {
+                    DocumentosModel::query()
+                        ->where('persona_id', $destino['persona_id'])
+                        ->where('tipo_documento_id', $destino['tipo_documento_id'])
+                        ->where('estatus_documento', 'Vigente')
+                        ->update(['estatus_documento' => 'No vigente']);
+                }
+
+                return DocumentosModel::query()->create([
+                    'tipo_documento_id' => $destino['tipo_documento_id'],
+                    'persona_id' => $destino['persona_id'],
+                    'codigo' => $destino['codigo'],
+                    'ruta' => $destino['ruta_relativa'],
+                    'estatus_documento' => 'Vigente',
+                    'nombre_original' => substr($nombreOriginal !== '' ? $nombreOriginal : 'documento', 0, 200),
+                    'tamano' => $tamano !== false ? (int) $tamano : 0,
+                    'formato' => $extension,
+                    'fecha_subida' => $ahora,
+                ]);
+            });
+        } catch (Throwable $excepcion) {
+            if (is_file($rutaFisica)) {
+                @unlink($rutaFisica);
+            }
+            throw $excepcion;
+        }
+
+        return $documento;
+    }
+
+    /**
+     * Resuelve y devuelve la ruta absoluta segura de un archivo de postulante para descarga protegida.
+     */
+    public function rutaAbsolutaPostulante(string $rutaRelativa): string
+    {
+        $raizReal = realpath($this->raizAlmacenamiento);
+        if ($raizReal === false || $rutaRelativa === '' || str_contains($rutaRelativa, '..') || str_contains($rutaRelativa, "\0")) {
+            throw new RuntimeException('Ruta de archivo de postulante no válida.', 400);
+        }
+
+        $archivoReal = realpath($raizReal . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($rutaRelativa, '/\\')));
+        if ($archivoReal === false || !is_file($archivoReal) || !str_starts_with($archivoReal, $raizReal . DIRECTORY_SEPARATOR)) {
+            throw new InvalidArgumentException('El archivo solicitado no existe en disco.', 404);
+        }
+
+        return $archivoReal;
+    }
 }

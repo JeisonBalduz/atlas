@@ -66,8 +66,12 @@ final class EloquentModelsTest extends TestCase
             'App\Model\Movimientos\DetalleMovimientoModel' => ['detalle_movimiento', 'dtmovimiento_id', 5],
             'App\Model\Movimientos\DetalleIngresoModel' => ['detalle_ingreso', 'dtingreso_id', 1],
             'App\Model\Movimientos\TipoEgresosModel' => ['tipo_egresos', 'tpegreso_id', 1],
-            'App\Model\Movimientos\DetalleEgresoModel' => ['detalle_egreso', 'dtegreso_id', 2],
-            'App\Model\Movimientos\DetalleTrasladoModel' => ['detalle_traslado', 'dttraslado_id', 5],
+            'App\Model\Movimientos\DetalleEgresoModel' => ['detalle_egreso', 'dtegreso_id', 3],
+            'App\Model\Movimientos\DetalleTrasladoModel' => ['detalle_traslado', 'dttraslado_id', 6],
+            'App\Model\Movimientos\IngresoPostulanteModel' => ['ingresos_postulantes', 'ingreso_postulante_id', 7],
+            'App\Model\Movimientos\IngresoPostulanteDocumentoModel' => ['ingresos_postulantes_documentos', 'ingreso_doc_id', 3],
+            'App\Model\Movimientos\JubiladoRegistroModel' => ['jubilados_registros', 'jubilado_id', 1],
+            'App\Model\Movimientos\HistorialMovimientoEmpleadoModel' => ['historial_movimientos_empleado', 'historial_movimiento_id', 3],
             'App\Model\Movimientos\TipoSancionesModel' => ['tipo_sanciones', 'tpsanciones_id', 1],
             'App\Model\Movimientos\SancionesDisciplinariasModel' => ['sanciones_disciplinarias', 'sanciones_disciplinaria_id', 2],
             'App\Model\Asistencia\DetalleAsistenciaModel' => ['detalle_asistencia', 'dtasistencia_id', 1],
@@ -115,7 +119,7 @@ final class EloquentModelsTest extends TestCase
 
     public function testManifestCoversSixtyModels(): void
     {
-        self::assertCount(61, self::manifest());
+        self::assertCount(65, self::manifest());
     }
 
     /**

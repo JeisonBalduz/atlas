@@ -192,6 +192,10 @@
     </div>
 
     <!-- Navegación Principal -->
+    @php
+        $puedeVer = static fn (string $permiso): bool => \App\Services\ContextoSesion::tienePermiso($permiso);
+        $puedeVerAlguno = static fn (array $permisos): bool => \App\Services\ContextoSesion::tieneAlgunPermiso($permisos);
+    @endphp
     <nav class="flex flex-col flex-1 w-full gap-1.5 px-3">
 
         <!-- Inicio -->
@@ -206,7 +210,55 @@
             </a>
         </div>
 
+        <!-- Portal (Autogestión Empleado) -->
+        @if ($puedeVerAlguno(['portalEmpleado.vacaciones', 'portalEmpleado.ausencias', 'portalEmpleado.perfil', 'portalEmpleado.familiares']))
+        <div class="menu-item-container" data-menu="mi_portal">
+            <button type="button"
+                class="cursor-pointer menu-btn w-full h-11 flex items-center justify-start rounded-2xl text-slate-600 hover:text-marca hover:bg-marca-50/80 active:scale-[0.98] transition-colors duration-200 px-[18px] group relative">
+                <div class="flex items-center gap-3.5">
+                    <i data-lucide="user-round-cog" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-105"></i>
+                    <span class="text-sm font-medium whitespace-nowrap sidebar-text">Portal</span>
+                </div>
+                <i data-lucide="chevron-down"
+                    class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
+            </button>
+            <div
+                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                <div class="overflow-hidden">
+                    <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
+                        <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
+                        @if ($puedeVer('portalEmpleado.vacaciones'))
+                        <a href="/mi-portal/vacaciones"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Vacaciones
+                        </a>
+                        @endif
+                        @if ($puedeVer('portalEmpleado.ausencias'))
+                        <a href="/mi-portal/ausencias"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Permisos y Reposos
+                        </a>
+                        @endif
+                        @if ($puedeVer('portalEmpleado.perfil'))
+                        <a href="/mi-portal/perfil"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Perfil
+                        </a>
+                        @endif
+                        @if ($puedeVer('portalEmpleado.familiares'))
+                        <a href="/mi-portal/familiares"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Carga Familiar
+                        </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <!-- Nómina -->
+        @if ($puedeVerAlguno(['registroEmpleado.crear', 'registroEmpleado.ver', 'registroFamiliar.crear', 'registroFamiliar.ver', 'jubilados.ver']))
         <div class="menu-item-container" data-menu="nomina">
             <button type="button"
                 class="cursor-pointer menu-btn w-full h-11 flex items-center justify-start rounded-2xl text-slate-600 hover:text-marca hover:bg-marca-50/80 active:scale-[0.98] transition-colors duration-200 px-[18px] group relative">
@@ -223,26 +275,94 @@
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
+                        @if ($puedeVer('registroEmpleado.crear'))
                         <a href="/empleado/registrar"
                             class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Registrar empleado
                         </a>
+                        @endif
+                        @if ($puedeVer('registroFamiliar.crear'))
                         <a href="/empleado/registrar/familiar"
                             class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Registrar familiar
                         </a>
+                        @endif
+                        @if ($puedeVer('registroEmpleado.ver'))
                         <a href="/empleado/registros"
                             class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ver Empleados
                         </a>
+                        @endif
+                        @if ($puedeVer('registroFamiliar.ver'))
                         <a href="/empleado/registros/familiar"
                             class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ver Familiares
                         </a>
+                        @endif
+                        @if ($puedeVer('jubilados.ver'))
+                        <a href="/jubilados"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Registro de Jubilados
+                        </a>
+                        @endif
                     </div>
                 </div>
             </div>
         </div>
+        @endif
+
+        <!-- Movimientos de Personal -->
+        @if ($puedeVerAlguno(['ingresos.ver', 'ingresos.jefatura', 'egresos.ver', 'movilizacion.ver', 'movimientosHistorial.ver']))
+        <div class="menu-item-container" data-menu="movimientos">
+            <button type="button"
+                class="cursor-pointer menu-btn w-full h-11 flex items-center justify-start rounded-2xl text-slate-600 hover:text-marca hover:bg-marca-50/80 active:scale-[0.98] transition-colors duration-200 px-[18px] group relative">
+                <div class="flex items-center gap-3.5">
+                    <i data-lucide="arrow-left-right" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-105"></i>
+                    <span class="text-sm font-medium whitespace-nowrap sidebar-text">Movimientos</span>
+                </div>
+                <i data-lucide="chevron-down"
+                    class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
+            </button>
+            <div
+                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                <div class="overflow-hidden">
+                    <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
+                        <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
+                        @if ($puedeVer('ingresos.ver'))
+                        <a href="/ingresos"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Ingresos (Postulantes)
+                        </a>
+                        @endif
+                        @if ($puedeVer('ingresos.jefatura'))
+                        <a href="/ingresos/jefatura"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Revisión Jefatura
+                        </a>
+                        @endif
+                        @if ($puedeVer('egresos.ver'))
+                        <a href="/egresos"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Egresos
+                        </a>
+                        @endif
+                        @if ($puedeVer('movilizacion.ver'))
+                        <a href="/traslados"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Traslados
+                        </a>
+                        @endif
+                        @if ($puedeVer('movimientosHistorial.ver'))
+                        <a href="/movimientos/historial"
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            Historial de Movimientos
+                        </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
 
         <!-- Tablas Maestras -->
         <div class="menu-item-container" data-menu="tablasmaestras">
