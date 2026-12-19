@@ -58,8 +58,8 @@
 
         <form id="form-nuevo-ingreso" class="space-y-4" novalidate>
             @component('components.alerta_formulario') @endcomponent
-            @component('components.input', ['label' => 'Primer nombre', 'id' => 'ing_primer_nombre', 'name' => 'primer_nombre', 'required' => true, 'placeholder' => 'Ej. María']) @endcomponent
-            @component('components.input', ['label' => 'Primer apellido', 'id' => 'ing_primer_apellido', 'name' => 'primer_apellido', 'required' => true, 'placeholder' => 'Ej. Pérez']) @endcomponent
+            @component('components.input', ['label' => 'Primer nombre', 'id' => 'ing_primer_nombre', 'name' => 'primer_nombre', 'required' => true, 'placeholder' => 'Colocar nombre']) @endcomponent
+            @component('components.input', ['label' => 'Primer apellido', 'id' => 'ing_primer_apellido', 'name' => 'primer_apellido', 'required' => true, 'placeholder' => 'Colocar apellido']) @endcomponent
             @component('components.input', ['label' => 'Número de teléfono', 'id' => 'ing_telefono', 'name' => 'telefono', 'required' => true, 'placeholder' => '04121234567']) @endcomponent
             @component('components.select', [
                 'label' => 'Nivel académico',
@@ -86,7 +86,6 @@
                 'tipo' => 'submit',
                 'id' => 'btn-registrar-ingreso',
                 'variante' => 'negro',
-                'icono' => 'user-plus',
                 'texto' => 'Guardar Posible Ingreso',
                 'clasesExtra' => 'sm:w-full',
             ]) @endcomponent
@@ -219,7 +218,7 @@
         </div>
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             @component('components.boton', ['tipo' => 'button', 'id' => 'btn-cancelar-asig', 'variante' => 'red', 'texto' => 'Cancelar']) @endcomponent
-            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-asig', 'variante' => 'negro', 'icono' => 'send', 'texto' => 'Asignar a Jefatura']) @endcomponent
+            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-asig', 'variante' => 'negro', 'texto' => 'Asignar a Jefatura']) @endcomponent
         </div>
     </form>
 @endcomponent
@@ -250,7 +249,7 @@
 
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             @component('components.boton', ['tipo' => 'button', 'id' => 'btn-cancelar-exp', 'variante' => 'red', 'texto' => 'Cerrar']) @endcomponent
-            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-guardar-exp', 'variante' => 'negro', 'icono' => 'upload', 'texto' => 'Guardar Documentos']) @endcomponent
+            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-guardar-exp', 'variante' => 'negro', 'texto' => 'Guardar Documentos']) @endcomponent
         </div>
     </form>
 @endcomponent
@@ -304,7 +303,7 @@
 
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             @component('components.boton', ['tipo' => 'button', 'id' => 'btn-cancelar-form-ing', 'variante' => 'red', 'texto' => 'Cancelar']) @endcomponent
-            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-form-ing', 'variante' => 'green', 'icono' => 'user-check', 'texto' => 'Promover a Empleado (En espera)']) @endcomponent
+            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-form-ing', 'variante' => 'green', 'texto' => 'Promover a Empleado (En espera)']) @endcomponent
         </div>
     </form>
 @endcomponent

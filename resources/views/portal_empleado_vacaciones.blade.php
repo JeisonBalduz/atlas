@@ -81,54 +81,109 @@
     @if (!empty($error_portal))
         <div class="col-span-full rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-800">{{ $error_portal }}</div>
     @else
-        {{-- Formulario de solicitud propia --}}
+        {{-- Formulario de solicitud propia (mismo formulario que Vacaciones, sin opción de Gerencia) --}}
         <section class="col-span-full lg:col-span-4 self-start rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
             <header class="mb-5">
-                <h2 class="text-lg font-semibold text-zinc-900">Solicitar Vacaciones</h2>
-                <p class="text-xs text-zinc-500">Se descuentan automáticamente los períodos más antiguos, excluyendo fines de semana y feriados INCES.</p>
+                <h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2>
+                <p class="text-sm text-zinc-500">Excluye automáticamente sábados, domingos y feriados INCES.</p>
             </header>
 
-            <form id="form-portal-vacaciones" class="space-y-4" novalidate>
+            <form id="form-portal-vacaciones" class="space-y-5" novalidate>
                 @component('components.alerta_formulario') @endcomponent
 
-                <div class="space-y-1.5">
-                    <label for="pv_fecha_inicio" class="block text-sm font-medium text-zinc-900">Fecha de inicio</label>
-                    <div class="relative">
-                        <input id="pv_fecha_inicio" type="text" placeholder="dd-mm-yyyy" autocomplete="off" required
-                            class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-zinc-900 outline-none focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2" />
-                        <input type="hidden" id="pv_fecha_inicio_iso" name="fecha_inicio" value="" />
+                {{-- Tarjeta de saldo de días pendientes del empleado --}}
+                <article id="tarjeta-saldo-portal-vacaciones" class="rounded-xl border border-sky-200 bg-sky-50 p-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-medium text-sky-800">Días pendientes acumulados</p>
+                            <p id="saldo-dias-pendientes-portal" data-dias="{{ $res['dias_disponibles'] ?? 0 }}" class="mt-0.5 text-2xl font-bold text-sky-900">{{ $res['dias_disponibles'] ?? 0 }} días</p>
+                        </div>
+                        <div class="text-right text-xs text-sky-800">
+                            <p id="saldo-periodos-activos-portal" class="font-medium">{{ $res['periodos_pendientes'] ?? 0 }} período(s) activo(s)</p>
+                        </div>
                     </div>
+                </article>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-1.5">
+                        <label
+                            for="pv_fecha_inicio"
+                            class="block text-sm font-medium text-zinc-900">
+                            Fecha de inicio
+                        </label>
+                        <div class="relative">
+                            <input
+                                id="pv_fecha_inicio"
+                                type="text"
+                                placeholder="Fecha"
+                                autocomplete="off"
+                                required
+                                class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-10 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
+                            />
+                            <input
+                                type="hidden"
+                                id="pv_fecha_inicio_iso"
+                                name="fecha_inicio"
+                                value=""
+                            />
+                        </div>
+                        <p id="pv_fecha_inicio-error"
+                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                           role="alert">
+                        </p>
+                    </div>
+
+                    @component('components.input', [
+                        'label' => 'Días a disfrutar',
+                        'id' => 'pv_dias_solicitado',
+                        'name' => 'dias_solicitado',
+                        'type' => 'number',
+                        'placeholder' => '1',
+                        'required' => true,
+                        'min' => '1',
+                        'max' => ($res['dias_disponibles'] ?? 0) > 0 ? (string) $res['dias_disponibles'] : '0',
+                    ]) @endcomponent
                 </div>
 
-                @component('components.input', [
-                    'label' => 'Días hábiles a disfrutar',
-                    'id' => 'pv_dias_solicitado',
-                    'name' => 'dias_solicitado',
-                    'type' => 'number',
-                    'placeholder' => 'Ej. 5',
-                    'required' => true,
-                    'min' => '1',
-                    'max' => '60',
-                ]) @endcomponent
-
-                <div id="pv-resumen-calculo" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-3.5 text-xs text-sky-900 space-y-1">
-                    <p>Último día de disfrute: <strong id="pv-fecha-fin-prev">—</strong></p>
-                    <p>Reincorporación estimada: <strong id="pv-fecha-reinc-prev">—</strong></p>
+                <div>
+                    <div class="space-y-1.5">
+                        <label
+                            for="pv_fecha_final"
+                            class="block text-sm font-medium text-zinc-900">
+                            Fecha final último día hábil
+                        </label>
+                        <div class="relative">
+                            <input
+                                id="pv_fecha_final"
+                                type="text"
+                                placeholder="Fecha"
+                                autocomplete="off"
+                                readonly
+                                required
+                                class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-3 pr-3 text-sm text-black outline-none transition duration-200 focus:bg-white focus:ring-2 focus:ring-offset-2 focus:border-black focus:ring-black"
+                            />
+                            <input
+                                type="hidden"
+                                id="pv_fecha_final_iso"
+                                name="fecha_final"
+                                value=""
+                            />
+                        </div>
+                        <p id="pv_fecha_final-error"
+                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                           role="alert">
+                        </p>
+                    </div>
+                    <p id="texto-reincorporacion-portal" class="hidden mt-1.5 text-xs font-medium text-zinc-500"></p>
                 </div>
 
-                <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-zinc-700 cursor-pointer">
-                    <input type="checkbox" id="pv_gerencia" name="gerencia" value="1" class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500">
-                    <span>Requiere aprobación de Gerencia Regional</span>
-                </label>
-
-                @component('components.boton', [
-                    'tipo' => 'submit',
-                    'id' => 'btn-enviar-portal-vacaciones',
-                    'variante' => 'negro',
-                    'icono' => 'send',
-                    'texto' => 'Enviar Solicitud',
-                    'clasesExtra' => 'sm:w-full',
-                ]) @endcomponent
+                <button
+                    type="submit"
+                    id="btn-enviar-portal-vacaciones"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                >
+                    Registrar Solicitud
+                </button>
             </form>
         </section>
 

@@ -120,7 +120,7 @@
             </div>
 
             @component('components.boton', [
-                'tipo' => 'submit', 'id' => 'btn-guardar-egreso', 'variante' => 'negro', 'icono' => 'user-minus',
+                'tipo' => 'submit', 'id' => 'btn-guardar-egreso', 'variante' => 'negro',
                 'texto' => 'Registrar Solicitud de Egreso', 'clasesExtra' => 'sm:w-full',
             ]) @endcomponent
         </form>
@@ -224,7 +224,7 @@
         </div>
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             @component('components.boton', ['tipo' => 'button', 'id' => 'btn-cancelar-etapa', 'variante' => 'red', 'texto' => 'Cancelar']) @endcomponent
-            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-etapa', 'variante' => 'negro', 'icono' => 'arrow-right', 'texto' => 'Actualizar Etapa']) @endcomponent
+            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-confirmar-etapa', 'variante' => 'negro', 'texto' => 'Actualizar Etapa']) @endcomponent
         </div>
     </form>
 @endcomponent

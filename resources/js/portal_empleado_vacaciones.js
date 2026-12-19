@@ -50,10 +50,22 @@ const renderPeriodos = (periodos = []) => {
 
 const actualizarKpis = (resumen) => {
   if (!resumen) return;
-  animarValorMetrica('#kpi-portal-vac-disponibles', resumen.dias_disponibles ?? 0);
+  const disponibles = Number(resumen.dias_disponibles ?? 0);
+  const periodosPend = Number(resumen.periodos_pendientes ?? 0);
+  animarValorMetrica('#kpi-portal-vac-disponibles', disponibles);
   animarValorMetrica('#kpi-portal-vac-disfrutados', resumen.dias_disfrutados ?? 0);
-  animarValorMetrica('#kpi-portal-vac-periodos', resumen.periodos_pendientes ?? 0);
+  animarValorMetrica('#kpi-portal-vac-periodos', periodosPend);
   animarValorMetrica('#kpi-portal-vac-solicitudes', resumen.total_solicitudes ?? 0);
+
+  const saldoEl = document.getElementById('saldo-dias-pendientes-portal');
+  if (saldoEl) {
+    saldoEl.dataset.dias = String(disponibles);
+    saldoEl.textContent = `${disponibles} día${disponibles === 1 ? '' : 's'}`;
+  }
+  const perEl = document.getElementById('saldo-periodos-activos-portal');
+  if (perEl) {
+    perEl.textContent = `${periodosPend} período${periodosPend === 1 ? '' : 's'} activo${periodosPend === 1 ? '' : 's'}`;
+  }
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -73,26 +85,88 @@ document.addEventListener('DOMContentLoaded', async () => {
   const filtroEstatus = document.getElementById('filtro-pv-estatus');
   const form = document.getElementById('form-portal-vacaciones');
   const inputDias = document.getElementById('pv_dias_solicitado');
-  const boxPrev = document.getElementById('pv-resumen-calculo');
-  const nodoFinPrev = document.getElementById('pv-fecha-fin-prev');
-  const nodoReincPrev = document.getElementById('pv-fecha-reinc-prev');
+  const inputFinal = document.getElementById('pv_fecha_final');
+  const inputFinalIso = document.getElementById('pv_fecha_final_iso');
+  const textoReincorporacion = document.getElementById('texto-reincorporacion-portal');
+  const nodoErrorDias = document.getElementById('pv_dias_solicitado-error');
 
+  let saldoDisponible = Number(document.getElementById('saldo-dias-pendientes-portal')?.dataset.dias ?? 0);
   let tabla = null;
+
+  const toggleErrorDias = (mensaje = '') => {
+    if (!nodoErrorDias) return;
+    if (mensaje) {
+      nodoErrorDias.textContent = mensaje;
+      nodoErrorDias.classList.remove('hidden');
+    } else {
+      nodoErrorDias.textContent = '';
+      nodoErrorDias.classList.add('hidden');
+    }
+  };
+
+  const sincronizarLimiteDias = (disponibles) => {
+    saldoDisponible = Math.max(0, Number(disponibles ?? 0));
+    if (inputDias) {
+      inputDias.min = '1';
+      inputDias.step = '1';
+      inputDias.inputMode = 'numeric';
+      inputDias.max = String(saldoDisponible);
+    }
+  };
+
+  sincronizarLimiteDias(saldoDisponible);
+
+  if (inputFinal) {
+    inputFinal.readOnly = true;
+    inputFinal.classList.remove('bg-slate-50');
+    inputFinal.classList.add('bg-slate-100', 'font-semibold', 'text-zinc-700', 'cursor-not-allowed');
+  }
+
+  const validarDiasContraSaldo = () => {
+    const raw = String(inputDias?.value || '').trim();
+    if (!raw) {
+      toggleErrorDias('');
+      return { valido: false, dias: 0 };
+    }
+    const dias = Number(raw);
+    if (!Number.isInteger(dias) || dias < 1) {
+      toggleErrorDias('Ingresa una cantidad entera de al menos 1 día.');
+      return { valido: false, dias: 0 };
+    }
+    if (saldoDisponible <= 0) {
+      toggleErrorDias('No cuentas con días disponibles acumulados para solicitar vacaciones.');
+      return { valido: false, dias };
+    }
+    if (dias > saldoDisponible) {
+      toggleErrorDias(`Los días ingresados, ${dias}, superan el saldo disponible de ${saldoDisponible} días.`);
+      return { valido: false, dias };
+    }
+    toggleErrorDias('');
+    return { valido: true, dias };
+  };
 
   const actualizarPrevisualizacion = () => {
     const iso = campoInicio?.obtenerIso() || '';
-    const dias = Number(inputDias?.value || 0);
-    if (!iso || dias < 1) {
-      boxPrev?.classList.add('hidden');
+    const { valido, dias } = validarDiasContraSaldo();
+    if (!iso || !valido || dias < 1) {
+      if (inputFinal) inputFinal.value = '';
+      if (inputFinalIso) inputFinalIso.value = '';
+      textoReincorporacion?.classList.add('hidden');
       return;
     }
     const res = calcularFechaFinalHabiles(iso, dias);
     if (res?.fechaFinal) {
-      if (nodoFinPrev) nodoFinPrev.textContent = formatearFecha(res.fechaFinal);
-      if (nodoReincPrev) nodoReincPrev.textContent = formatearFecha(res.fechaReincorporacion || res.fechaFinal);
-      boxPrev?.classList.remove('hidden');
+      if (inputFinal) inputFinal.value = formatearFecha(res.fechaFinal);
+      if (inputFinalIso) inputFinalIso.value = res.fechaFinal;
+      if (textoReincorporacion) {
+        const reinc = formatearFecha(res.fechaReincorporacion || res.fechaFinal);
+        textoReincorporacion.textContent = `Reincorporación estimada: ${reinc}`;
+        textoReincorporacion.classList.remove('hidden');
+      }
     } else {
-      boxPrev?.classList.add('hidden');
+      if (inputFinal) inputFinal.value = '';
+      if (inputFinalIso) inputFinalIso.value = '';
+      textoReincorporacion?.classList.add('hidden');
     }
   };
 
@@ -103,6 +177,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   inputDias?.addEventListener('input', actualizarPrevisualizacion);
+  inputDias?.addEventListener('change', actualizarPrevisualizacion);
 
   const rango = inicializarRangoFechasDobleFormato('#filtro-pv-inicio', '#filtro-pv-fin', {
     alCambiarRango: () => cargarDatos(),
@@ -120,6 +195,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     actualizarKpis(res.data.resumen);
+    sincronizarLimiteDias(res.data.resumen?.dias_disponibles ?? 0);
+    actualizarPrevisualizacion();
     renderPeriodos(res.data.periodos || []);
     const filas = Array.isArray(res.data.data) ? res.data.data : [];
 
@@ -152,15 +229,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   filtroEstatus?.addEventListener('change', cargarDatos);
-  vincularBotonRefrescarTabla(document.getElementById('btn-refrescar-tabla-portal-vacaciones'), cargarDatos);
 
   form?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     limpiarAlertaFormulario(form);
     const fechaInicio = campoInicio?.obtenerIso() || '';
-    const dias = Number(inputDias?.value || 0);
-    if (!fechaInicio || dias < 1) {
-      notificarErrorFormulario(form, 'Debes indicar una fecha de inicio hábil y la cantidad de días a disfrutar.');
+    const { valido, dias } = validarDiasContraSaldo();
+    if (!fechaInicio) {
+      notificarErrorFormulario(form, 'Debes indicar una fecha de inicio hábil.');
+      return;
+    }
+    if (!valido || dias < 1) {
+      const msg =
+        saldoDisponible <= 0
+          ? 'No cuentas con días disponibles acumulados para solicitar vacaciones.'
+          : dias > saldoDisponible
+            ? `Los días ingresados, ${dias}, superan el saldo disponible de ${saldoDisponible} días.`
+            : 'Debes indicar una cantidad válida de días a disfrutar.';
+      notificarErrorFormulario(form, msg);
       return;
     }
 
@@ -178,7 +264,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       mostrarToast('success', res.data.message || 'Solicitud enviada.');
       form.reset();
       campoInicio?.limpiar();
-      boxPrev?.classList.add('hidden');
+      if (inputFinal) inputFinal.value = '';
+      if (inputFinalIso) inputFinalIso.value = '';
+      textoReincorporacion?.classList.add('hidden');
       await cargarDatos();
     } finally {
       if (btn) btn.disabled = false;
@@ -186,4 +274,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   await cargarDatos();
+
+  vincularBotonRefrescarTabla({
+    tabla,
+    filtros: [filtroEstatus, rango?.inicio, rango?.fin],
+    recargar: cargarDatos,
+  });
 });

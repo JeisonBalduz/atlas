@@ -226,9 +226,9 @@ $router->group('/api', function (Router $router): void {
     $router->post('/hcm', [HcmController::class, 'store'])
         ->addMiddleware(PermisosMidleware::permiso('hcm.crear'));
     $router->post('/hcm/estatus/@id:[0-9]+', [HcmController::class, 'cambiarEstatus'])
-        ->addMiddleware(PermisosMidleware::permiso('hcm.aprobar'));
+        ->addMiddleware(PermisosMidleware::alguno(['hcm.aprobar', 'hcm.editar']));
     $router->post('/hcm/excluir/@id:[0-9]+', [HcmController::class, 'excluir'])
-        ->addMiddleware(PermisosMidleware::permiso('hcm.excluir'));
+        ->addMiddleware(PermisosMidleware::alguno(['hcm.excluir', 'hcm.editar']));
     $router->get('/hcm/empleado/@id:[0-9]+/familiares', [HcmController::class, 'familiaresEmpleado'])
         ->addMiddleware(PermisosMidleware::permiso('hcm.ver'));
     $router->get('/hcm/empleado/@id:[0-9]+/historial', [HcmController::class, 'historial'])
@@ -311,21 +311,21 @@ $router->group('/api', function (Router $router): void {
 
     // --- Portal de Autogestión (Rol Empleado) ---
     $router->get('/portal-empleado/vacaciones', [PortalEmpleadoController::class, 'datosVacaciones'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.vacaciones'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.vacaciones', 'portalEmpleado.ver']));
     $router->post('/portal-empleado/vacaciones', [PortalEmpleadoController::class, 'solicitarVacaciones'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.vacaciones'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.vacaciones', 'portalEmpleado.crear']));
     $router->get('/portal-empleado/ausencias', [PortalEmpleadoController::class, 'datosAusencias'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.ausencias'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.ausencias', 'portalEmpleado.ver']));
     $router->get('/portal-empleado/perfil', [PortalEmpleadoController::class, 'datosPerfil'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.perfil'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.perfil', 'portalEmpleado.ver']));
     $router->post('/portal-empleado/perfil', [PortalEmpleadoController::class, 'actualizarPerfil'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.perfil'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.perfil', 'portalEmpleado.editar']));
     $router->get('/portal-empleado/familiares', [PortalEmpleadoController::class, 'datosFamiliares'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.familiares'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.familiares', 'portalEmpleado.ver']));
     $router->post('/portal-empleado/familiares', [PortalEmpleadoController::class, 'guardarFamiliar'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.familiares'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.familiares', 'portalEmpleado.crear']));
     $router->post('/portal-empleado/familiares/@id:[0-9]+', [PortalEmpleadoController::class, 'guardarFamiliar'])
-        ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.familiares'));
+        ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.familiares', 'portalEmpleado.editar']));
 
     // --- Jubilados INCES ---
     $router->get('/jubilados', [JubiladosController::class, 'listar'])
@@ -345,9 +345,9 @@ $router->group('/api', function (Router $router): void {
     $router->post('/ingresos/asignar-jefatura', [IngresosController::class, 'asignarJefatura'])
         ->addMiddleware(PermisosMidleware::permiso('ingresos.editar'));
     $router->get('/ingresos/jefatura', [IngresosController::class, 'listarJefatura'])
-        ->addMiddleware(PermisosMidleware::permiso('ingresos.jefatura'));
+        ->addMiddleware(PermisosMidleware::alguno(['ingresos.jefatura', 'ingresosJefatura.ver']));
     $router->post('/ingresos/jefatura/decision', [IngresosController::class, 'decisionJefatura'])
-        ->addMiddleware(PermisosMidleware::permiso('ingresos.jefatura'));
+        ->addMiddleware(PermisosMidleware::alguno(['ingresos.jefatura', 'ingresosJefatura.editar']));
     $router->post('/ingresos/entrevista/decision', [IngresosController::class, 'decisionEntrevista'])
         ->addMiddleware(PermisosMidleware::permiso('ingresos.editar'));
     $router->get('/ingresos/@id:[0-9]+/recaudos', [IngresosController::class, 'recaudos'])
@@ -365,7 +365,7 @@ $router->group('/api', function (Router $router): void {
     $router->post('/egresos', [EgresosController::class, 'store'])
         ->addMiddleware(PermisosMidleware::permiso('egresos.crear'));
     $router->post('/egresos/etapa/@id:[0-9]+', [EgresosController::class, 'avanzarEtapa'])
-        ->addMiddleware(PermisosMidleware::permiso('egresos.aprobar'));
+        ->addMiddleware(PermisosMidleware::alguno(['egresos.aprobar', 'egresos.editar']));
 
     // --- Traslados y Comisiones de Servicio ---
     $router->get('/traslados', [TrasladosController::class, 'listar'])

@@ -61,8 +61,8 @@
     ])
         @slot('acciones')
             <div class="flex flex-wrap items-center gap-2">
-                @component('components.boton', ['id' => 'btn-jef-aprobar-lote', 'variante' => 'green', 'icono' => 'check-check', 'texto' => 'Aprobar a Entrevista']) @endcomponent
-                @component('components.boton', ['id' => 'btn-jef-rechazar-lote', 'variante' => 'red', 'icono' => 'x-circle', 'texto' => 'Rechazar seleccionados']) @endcomponent
+                @component('components.boton', ['id' => 'btn-jef-aprobar-lote', 'variante' => 'green', 'texto' => 'Aprobar a Entrevista']) @endcomponent
+                @component('components.boton', ['id' => 'btn-jef-rechazar-lote', 'variante' => 'red', 'texto' => 'Rechazar seleccionados']) @endcomponent
             </div>
         @endslot
 

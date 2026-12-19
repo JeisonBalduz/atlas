@@ -14,7 +14,7 @@ const menusData = {
     { label: 'Registro de Jubilados', url: '/jubilados' },
   ],
   movimientos: [
-    { label: 'Ingresos (Postulantes)', url: '/ingresos' },
+    { label: 'Ingresos', url: '/ingresos' },
     { label: 'Revisión Jefatura', url: '/ingresos/jefatura' },
     { label: 'Egresos', url: '/egresos' },
     { label: 'Traslados', url: '/traslados' },
@@ -212,26 +212,8 @@ const alternarAcordeon = (accordion, chevron) => {
 };
 
 const mostrarBurbujaMenu = (btn, menuKey) => {
-  const todosItems = menusData[menuKey];
-  if (!todosItems || !sidebarBubble || !sidebarBubbleList) {
-    closeSidebarBubble();
-    return;
-  }
-
-  // Filtrar estrictamente por los enlaces permitidos ya renderizados en el acordeón DOM
-  const contenedorMenu = btn.closest('.menu-item-container');
-  const urlsPermitidas = contenedorMenu
-    ? new Set(
-        Array.from(contenedorMenu.querySelectorAll('.accordion-content a[href]')).map(
-          (a) => (a.getAttribute('href') || '').replace(/\/+$/, '') || '/'
-        )
-      )
-    : null;
-  const items = urlsPermitidas && urlsPermitidas.size > 0
-    ? todosItems.filter((item) => urlsPermitidas.has((item.url || '').replace(/\/+$/, '') || '/'))
-    : todosItems;
-
-  if (items.length === 0) {
+  const items = menusData[menuKey];
+  if (!items || items.length === 0 || !sidebarBubble || !sidebarBubbleList) {
     closeSidebarBubble();
     return;
   }

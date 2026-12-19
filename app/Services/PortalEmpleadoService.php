@@ -462,6 +462,9 @@ final class PortalEmpleadoService
     public function listarFamiliaresPropios(int $empleadoId, array $filtros = []): array
     {
         $consulta = DB::table('familiares AS f')
+            ->join('empleados AS e', 'e.empleado_id', '=', 'f.empleado_id')
+            ->join('personas AS pt', 'pt.persona_id', '=', 'e.persona_id')
+            ->leftJoin('nivel_academicos AS na', 'na.nivel_academico_id', '=', 'e.nivel_academico_id')
             ->join('personas AS p', 'p.persona_id', '=', 'f.persona_id')
             ->join('tipo_parentesco AS tp', 'tp.parentesco_id', '=', 'f.parentesco_id')
             ->leftJoin('detalle_discapacidad AS dd', 'dd.persona_id', '=', 'p.persona_id')
@@ -473,6 +476,13 @@ final class PortalEmpleadoService
                 'tp.parentesco',
                 'f.tomo',
                 'f.folio',
+                'pt.primer_nombre AS tit_primer_nombre',
+                'pt.segundo_nombre AS tit_segundo_nombre',
+                'pt.primer_apellido AS tit_primer_apellido',
+                'pt.segundo_apellido AS tit_segundo_apellido',
+                'pt.nacionalidad AS tit_nacionalidad',
+                'pt.cedula AS tit_cedula',
+                'na.nivel_academico AS tit_nivel_academico',
                 'p.primer_nombre',
                 'p.segundo_nombre',
                 'p.primer_apellido',
@@ -485,19 +495,34 @@ final class PortalEmpleadoService
             ])
             ->orderByDesc('f.familia_id');
 
-        if (!empty($filtros['parentesco_id']) && $filtros['parentesco_id'] !== 'todos') {
-            $consulta->where('f.parentesco_id', (int) $filtros['parentesco_id']);
+        $parentescoFiltro = $filtros['parentesco'] ?? $filtros['parentesco_id'] ?? null;
+        if (!empty($parentescoFiltro) && $parentescoFiltro !== 'todos') {
+            $consulta->where('f.parentesco_id', (int) $parentescoFiltro);
         }
-        if (!empty($filtros['genero']) && $filtros['genero'] !== 'todos') {
-            $consulta->where('p.genero', (string) $filtros['genero']);
+
+        $generoFiltro = trim((string) ($filtros['genero'] ?? ''));
+        if ($generoFiltro !== '' && $generoFiltro !== 'todos') {
+            if (strcasecmp($generoFiltro, 'F') === 0 || strcasecmp($generoFiltro, 'Femenino') === 0) {
+                $consulta->whereIn(DB::raw('LOWER(TRIM(p.genero))'), ['f', 'femenino']);
+            } elseif (strcasecmp($generoFiltro, 'M') === 0 || strcasecmp($generoFiltro, 'Masculino') === 0) {
+                $consulta->whereIn(DB::raw('LOWER(TRIM(p.genero))'), ['m', 'masculino']);
+            }
         }
-        $fechaInicio = FechaHelper::aIso((string) ($filtros['fecha_inicio'] ?? ''));
-        $fechaFin = FechaHelper::aIso((string) ($filtros['fecha_fin'] ?? ''));
-        if ($fechaInicio !== '') {
-            $consulta->where('p.fecha_nacimiento', '>=', $fechaInicio);
+
+        $edadFiltro = trim((string) ($filtros['edad'] ?? ''));
+        if ($edadFiltro === 'menores_12') {
+            $consulta->whereRaw("EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.fecha_nacimiento)) < 12");
+        } elseif ($edadFiltro === '12_18') {
+            $consulta->whereRaw("EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.fecha_nacimiento)) BETWEEN 12 AND 18");
+        } elseif ($edadFiltro === 'mayores_18') {
+            $consulta->whereRaw("EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.fecha_nacimiento)) > 18");
         }
-        if ($fechaFin !== '') {
-            $consulta->where('p.fecha_nacimiento', '<=', $fechaFin);
+
+        $discFiltro = (string) ($filtros['discapacidad'] ?? '');
+        if ($discFiltro === '1') {
+            $consulta->whereNotNull('dd.dt_discapacidad_id');
+        } elseif ($discFiltro === '0') {
+            $consulta->whereNull('dd.dt_discapacidad_id');
         }
 
         $filas = $consulta->get();
@@ -505,6 +530,7 @@ final class PortalEmpleadoService
         $hijos = 0;
         $conyugePadres = 0;
         $conDiscapacidad = 0;
+        $hoy = new \DateTimeImmutable('today');
 
         foreach ($filas as $f) {
             $parId = (int) $f->parentesco_id;
@@ -519,28 +545,58 @@ final class PortalEmpleadoService
             }
 
             $fechaNac = (string) ($f->fecha_nacimiento ?? '');
+            $edad = null;
+            if ($fechaNac !== '') {
+                try {
+                    $edad = (int) (new \DateTimeImmutable($fechaNac))->diff($hoy)->y;
+                } catch (\Throwable) {
+                    $edad = null;
+                }
+            }
+            $edadTexto = $edad !== null ? "{$edad} años" : '—';
+
+            $tomo = (int) ($f->tomo ?? 0);
+            $folio = (int) ($f->folio ?? 0);
+            $tomoFolio = ($tomo > 0 || $folio > 0) ? "Tomo {$tomo} / Folio {$folio}" : 'N/A';
+
+            $nombreFamiliar = CatalogosService::formatearNombre(
+                (string) $f->primer_nombre,
+                (string) $f->segundo_nombre,
+                (string) $f->primer_apellido,
+                (string) $f->segundo_apellido
+            );
+            $empleadoTitular = CatalogosService::formatearNombre(
+                (string) $f->tit_primer_nombre,
+                (string) $f->tit_segundo_nombre,
+                (string) $f->tit_primer_apellido,
+                (string) $f->tit_segundo_apellido
+            );
+            $cedulaFamiliar = (int) $f->cedula > 0
+                ? CatalogosService::formatearCedula((string) $f->nacionalidad, (int) $f->cedula)
+                : 'Sin cédula';
+            $cedulaTitular = CatalogosService::formatearCedula((string) $f->tit_nacionalidad, (int) $f->tit_cedula);
+
             $data[] = [
                 'familia_id' => (int) $f->familia_id,
                 'persona_id' => (int) $f->persona_id,
-                'nombre_completo' => CatalogosService::formatearNombre(
-                    (string) $f->primer_nombre,
-                    (string) $f->segundo_nombre,
-                    (string) $f->primer_apellido,
-                    (string) $f->segundo_apellido
-                ),
-                'primer_nombre' => (string) $f->primer_nombre,
-                'segundo_nombre' => (string) $f->segundo_nombre,
-                'primer_apellido' => (string) $f->primer_apellido,
-                'segundo_apellido' => (string) $f->segundo_apellido,
-                'nacionalidad' => (string) $f->nacionalidad,
-                'cedula' => CatalogosService::formatearCedula((string) $f->nacionalidad, (int) $f->cedula),
+                'cedula_titular' => $cedulaTitular,
+                'empleado_titular' => $empleadoTitular,
+                'nivel_academico_titular' => (string) ($f->tit_nivel_academico ?? ''),
+                'foto_url_titular' => ExploradorArchivosService::resolverFotoPorCedula((int) $f->tit_cedula),
+                'cedula_familiar' => $cedulaFamiliar,
+                'nombre_familiar' => $nombreFamiliar,
+                'nombre_completo' => $nombreFamiliar,
+                'cedula' => $cedulaFamiliar,
                 'cedula_num' => (int) $f->cedula,
                 'parentesco_id' => $parId,
                 'parentesco' => (string) $f->parentesco,
                 'genero' => (string) $f->genero,
                 'fecha_nacimiento' => $fechaNac,
-                'tomo' => (int) $f->tomo,
-                'folio' => (int) $f->folio,
+                'edad' => $edad,
+                'edad_texto' => $edadTexto,
+                'tomo' => $tomo,
+                'folio' => $folio,
+                'tomo_folio' => $tomoFolio,
                 'con_discapacidad' => $tieneDisc,
             ];
         }

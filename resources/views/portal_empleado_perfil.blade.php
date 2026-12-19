@@ -158,7 +158,6 @@
                         'tipo' => 'submit',
                         'id' => 'btn-guardar-perfil',
                         'variante' => 'negro',
-                        'icono' => 'save',
                         'texto' => 'Guardar Cambios',
                     ]) @endcomponent
                 </div>

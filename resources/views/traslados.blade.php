@@ -151,7 +151,7 @@
             ]) @endcomponent
 
             @component('components.boton', [
-                'tipo' => 'submit', 'id' => 'btn-guardar-traslado', 'variante' => 'negro', 'icono' => 'arrow-left-right',
+                'tipo' => 'submit', 'id' => 'btn-guardar-traslado', 'variante' => 'negro',
                 'texto' => 'Ejecutar Traslado', 'clasesExtra' => 'sm:w-full',
             ]) @endcomponent
         </form>

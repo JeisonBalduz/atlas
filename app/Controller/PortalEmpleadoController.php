@@ -159,9 +159,9 @@ final class PortalEmpleadoController extends BaseController
             $input = new LimpiarInputs();
             $fechaInicio = $input->cadena('fecha_inicio');
             $dias = $input->entero('dias_solicitado', 0);
-            $gerencia = filter_var($input->get('gerencia', false), FILTER_VALIDATE_BOOLEAN);
 
-            $resultado = $this->portalService->solicitarVacacionesPropias($empleadoId, $fechaInicio, $dias, $gerencia);
+            // Desde el Portal del Empleado nunca se solicita aprobación de gerencia directamente
+            $resultado = $this->portalService->solicitarVacacionesPropias($empleadoId, $fechaInicio, $dias, false);
             $this->jsonOk($resultado, 'Solicitud de vacaciones enviada correctamente.', 201);
         } catch (Throwable $e) {
             $this->responderExcepcion($e, 'No se pudo registrar tu solicitud de vacaciones.');
@@ -249,10 +249,10 @@ final class PortalEmpleadoController extends BaseController
         try {
             $query = $this->app->request()->query;
             $resultado = $this->portalService->listarFamiliaresPropios($empleadoId, [
-                'parentesco_id' => $query['parentesco_id'] ?? null,
+                'parentesco' => $query['parentesco'] ?? $query['parentesco_id'] ?? null,
                 'genero' => $query['genero'] ?? null,
-                'fecha_inicio' => $query['fecha_inicio'] ?? null,
-                'fecha_fin' => $query['fecha_fin'] ?? null,
+                'edad' => $query['edad'] ?? null,
+                'discapacidad' => $query['discapacidad'] ?? null,
             ]);
 
             $this->jsonOk($resultado['data'], '', 200, [

@@ -279,7 +279,7 @@
 
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             @component('components.boton', ['tipo' => 'button', 'id' => 'btn-cancelar-jub', 'variante' => 'red', 'texto' => 'Cancelar']) @endcomponent
-            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-guardar-jub', 'variante' => 'negro', 'icono' => 'save', 'texto' => 'Guardar Registro']) @endcomponent
+            @component('components.boton', ['tipo' => 'submit', 'id' => 'btn-guardar-jub', 'variante' => 'negro', 'texto' => 'Guardar Registro']) @endcomponent
         </div>
     </form>
 @endcomponent

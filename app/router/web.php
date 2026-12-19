@@ -189,16 +189,16 @@ $router->get('/documentos/@id:[0-9]+', [DocumentosController::class, 'descargarD
 // --- Portal de Autogestión (Rol Empleado) ---
 $router->get('/mi-portal/vacaciones', [PortalEmpleadoController::class, 'renderVacaciones'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.vacaciones'));
+    ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.vacaciones', 'portalEmpleado.ver']));
 $router->get('/mi-portal/ausencias', [PortalEmpleadoController::class, 'renderAusencias'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.ausencias'));
+    ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.ausencias', 'portalEmpleado.ver']));
 $router->get('/mi-portal/perfil', [PortalEmpleadoController::class, 'renderPerfil'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.perfil'));
+    ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.perfil', 'portalEmpleado.ver']));
 $router->get('/mi-portal/familiares', [PortalEmpleadoController::class, 'renderFamiliares'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::permiso('portalEmpleado.familiares'));
+    ->addMiddleware(PermisosMidleware::alguno(['portalEmpleado.familiares', 'portalEmpleado.ver']));
 
 // --- Registro de Jubilados INCES ---
 $router->get('/jubilados', [JubiladosController::class, 'render'])
@@ -211,7 +211,7 @@ $router->get('/ingresos', [IngresosController::class, 'render'])
     ->addMiddleware(PermisosMidleware::permiso('ingresos.ver'));
 $router->get('/ingresos/jefatura', [IngresosController::class, 'renderJefatura'])
     ->addMiddleware(SesionMiddleware::class)
-    ->addMiddleware(PermisosMidleware::permiso('ingresos.jefatura'));
+    ->addMiddleware(PermisosMidleware::alguno(['ingresos.jefatura', 'ingresosJefatura.ver']));
 
 // --- Módulos de Egresos, Traslados e Historial de Movimientos ---
 $router->get('/egresos', [EgresosController::class, 'render'])
