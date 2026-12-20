@@ -30,17 +30,12 @@
         </div>
     </header>
 
-    {{-- Selector Principal (8 cols — con icono) --}}
+    {{-- Selector Principal (8 cols) --}}
     <section class="col-span-full lg:col-span-8 rounded-2xl bg-white p-5 sm:p-6 shadow-atlas-card">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
-            <div class="flex items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
-                    <i data-lucide="panel-left" class="w-4 h-4" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h2 class="font-display text-base sm:text-lg font-bold text-zinc-900">Tema del Menú Lateral (Sidebar)</h2>
-                    <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">Selecciona cómo prefieres visualizar la barra de navegación izquierda.</p>
-                </div>
+            <div>
+                <h2 class="font-display text-base sm:text-lg font-bold text-zinc-900">Tema del Menú Lateral (Sidebar)</h2>
+                <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">Selecciona cómo prefieres visualizar la barra de navegación izquierda.</p>
             </div>
             <span class="inline-flex items-center gap-1.5 rounded-md bg-grafito-800 px-2.5 py-1 text-xs font-semibold text-white">
                 <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-white" aria-hidden="true"></i>
@@ -160,11 +155,11 @@
 
     {{-- Card Resumen / Sincronización (4 cols) --}}
     <aside class="col-span-full lg:col-span-4 flex flex-col gap-4">
-        <div class="relative min-h-52">
-            <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden">
+        <div class="atlas-bento-card relative min-h-52">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden">
                 <div class="absolute bottom-0 right-0 w-28 h-28 translate-y-1/3 translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.16),transparent_70%)] pointer-events-none"></div>
             </div>
-            <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
                 <i data-lucide="panel-left" class="w-5 h-5" aria-hidden="true"></i>
             </div>
             <div class="relative z-10 p-5 sm:p-6 text-white">

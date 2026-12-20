@@ -1,20 +1,11 @@
 /* ==========================================================================
-   0. Tipografía Institucional Dual (Estilo Laravel: Instrument Sans + Inter)
+   0. Tipografía Institucional Unificada (Inter)
    ========================================================================== */
 @font-face {
   font-family: "Inter";
   src: url("../css/fonts/Inter/Inter-VariableFont_opsz,wght.ttf") format("truetype");
   font-weight: 100 900;
   font-optical-sizing: auto;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Instrument Sans";
-  src: url("../css/fonts/Instrument_Sans/InstrumentSans-VariableFont_wdth,wght.ttf") format("truetype");
-  font-weight: 400 700;
-  font-stretch: 75% 100%;
   font-style: normal;
   font-display: swap;
 }
@@ -37,17 +28,29 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display, "Instrument Sans", "Inter", ui-sans-serif, system-ui, sans-serif);
+    font-family: var(--font-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
   }
 
-  h1,
-  h2 {
-    letter-spacing: -0.03em;
-    line-height: 1.12;
-  }
-
-  h3 {
+  h1 {
     letter-spacing: -0.02em;
+    line-height: 1.22;
+  }
+
+  h2 {
+    letter-spacing: -0.012em;
+    line-height: 1.35;
+  }
+
+  h3,
+  h4 {
+    letter-spacing: -0.008em;
+    line-height: 1.4;
+  }
+
+  section > header > h2 + p,
+  section > form > header > h2 + p {
+    margin-top: 0.25rem;
+    line-height: 1.5;
   }
 }
 
@@ -280,15 +283,27 @@ body.atlas-sidebar-transicion #sidebar {
   }
 }
 
-/* Formas orgánicas esculpidas (recorte curvo equilibrado para tarjetas rounded-2xl) */
+/* Formas orgánicas esculpidas (recorte curvo concéntrico exacto para icono circular h-11 w-11 / 44px) */
 .atlas-scoop-tr {
-  -webkit-mask-image: radial-gradient(circle 29px at calc(100% - 21px) 21px, transparent 97%, #000 100%);
-  mask-image: radial-gradient(circle 29px at calc(100% - 21px) 21px, transparent 97%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle 31px at calc(100% - 22px) 22px, transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 31px at calc(100% - 22px) 22px, transparent 97%, #000 100%);
+}
+
+.atlas-scoop-tl {
+  -webkit-mask-image: radial-gradient(circle 31px at 22px 22px, transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 31px at 22px 22px, transparent 97%, #000 100%);
 }
 
 .atlas-scoop-br {
-  -webkit-mask-image: radial-gradient(circle 29px at calc(100% - 21px) calc(100% - 21px), transparent 97%, #000 100%);
-  mask-image: radial-gradient(circle 29px at calc(100% - 21px) calc(100% - 21px), transparent 97%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle 31px at calc(100% - 22px) calc(100% - 22px), transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 31px at calc(100% - 22px) calc(100% - 22px), transparent 97%, #000 100%);
+}
+
+/* Sombra orgánica que respeta el contorno curvo recortado sin atrapar dropdowns en stacking contexts */
+.atlas-scoop-shadow,
+.atlas-bento-card:has(> .atlas-scoop-tr),
+.atlas-bento-card:has(> .atlas-scoop-br) {
+  filter: drop-shadow(0 12px 24px rgba(5, 38, 89, 0.08));
 }
 
 /* ==========================================================================
@@ -595,7 +610,7 @@ body.atlas-sidebar-transicion #sidebar {
 
 #main-content .dt-container table.dataTable > thead > tr > th,
 #main-content .dt-container table.dataTable > thead > tr > td {
-  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
+  font-family: var(--font-sans, "Inter", sans-serif);
   font-size: 0.72rem !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
@@ -847,7 +862,7 @@ body.atlas-sidebar-transicion #sidebar {
 }
 
 .flatpickr-current-month {
-  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
+  font-family: var(--font-sans, "Inter", sans-serif);
   font-size: 0.875rem;
   font-weight: 600;
   color: #18181b;
@@ -856,7 +871,7 @@ body.atlas-sidebar-transicion #sidebar {
 
 .flatpickr-current-month .flatpickr-monthDropdown-months,
 .flatpickr-current-month input.cur-year {
-  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
+  font-family: var(--font-sans, "Inter", sans-serif);
   font-weight: 600;
   color: #18181b;
   border-radius: 0.5rem;

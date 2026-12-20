@@ -27,8 +27,8 @@
 
     {{-- Card Negro Bento Hero Oscura --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="palmtree" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -45,26 +45,31 @@
     </header>
 
     {{-- Métrica 1: Períodos Registrados --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="calendar-range" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-marca-100">Períodos Generados</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-800 text-white">
-                <i data-lucide="calendar-range" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4">
             <p id="resumen-detalles-total" class="text-3xl font-bold tracking-tight">{{ $resumen_detalles['total_periodos'] ?? 0 }}</p>
             <p class="mt-1 text-xs text-marca-100">Registros individuales y colectivos</p>
         </div>
+    </div>
     </article>
 
     {{-- Métrica 2: Colectivas y Saldo Pendiente --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-sky-600 text-white shadow-atlas-card">
+            <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-zinc-500">Períodos Colectivos</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4">
             <p id="resumen-detalles-colectivas" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumen_detalles['total_colectivas'] ?? 0 }}</p>
@@ -72,6 +77,7 @@
                 <span id="resumen-detalles-pendientes">{{ $resumen_detalles['total_pendientes'] ?? 0 }}</span> períodos en estado pendiente
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Tabla General de Detalles de Vacaciones --}}

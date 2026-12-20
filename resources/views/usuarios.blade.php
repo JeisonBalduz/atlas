@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Hero Oscura): Bienvenida al módulo --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="user-cog" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,29 +37,35 @@
     </header>
 
     {{-- Card 2: Total de usuarios creados --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-marca text-white shadow-atlas-card">
+            <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Usuarios Creados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-100 text-marca-800">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-usuarios-totales" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_usuarios'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3: Usuarios desactivados (estatus = 0) --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-atlas-card">
+            <i data-lucide="user-x" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Usuarios Desactivados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-800">
-                <i data-lucide="user-x" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-usuarios-desactivados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['inactivos'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Tabla principal de usuarios con filtros --}}

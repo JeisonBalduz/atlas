@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Título de Precarga --}}
     <header class="atlas-bento-card col-span-full lg:col-span-8 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,7 +37,12 @@
     </header>
 
     {{-- Card 2 (Bento Blanca): Contador en tiempo real y estatus de la precarga --}}
-    <article class="atlas-bento-card col-span-full lg:col-span-4 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full lg:col-span-4 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-600 text-white shadow-atlas-card">
+            <i data-lucide="bar-chart-3" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personas en Precarga</span>
             <span
@@ -51,6 +56,7 @@
             <p id="contador-precarga-beneficios" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_pendientes ?? 0 }}</p>
             <p id="subtitulo-contador-precarga" class="mt-2 text-xs font-medium text-zinc-500">Empleados y familiares seleccionados en tiempo real</p>
         </div>
+    </div>
     </article>
 
     {{-- Tabla principal de precarga --}}

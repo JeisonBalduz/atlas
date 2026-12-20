@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera de Auditoría --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="shield-check" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -39,12 +39,14 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Total de Eventos Auditados --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-marca-100">Eventos Auditados</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-800 text-white">
-                <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4">
             <p id="resumen-auditoria-total" class="text-3xl font-bold tracking-tight">{{ $resumen_auditoria['total'] ?? 0 }}</p>
@@ -52,15 +54,18 @@
                 <span id="resumen-auditoria-hoy">{{ $resumen_auditoria['hoy'] ?? 0 }}</span> eventos registrados hoy
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca): Desglose por Tipo de Cambio con colores sólidos --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+            <i data-lucide="activity" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-zinc-500">Tipos de Cambio</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-white">
-                <i data-lucide="activity" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-1.5">
             <span class="inline-flex items-center rounded-md bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">
@@ -73,6 +78,7 @@
                 DELETE: <span id="resumen-auditoria-deletes" class="ml-1">{{ $resumen_auditoria['deletes'] ?? 0 }}</span>
             </span>
         </div>
+    </div>
     </article>
 
     {{-- Tabla Server-Side de Auditoría completa --}}

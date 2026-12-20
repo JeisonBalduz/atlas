@@ -44,75 +44,84 @@
         novalidate>
 
         {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de empleados --}}
-        <header class="col-span-full lg:col-span-8 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 p-6 sm:p-7 text-white shadow-atlas-card flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div class="space-y-1.5">
-                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                    <span>Actualización de Expediente <span class="text-red-400 font-bold">INCES</span></span>
-                </span>
-                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Empleado</h1>
-                <p id="subtitulo-editar-empleado" class="text-sm text-slate-300">
-                    Actualiza la información personal, ubicación, teléfonos y recaudos vigentes del trabajador
-                </p>
+        <header class="atlas-bento-card col-span-full lg:col-span-8 relative z-30">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+                <i data-lucide="user-pen" class="w-5 h-5" aria-hidden="true"></i>
             </div>
+            <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 sm:flex-row sm:items-center h-full">
+                <div class="space-y-1.5">
+                    <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                        <span>Actualización de Expediente <span class="text-red-400 font-bold">INCES</span></span>
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Empleado</h1>
+                    <p id="subtitulo-editar-empleado" class="text-sm text-slate-300">
+                        Actualiza la información personal, ubicación, teléfonos y recaudos vigentes del trabajador
+                    </p>
+                </div>
 
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-                @component('components.dropdown_opciones', [
-                    'id' => 'opciones-editar-empleado',
-                ])
-                    <button
-                        type="button"
-                        id="btn-ver-familiares-empleado"
-                        role="menuitem"
-                        data-empleado-id="{{ $empleado->empleado_id ?? '' }}"
-                        data-codigo-empleado="{{ $empleado->codigo_empleado ?? '' }}"
-                        data-cedula-empleado="{{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}"
-                        data-nombre-empleado="{{ trim(($persona->primer_nombre ?? '') . ' ' . ($persona->segundo_nombre ?? '') . ' ' . ($persona->primer_apellido ?? '') . ' ' . ($persona->segundo_apellido ?? '')) }}"
-                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="heart-handshake" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
-                        <span>Familiares</span>
-                    </button>
-                    <a
-                        href="/empleado/registros"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
-                    >
-                        <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
-                        <span>Volver a Empleados</span>
-                    </a>
-                @endcomponent
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+                    @component('components.dropdown_opciones', [
+                        'id' => 'opciones-editar-empleado',
+                    ])
+                        <button
+                            type="button"
+                            id="btn-ver-familiares-empleado"
+                            role="menuitem"
+                            data-empleado-id="{{ $empleado->empleado_id ?? '' }}"
+                            data-codigo-empleado="{{ $empleado->codigo_empleado ?? '' }}"
+                            data-cedula-empleado="{{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}"
+                            data-nombre-empleado="{{ trim(($persona->primer_nombre ?? '') . ' ' . ($persona->segundo_nombre ?? '') . ' ' . ($persona->primer_apellido ?? '') . ' ' . ($persona->segundo_apellido ?? '')) }}"
+                            class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="heart-handshake" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
+                            <span>Familiares</span>
+                        </button>
+                        <a
+                            href="/empleado/registros"
+                            role="menuitem"
+                            class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                        >
+                            <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                            <span>Volver a Empleados</span>
+                        </a>
+                    @endcomponent
+                </div>
             </div>
         </header>
 
         {{-- Card 2 (Bento Marca): Resumen de identificación del trabajador --}}
-        <aside class="col-span-full lg:col-span-4 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Identificación en Nómina</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                    <i data-lucide="badge-check" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+        <aside class="atlas-bento-card col-span-full lg:col-span-4 relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+                <i data-lucide="badge-check" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                    <p id="codigo-empleado-header" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                        {{ $empleado->codigo_empleado ?? 'SIN-COD' }}
-                    </p>
-                    <p class="mt-1 text-xs font-medium text-marca-100">
-                        Cédula: {{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}
-                    </p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 text-white flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Identificación en Nómina</span>
                 </div>
-                @component('components.badge_estatus', [
-                    'id' => 'badge-estatus-nomina-header',
-                    'estatus' => match ((int) ($empleado->estatus_actual ?? 1)) {
-                        2 => 'Pendiente de Documentos',
-                        3 => 'Sin Contratar',
-                        1 => 'Activo en Nómina',
-                        default => 'Inactivo',
-                    },
-                    'estatusActual' => (int) ($empleado->estatus_actual ?? 1),
-                    'claseExtra' => 'px-3 py-1 font-semibold',
-                ])
-                @endcomponent
+                <div class="mt-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <p id="codigo-empleado-header" class="text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums">
+                            {{ $empleado->codigo_empleado ?? 'SIN-COD' }}
+                        </p>
+                        <p class="mt-1 text-xs font-medium text-marca-100">
+                            Cédula: {{ ($persona->nacionalidad ?? 'V') . '-' . ($persona->cedula ?? '') }}
+                        </p>
+                    </div>
+                    @component('components.badge_estatus', [
+                        'id' => 'badge-estatus-nomina-header',
+                        'estatus' => match ((int) ($empleado->estatus_actual ?? 1)) {
+                            2 => 'Pendiente de Documentos',
+                            3 => 'Sin Contratar',
+                            1 => 'Activo en Nómina',
+                            default => 'Inactivo',
+                        },
+                        'estatusActual' => (int) ($empleado->estatus_actual ?? 1),
+                        'claseExtra' => 'px-3 py-1 font-semibold',
+                    ])
+                    @endcomponent
+                </div>
             </div>
         </aside>
 
@@ -120,9 +129,9 @@
         @endcomponent
 
         {{-- Sección 1: Datos Personales (PersonasModel) --}}
-        <section class="col-span-full md:col-span-6 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full md:col-span-6 rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="user" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2>
                 <p class="text-sm text-zinc-500">Identificación civil del trabajador que define los documentos requeridos.</p>
             </header>
 
@@ -252,12 +261,12 @@
                 ])
                 @endcomponent
             </div>
-        </section>
+</section>
 
         {{-- Sección 2: Datos Laborales (EmpleadosModel — solo catálogos activos) --}}
-        <section class="col-span-full md:col-span-6 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full md:col-span-6 rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="briefcase" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos Laborales</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Datos Laborales</h2>
                 <p class="text-sm text-zinc-500">Ubicación administrativa, cargo y formación académica activa.</p>
             </header>
 
@@ -352,12 +361,12 @@
                     @endcomponent
                 </div>
             </div>
-        </section>
+</section>
 
         {{-- Sección 3: Dirección de Habitación (DireccionModel) --}}
-        <section class="col-span-full md:col-span-7 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full md:col-span-7 rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="map-pin" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Dirección de Habitación</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Dirección de Habitación</h2>
                 <p class="text-sm text-zinc-500">Ubicación geográfica con estados, municipios y parroquias activos.</p>
             </header>
 
@@ -454,14 +463,14 @@
                     @endcomponent
                 </div>
             </div>
-        </section>
+</section>
 
         {{-- Sección 4: Múltiples Teléfonos de Contacto + Único Teléfono de Emergencia --}}
-        <section class="col-span-full md:col-span-5 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between gap-5">
+        <section class="col-span-full md:col-span-5 rounded-2xl bg-white shadow-atlas-card p-6 flex flex-col justify-between gap-5">
             <div class="space-y-4">
                 <header class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Teléfonos de Contacto</h2></div>
+                        <h2 class="text-lg font-semibold text-zinc-900">Teléfonos de Contacto</h2>
                         <p class="text-sm text-zinc-500">Agrega uno o varios números; solo uno puede ser de emergencia.</p>
                     </div>
                     <button type="button"
@@ -527,14 +536,14 @@
             <p class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-zinc-500">
                 Selecciona la operadora e ingresa 7 dígitos. Solo un teléfono puede quedar como contacto de emergencia.
             </p>
-        </section>
+</section>
 
         {{-- Sección 4B: Card de Discapacidad (solo visible si el trabajador tiene discapacidad registrada) --}}
         <section id="card-discapacidad-empleado"
-            class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-5 {{ $tieneDiscapacidad ? '' : 'hidden' }}">
+            class="col-span-full rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
-                    <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos de Discapacidad</h2></div>
+                    <h2 class="text-lg font-semibold text-zinc-900">Datos de Discapacidad</h2>
                     <p class="text-sm text-zinc-500">Registro CONAPDIS / evaluación médica asociada al expediente del trabajador.</p>
                 </div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
@@ -656,13 +665,13 @@
                         class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-zinc-900 outline-none transition duration-200 focus:border-black focus:bg-white focus:ring-2 focus:ring-black focus:ring-offset-2">{{ $discapacidad->descripcion ?? '' }}</textarea>
                 </div>
             </div>
-        </section>
+</section>
 
         {{-- Sección 5: Expediente Documental del Trabajador (Evaluación dinámica + Vigencia) --}}
-        <section class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200 pb-4">
                 <div>
-                    <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Expediente Documental del Trabajador</h2></div>
+                    <h2 class="text-lg font-semibold text-zinc-900">Expediente Documental del Trabajador</h2>
                     <p class="text-sm text-zinc-500">
                         Evaluación automática según cargo, nivel académico y estado civil conforme al Contrato Colectivo INCES.
                         Al subir un archivo nuevo de un documento existente, el anterior pasa a <strong>No vigente</strong> y el nuevo queda <strong>Vigente</strong>.
@@ -708,7 +717,7 @@
                 </button>
             </footer>
         </div>
-        </section>
+</section>
     </form>
 
     {{-- Modal reutilizado de carga familiar (idéntico a registros_empleados) --}}

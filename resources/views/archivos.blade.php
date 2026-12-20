@@ -17,8 +17,8 @@
 
     {{-- Cabecera del módulo --}}
     <header class="atlas-bento-card col-span-full relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="folder-open" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -64,12 +64,10 @@
     @endcomponent
 
     {{-- Contenedor del árbol de carpetas y archivos --}}
-    <section id="seccion-carpetas" class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-4">
+    <section id="seccion-carpetas" class="col-span-full rounded-2xl bg-white shadow-atlas-card p-6 space-y-4">
         <header class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-100 text-marca-800">
-                    <i data-lucide="folder-tree" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+                
                 <div>
                     <h2 id="titulo-carpetas" class="text-lg font-semibold text-zinc-900">Carpetas</h2>
                     <p id="subtitulo-carpetas" class="text-xs text-zinc-500">Explora subcarpetas y visualiza o descarga documentos de forma segura.</p>
@@ -82,7 +80,7 @@
                 Selecciona un trabajador o pulsa <strong>Todos</strong> para explorar las carpetas.
             </p>
         </div>
-    </section>
+</section>
 </div>
 
 {{-- Modal de confirmación de descarga --}}

@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de beneficios --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="gift" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,36 +37,42 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Catálogo real de beneficios --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Beneficios Activos</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-white">{{ count($tipos_beneficio ?? []) }}</p>
             <p id="resumen-beneficios-otorgados" class="mt-2 text-xs font-medium text-marca-100">Modalidades socioeconómicas INCES</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento Verde): Personas elegibles reales --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+            <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Beneficiarios Elegibles</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_beneficiarios ?? count($personas ?? []) }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Bloque 1: Formulario de asignación de beneficio (DetalleBeneficioModel + Reglas Contrato Colectivo) --}}
-    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
+    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white shadow-atlas-card p-6">
         <header class="mb-5">
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="gift" class="h-4 w-4" aria-hidden="true"></i></span><h2 id="titulo-form-beneficio" class="text-lg font-semibold text-zinc-900">Asignar Beneficio</h2></div>
+            <h2 id="titulo-form-beneficio" class="text-lg font-semibold text-zinc-900">Asignar Beneficio</h2>
             <p class="text-sm text-zinc-500">Evalúa automáticamente la cláusula, periodicidad y soporte documental.</p>
         </header>
 
@@ -248,7 +254,7 @@
                 </button>
             </div>
         </form>
-    </section>
+</section>
 
     {{-- Bloque 2: Tabla de personal y beneficios asignados (DataTables 3.1.5) --}}
     @component('components.contenedor_tabla', [

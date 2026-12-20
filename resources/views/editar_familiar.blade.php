@@ -25,43 +25,47 @@
     novalidate>
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de familiares --}}
-    <header class="col-span-full rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 p-6 sm:p-7 text-white shadow-atlas-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1.5">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Carga Familiar <span class="text-red-400 font-bold">INCES</span></span>
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Familiar</h1>
-            <p class="text-sm text-slate-300">Modifica los datos personales, parentesco y registro de acta civil del familiar</p>
+    <header class="atlas-bento-card col-span-full relative z-30">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="heart-handshake" class="w-5 h-5" aria-hidden="true"></i>
         </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between h-full">
+            <div class="space-y-1.5">
+                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                    <span>Carga Familiar <span class="text-red-400 font-bold">INCES</span></span>
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Familiar</h1>
+                <p class="text-sm text-slate-300">Modifica los datos personales, parentesco y registro de acta civil del familiar</p>
+            </div>
 
-        @component('components.dropdown_opciones', [
-            'id' => 'opciones-editar-familiar',
-        ])
-            <a
-                href="/empleado/registros/familiar"
-                role="menuitem"
-                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
-                <span>Volver a Familiares</span>
-            </a>
-        @endcomponent
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-editar-familiar',
+            ])
+                <a
+                    href="/empleado/registros/familiar"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Volver a Familiares</span>
+                </a>
+            @endcomponent
+        </div>
     </header>
 
     @component('components.alerta_formulario')
     @endcomponent
 
     {{-- Card 2 (Bento Marca): Tarjeta resumen del empleado titular --}}
-    <section class="col-span-full md:col-span-4 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between space-y-5">
+    <section class="col-span-full md:col-span-4 rounded-2xl bg-marca shadow-atlas-card p-6 text-white flex flex-col justify-between space-y-5">
         <header class="flex items-start justify-between gap-3">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-marca-200">Vínculo Titular</p>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="mt-1 text-lg font-semibold text-white">Empleado Responsable</h2></div>
+                <h2 class="mt-1 text-lg font-semibold text-white">Empleado Responsable</h2>
                 <p class="mt-0.5 text-xs text-marca-100">Trabajador al que pertenece esta carga familiar.</p>
             </div>
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
+            
         </header>
 
         <article class="rounded-2xl border border-marca-600 bg-marca-700 p-4 space-y-2 text-sm">
@@ -87,12 +91,12 @@
                 Si este familiar fue vinculado por error a otro trabajador, selecciona aquí al titular correcto.
             </p>
         </div>
-    </section>
+</section>
 
     {{-- Card 3 (Bento Blanca 8 Columnas): Formulario de datos del familiar --}}
-    <section class="col-span-full md:col-span-8 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+    <section class="col-span-full md:col-span-8 rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
         <header>
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="user" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Acta</h2></div>
+            <h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Acta</h2>
             <p class="text-sm text-zinc-500">Información personal, parentesco y datos de filiación registrados.</p>
         </header>
 
@@ -295,12 +299,12 @@
                 </div>
             </div>
         </div>
-    </section>
+</section>
 
     {{-- Card 4 (Bento Blanca 12 Columnas): Expediente Documental del Familiar --}}
-    <section class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+    <section class="col-span-full rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
         <header class="border-b border-slate-200 pb-4">
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2></div>
+            <h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2>
             <p class="text-sm text-zinc-500">Consulta los documentos cargados para este familiar y adjunta los faltantes según el Contrato Colectivo.</p>
         </header>
 
@@ -331,7 +335,7 @@
             </button>
         </footer>
         </div>
-    </section>
+</section>
 </form>
 @endsection
 

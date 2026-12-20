@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera de Roles y Permisos --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="key-round" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,30 +37,36 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Roles configurados --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Roles Configurados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-total-roles" class="text-4xl font-bold tracking-tight text-white">{{ $resumen_seguridad['total_roles'] ?? 0 }}</p>
             <p class="mt-2 text-xs font-medium text-marca-100">{{ $resumen_seguridad['total_usuarios'] ?? 0 }} cuentas vinculadas a roles</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca): Total de permisos --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+            <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Permisos del Sistema</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
-                <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_permisos'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Bloque 1: Tabla de Roles (5 columnas) --}}
@@ -108,14 +114,14 @@
     @endcomponent
 
     {{-- Bloque 2: Matriz de permisos del rol seleccionado (7 columnas) --}}
-    <section class="col-span-full lg:col-span-7 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between gap-5">
+    <section class="col-span-full lg:col-span-7 rounded-2xl bg-white shadow-atlas-card p-6 flex flex-col justify-between gap-5">
         <form id="formulario-permisos-rol"
             data-catalogo-permisos="{{ htmlspecialchars(json_encode($catalogo_permisos ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') }}"
             class="space-y-5"
             novalidate>
             <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
-                    <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="key-round" class="h-4 w-4" aria-hidden="true"></i></span><h2 id="titulo-matriz-rol" class="text-lg font-semibold text-zinc-900">Permisos del Rol</h2></div>
+                    <h2 id="titulo-matriz-rol" class="text-lg font-semibold text-zinc-900">Permisos del Rol</h2>
                     <p id="subtitulo-matriz-rol" class="text-sm text-zinc-500">Selecciona un rol en la tabla izquierda para editar sus permisos ejecutables.</p>
                 </div>
 
@@ -173,7 +179,7 @@
             </footer>
         </div>
         </form>
-    </section>
+</section>
 </div>
 
 {{-- Modal para crear o renombrar rol --}}

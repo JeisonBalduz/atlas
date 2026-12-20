@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera Detalles de Beneficios --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="gift" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -39,12 +39,14 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Trabajadores y Beneficios --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-marca-100">Titulares Beneficiados</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-800 text-white">
-                <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4">
             <p id="resumen-ben-det-empleados" class="text-3xl font-bold tracking-tight">{{ $resumen_beneficios['total_empleados'] ?? 0 }}</p>
@@ -52,15 +54,18 @@
                 <span id="resumen-ben-det-total">{{ $resumen_beneficios['total_beneficios'] ?? 0 }}</span> asignaciones totales
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento Verde): Propios vs Familiares y Estatus --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+            <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-zinc-500">Propios / Familiares</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </span>
         </div>
         <div class="mt-4">
             <p id="resumen-ben-det-aprobados" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumen_beneficios['total_aprobados'] ?? 0 }}</p>
@@ -69,6 +74,7 @@
                 <span id="resumen-ben-det-familiares">{{ $resumen_beneficios['total_familiares'] ?? 0 }}</span> familiares
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Tabla General Desplegable de Detalles de Beneficios --}}

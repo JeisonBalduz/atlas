@@ -20,24 +20,33 @@
     class="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6" novalidate>
 
     {{-- Cabecera con enlace de retorno --}}
-    <header class="col-span-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">Registrar Familiar</h1>
-            <p class="mt-1 text-sm text-zinc-500">Asocia una nueva carga familiar a un empleado titular con sus datos de filiación.</p>
+    <header class="atlas-bento-card col-span-full relative z-30">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="user-plus" class="w-5 h-5" aria-hidden="true"></i>
         </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between h-full">
+            <div class="space-y-1.5">
+                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                    <span>Carga Familiar <span class="text-red-400 font-bold">INCES</span></span>
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registrar Familiar</h1>
+                <p class="text-sm text-slate-300">Asocia una nueva carga familiar a un empleado titular con sus datos de filiación.</p>
+            </div>
 
-        @component('components.dropdown_opciones', [
-            'id' => 'opciones-registrar-familiar',
-        ])
-            <a
-                href="/empleado/registros/familiar"
-                role="menuitem"
-                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
-            >
-                <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
-                <span>Volver al listado</span>
-            </a>
-        @endcomponent
+            @component('components.dropdown_opciones', [
+                'id' => 'opciones-registrar-familiar',
+            ])
+                <a
+                    href="/empleado/registros/familiar"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
+                >
+                    <i data-lucide="arrow-left" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
+                    <span>Volver al listado</span>
+                </a>
+            @endcomponent
+        </div>
     </header>
 
     @component('components.alerta_formulario')
@@ -46,9 +55,9 @@
     {{-- Columna izquierda en escritorio (md+): Empleado Titular + 3. Documentos del Familiar; en móvil usa contents para respetar orden 1 -> 2 -> 3 --}}
     <div class="contents md:col-span-5 md:flex md:flex-col md:gap-6 md:self-start">
         {{-- Bloque 1: Selección del empleado titular y tarjeta resumen --}}
-        <section class="col-span-full order-1 md:order-0 h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full order-1 md:order-0 h-fit rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Empleado Titular</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Empleado Titular</h2>
                 <p class="text-sm text-zinc-500">Selecciona al trabajador responsable de la carga familiar.</p>
             </header>
 
@@ -86,12 +95,12 @@
                     </div>
                 </dl>
             </article>
-        </section>
+</section>
 
         {{-- Bloque 3: Documentos del Familiar según Parentesco (Contrato Colectivo) --}}
-        <section class="col-span-full order-3 md:order-0 h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
+        <section class="col-span-full order-3 md:order-0 h-fit rounded-2xl bg-white shadow-atlas-card p-6 space-y-5">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2>
                 <p class="text-sm text-zinc-500">Selecciona el parentesco para visualizar los recaudos exigidos por el Contrato Colectivo.</p>
             </header>
 
@@ -100,13 +109,13 @@
                     Selecciona un parentesco arriba para cargar los campos de documentos correspondientes.
                 </p>
             </div>
-        </section>
+</section>
     </div>
 
     {{-- Bloque 2: Datos personales del familiar y datos de filiación --}}
-    <section class="col-span-full md:col-span-7 order-2 md:order-0 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-6">
+    <section class="col-span-full md:col-span-7 order-2 md:order-0 self-start h-fit rounded-2xl bg-white shadow-atlas-card p-6 space-y-6">
         <header>
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="user" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Filiación</h2></div>
+            <h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Filiación</h2>
             <p class="text-sm text-zinc-500">Campos alineados con los modelos Personas y Familiares.</p>
         </header>
 
@@ -433,7 +442,7 @@
             </button>
         </footer>
         </div>
-    </section>
+</section>
 </form>
 @endsection
 

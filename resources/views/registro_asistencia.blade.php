@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de asistencia --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="calendar-check-2" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,12 +37,14 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Presentes en la fecha seleccionada --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Presentes del Día</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-asistencia-presentes" class="text-4xl font-bold tracking-tight text-white">{{ $resumen_asistencia['presentes_hoy'] ?? 0 }}</p>
@@ -50,15 +52,18 @@
                 {{ $resumen_asistencia['en_jornada_hoy'] ?? 0 }} en jornada · {{ $resumen_asistencia['cerradas_hoy'] ?? 0 }} salidas marcadas
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca): Personal en reposo médico hoy --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-600 text-white shadow-atlas-card">
+            <i data-lucide="stethoscope" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">En Reposo Médico</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-900">
-                <i data-lucide="stethoscope" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-asistencia-reposos" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_asistencia['en_reposo_hoy'] ?? 0 }}</p>
@@ -66,12 +71,13 @@
                 Bloqueados para marcar entrada · {{ $resumen_asistencia['nomina_activa'] ?? 0 }} activos en nómina
             </p>
         </div>
+    </div>
     </article>
 
     {{-- Bloque 1: Formulario de marcaje Entrada / Salida --}}
-    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
+    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-2xl bg-white shadow-atlas-card p-6">
         <header class="mb-5">
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="calendar-check-2" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Registrar Entrada o Salida</h2></div>
+            <h2 class="text-lg font-semibold text-zinc-900">Registrar Entrada o Salida</h2>
             <p class="text-sm text-zinc-500">Selecciona al trabajador activo para registrar su movimiento.</p>
         </header>
 
@@ -215,7 +221,7 @@
                 </button>
             </div>
         </form>
-    </section>
+</section>
 
     {{-- Bloque 2: Tabla de asistencias registradas (DataTables 3.1.5) --}}
     @component('components.contenedor_tabla', [

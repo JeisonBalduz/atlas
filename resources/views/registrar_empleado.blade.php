@@ -22,7 +22,7 @@
 
         {{-- Card 1: Indicador de progreso (se genera desde los data-step) --}}
         <nav aria-label="Progreso del registro"
-            class="rounded-xl border border-slate-200 bg-white px-6 pb-10 pt-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] sm:px-8">
+            class="rounded-2xl bg-white px-6 pb-10 pt-6 shadow-atlas-card sm:px-8">
             <ol data-step-indicator class="flex items-center"></ol>
         </nav>
 
@@ -31,7 +31,7 @@
 
             {{-- Datos Personales --}}
             <section data-step data-step-title="Datos Personales" data-step-icon="user-round"
-                class="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] sm:p-8">
+                class="rounded-2xl bg-white shadow-atlas-card p-6 sm:p-8">
                 <header class="mb-6">
                     <h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2>
                     <p class="text-sm text-zinc-500">Información de identificación del trabajador.</p>
@@ -160,11 +160,11 @@
                         </p>
                     </div>
                 </div>
-            </section>
+</section>
 
             {{-- Ubicación --}}
             <section data-step data-step-title="Ubicación" data-step-icon="map-pin"
-                class="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] sm:p-8">
+                class="rounded-2xl bg-white shadow-atlas-card p-6 sm:p-8">
                 <header class="mb-6">
                     <h2 class="text-lg font-semibold text-zinc-900">Ubicación</h2>
                     <p class="text-sm text-zinc-500">Dirección de habitación del trabajador.</p>
@@ -229,11 +229,11 @@
                         @endcomponent
                     </div>
                 </div>
-            </section>
+</section>
 
             {{-- Datos del trabajador --}}
             <section data-step data-step-title="Datos del trabajador" data-step-icon="briefcase-business"
-                class="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] sm:p-8">
+                class="rounded-2xl bg-white shadow-atlas-card p-6 sm:p-8">
                 <header class="mb-6">
                     <h2 class="text-lg font-semibold text-zinc-900">Datos del trabajador</h2>
                     <p class="text-sm text-zinc-500">Información laboral y documentos de soporte.</p>
@@ -373,7 +373,7 @@
                     ])
                     @endcomponent
                 </div>
-            </section>
+</section>
         </div>
 
         {{-- Navegación entre pasos --}}

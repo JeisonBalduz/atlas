@@ -29,8 +29,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo HCM --}}
     <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="heart-pulse" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -47,64 +47,76 @@
     {{-- Sub-grid de 4 Cards Reactivas de Resumen (sincronizadas con la tabla) --}}
     <div class="col-span-full xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Card KPI 1: Incorporados --}}
-        <article class="rounded-2xl bg-marca p-5 text-white shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Incorporados</span>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marca-700 text-white">
-                    <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+                <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="resumen-hcm-incorporados" class="text-3xl font-bold tracking-tight text-white">{{ $resumenInicial['incorporados'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-marca-100">Activos en póliza HCM</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 text-white flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Incorporados</span>
+                </div>
+                <div class="mt-4">
+                    <p id="resumen-hcm-incorporados" class="text-3xl font-bold tracking-tight text-white tabular-nums">{{ $resumenInicial['incorporados'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-marca-100">Activos en póliza HCM</p>
+                </div>
             </div>
         </article>
 
         {{-- Card KPI 2: Pendientes de Incorporación --}}
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Incorporación</span>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800">
-                    <i data-lucide="clock" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-600 text-white shadow-atlas-card">
+                <i data-lucide="clock" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="resumen-hcm-pend-inc" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumenInicial['pendientes_incorporacion'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">Esperando confirmación Caracas</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Incorporación</span>
+                </div>
+                <div class="mt-4">
+                    <p id="resumen-hcm-pend-inc" class="text-3xl font-bold tracking-tight text-zinc-900 tabular-nums">{{ $resumenInicial['pendientes_incorporacion'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">Esperando confirmación Caracas</p>
+                </div>
             </div>
         </article>
 
         {{-- Card KPI 3: Pendientes de Exclusión --}}
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Exclusión</span>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
-                    <i data-lucide="user-minus" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-sky-600 text-white shadow-atlas-card">
+                <i data-lucide="user-minus" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="resumen-hcm-pend-exc" class="text-3xl font-bold tracking-tight text-zinc-900">{{ $resumenInicial['pendientes_exclusion'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">En trámite de retiro</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Exclusión</span>
+                </div>
+                <div class="mt-4">
+                    <p id="resumen-hcm-pend-exc" class="text-3xl font-bold tracking-tight text-zinc-900 tabular-nums">{{ $resumenInicial['pendientes_exclusion'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">En trámite de retiro</p>
+                </div>
             </div>
         </article>
 
         {{-- Card KPI 4: Excluidos --}}
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Excluidos</span>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-800">
-                    <i data-lucide="shield-off" class="h-5 w-5" aria-hidden="true"></i>
-                </div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-atlas-card">
+                <i data-lucide="shield-off" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="resumen-hcm-excluidos" class="text-3xl font-bold tracking-tight text-red-800">{{ $resumenInicial['excluidos'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">Confirmados fuera de póliza</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Excluidos</span>
+                </div>
+                <div class="mt-4">
+                    <p id="resumen-hcm-excluidos" class="text-3xl font-bold tracking-tight text-red-800 tabular-nums">{{ $resumenInicial['excluidos'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">Confirmados fuera de póliza</p>
+                </div>
             </div>
         </article>
     </div>
 
     {{-- Columna 1: Formulario de Incorporación por Lote (Titular + Familiares) --}}
-    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
+    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white shadow-atlas-card p-6">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Registro de póliza de HCM</h2>
             <p class="text-sm text-zinc-500">Selecciona al trabajador titular y marca uno o varios familiares registrados para incorporarlos juntos al HCM.</p>
@@ -204,7 +216,7 @@
             </button>
             </div>
         </form>
-    </section>
+</section>
 
     {{-- Columna 2: Tabla de Empleados en HCM --}}
     @component('components.contenedor_tabla', [

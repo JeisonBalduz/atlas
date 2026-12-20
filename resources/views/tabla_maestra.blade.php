@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del gestor de Tabla Maestras --}}
     <header class="atlas-bento-card col-span-full xl:col-span-5 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="sliders-horizontal" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -41,8 +41,13 @@
     </header>
 
     {{-- Card 2 (Bento Selector de Pestañas): 7 columnas --}}
-    <nav aria-label="Selector de Tabla Maestras" class="col-span-full xl:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <nav aria-label="Selector de Tabla Maestras" class="atlas-bento-card col-span-full xl:col-span-7 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-marca text-white shadow-atlas-card">
+            <i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 flex flex-col justify-between gap-4 h-full">
+        <div class="flex flex-wrap items-center justify-between gap-2 pr-14">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Módulos de Tabla Maestra</p>
                 <p class="text-sm font-medium text-zinc-900">Selecciona una categoría para consultar o editar sus registros</p>
@@ -154,6 +159,7 @@
                 class="pestana-catalogo rounded-xl bg-white px-3 py-2 text-xs sm:text-sm font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                 Parámetros del Sistema
             </button>
+        </div>
         </div>
     </nav>
 

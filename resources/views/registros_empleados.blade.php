@@ -21,8 +21,8 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de empleados --}}
     <header class="atlas-bento-card col-span-full xl:col-span-5 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="users" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,42 +37,51 @@
     </header>
 
     {{-- Card 2 (Bento Marca): Total registrados --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-3 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Total registrados</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="users" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-total-empleados" class="text-4xl sm:text-5xl font-bold tracking-tight text-white">{{ $resumen['total'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento Verde): Personal activo --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-2 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-2 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+            <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Personal activo</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
-                <i data-lucide="user-check" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-empleados-activos" class="text-3xl sm:text-4xl font-bold tracking-tight text-green-800">{{ $resumen['activos'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 4 (Bento Blanca con Acento Rojo): En reposo / inactivos --}}
-    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-2 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-4 xl:col-span-2 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-atlas-card">
+            <i data-lucide="user-minus" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Inactivos / Baja</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-800">
-                <i data-lucide="user-minus" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p id="resumen-empleados-inactivos" class="text-3xl sm:text-4xl font-bold tracking-tight text-red-800">{{ $resumen['inactivos'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     {{-- Card 5 (Bento 12 Columnas): Tabla principal de empleados (DataTables 3.1.5 Server-Side) --}}

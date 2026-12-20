@@ -22,8 +22,8 @@
 
     {{-- Card 1 Negra (Bento Hero) --}}
     <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="palmtree" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -39,47 +39,67 @@
 
     {{-- Sub-grid KPIs reactivas --}}
     <div class="col-span-full xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <article class="rounded-2xl bg-marca p-5 text-white shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Disponibles</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white"><i data-lucide="sun" class="h-5 w-5" aria-hidden="true"></i></div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+                <i data-lucide="sun" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="kpi-portal-vac-disponibles" class="text-3xl font-bold text-white">{{ $res['dias_disponibles'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-marca-100">Días hábiles acumulados</p>
-            </div>
-        </article>
-
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Disfrutados</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800"><i data-lucide="check-circle-2" class="h-5 w-5" aria-hidden="true"></i></div>
-            </div>
-            <div class="mt-4">
-                <p id="kpi-portal-vac-disfrutados" class="text-3xl font-bold text-zinc-900">{{ $res['dias_disfrutados'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">Total histórico disfrutado</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 text-white flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Disponibles</span>
+                </div>
+                <div class="mt-4">
+                    <p id="kpi-portal-vac-disponibles" class="text-3xl font-bold text-white tabular-nums">{{ $res['dias_disponibles'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-marca-100">Días hábiles acumulados</p>
+                </div>
             </div>
         </article>
 
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Períodos Act.</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800"><i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i></div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-green-600 text-white shadow-atlas-card">
+                <i data-lucide="check-circle-2" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="kpi-portal-vac-periodos" class="text-3xl font-bold text-zinc-900">{{ $res['periodos_pendientes'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">Con saldo pendiente</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Disfrutados</span>
+                </div>
+                <div class="mt-4">
+                    <p id="kpi-portal-vac-disfrutados" class="text-3xl font-bold text-zinc-900 tabular-nums">{{ $res['dias_disfrutados'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">Total histórico disfrutado</p>
+                </div>
             </div>
         </article>
 
-        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Solicitudes</span>
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800"><i data-lucide="calendar-clock" class="h-5 w-5" aria-hidden="true"></i></div>
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-sky-600 text-white shadow-atlas-card">
+                <i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i>
             </div>
-            <div class="mt-4">
-                <p id="kpi-portal-vac-solicitudes" class="text-3xl font-bold text-zinc-900">{{ $res['total_solicitudes'] ?? 0 }}</p>
-                <p class="mt-1 text-xs text-zinc-500">En la vista filtrada</p>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Períodos Act.</span>
+                </div>
+                <div class="mt-4">
+                    <p id="kpi-portal-vac-periodos" class="text-3xl font-bold text-zinc-900 tabular-nums">{{ $res['periodos_pendientes'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">Con saldo pendiente</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="atlas-bento-card relative">
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+            <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-600 text-white shadow-atlas-card">
+                <i data-lucide="calendar-clock" class="h-5 w-5" aria-hidden="true"></i>
+            </div>
+            <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Solicitudes</span>
+                </div>
+                <div class="mt-4">
+                    <p id="kpi-portal-vac-solicitudes" class="text-3xl font-bold text-zinc-900 tabular-nums">{{ $res['total_solicitudes'] ?? 0 }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">En la vista filtrada</p>
+                </div>
             </div>
         </article>
     </div>
@@ -88,9 +108,9 @@
         <div class="col-span-full rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-800">{{ $error_portal }}</div>
     @else
         {{-- Formulario de solicitud propia (mismo formulario que Vacaciones, sin opción de Gerencia) --}}
-        <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white p-6 shadow-atlas-card">
+        <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white shadow-atlas-card p-6">
             <header class="mb-5">
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="clock" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2></div>
+                <h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2>
                 <p class="text-sm text-zinc-500">Excluye automáticamente sábados, domingos y feriados INCES.</p>
             </header>
 
@@ -193,14 +213,14 @@
                 </button>
                 </div>
             </form>
-        </section>
+</section>
 
         {{-- Períodos e historial --}}
         <div class="col-span-full lg:col-span-8 space-y-6">
-            <section class="rounded-2xl bg-white p-6 shadow-atlas-card">
+            <section class="rounded-2xl bg-white shadow-atlas-card p-6">
                 <header class="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="palmtree" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-base font-bold text-zinc-900">Mis Períodos Vacacionales</h2></div>
+                        <h2 class="text-base font-bold text-zinc-900">Mis Períodos Vacacionales</h2>
                         <p class="text-xs text-zinc-500">Desglose por año, días correspondientes, disfrutados y pendientes.</p>
                     </div>
                 </header>
@@ -219,7 +239,7 @@
                         <tbody id="tbody-portal-periodos" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
-            </section>
+</section>
 
             @component('components.contenedor_tabla', [
                 'idTitulo' => 'titulo-portal-solicitudes',

@@ -23,8 +23,8 @@
 
     {{-- Card 1 Negra: Ficha Institucional (solo lectura) --}}
     <header class="atlas-bento-card col-span-full lg:col-span-8 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="user-circle" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -45,16 +45,19 @@
     </header>
 
     {{-- Card 2 Marca: Resumen de Recaudos --}}
-    <article class="atlas-bento-card col-span-full lg:col-span-4 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full lg:col-span-4 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="file-check-2" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
         <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Recaudos Vigentes</span>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
-                <i data-lucide="file-check-2" class="h-5 w-5" aria-hidden="true"></i>
-            </div>
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-white">{{ $resRec['obligatorios_cargados'] ?? 0 }} / {{ $resRec['obligatorios_total'] ?? 0 }}</p>
         </div>
+    </div>
     </article>
 
     @if (!empty($error_portal))
@@ -64,11 +67,9 @@
         <div class="col-span-full lg:col-span-8 space-y-6">
 
             {{-- Información Personal --}}
-            <section class="rounded-2xl bg-white p-6 shadow-atlas-card">
+            <section class="rounded-2xl bg-white shadow-atlas-card p-6">
                 <header class="mb-5 flex items-center gap-3">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
-                        <i data-lucide="user" class="h-5 w-5" aria-hidden="true"></i>
-                    </div>
+                    
                     <div>
                         <h2 class="text-lg font-semibold text-zinc-900">Información Personal</h2>
                         <p class="text-xs text-zinc-500">Datos de identificación y contacto registrados en tu expediente (solo lectura).</p>
@@ -109,14 +110,12 @@
                         <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['telefono_emergencia'] ?? '') }}</dd>
                     </div>
                 </dl>
-            </section>
+</section>
 
             {{-- Información de Empleado --}}
-            <section class="rounded-2xl bg-white p-6 shadow-atlas-card">
+            <section class="rounded-2xl bg-white shadow-atlas-card p-6">
                 <header class="mb-5 flex items-center gap-3">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
-                        <i data-lucide="briefcase" class="h-5 w-5" aria-hidden="true"></i>
-                    </div>
+                    
                     <div>
                         <h2 class="text-lg font-semibold text-zinc-900">Información de Empleado</h2>
                         <p class="text-xs text-zinc-500">Datos laborales y académicos administrados por Talento Humano.</p>
@@ -153,14 +152,12 @@
                         <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['carrera'] ?? '') }}</dd>
                     </div>
                 </dl>
-            </section>
+</section>
 
             {{-- Información de Vivienda --}}
-            <section class="rounded-2xl bg-white p-6 shadow-atlas-card">
+            <section class="rounded-2xl bg-white shadow-atlas-card p-6">
                 <header class="mb-5 flex items-center gap-3">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
-                        <i data-lucide="home" class="h-5 w-5" aria-hidden="true"></i>
-                    </div>
+                    
                     <div>
                         <h2 class="text-lg font-semibold text-zinc-900">Información de Vivienda</h2>
                         <p class="text-xs text-zinc-500">Dirección de habitación registrada en tu expediente.</p>
@@ -205,13 +202,13 @@
                         <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['descripcion'] ?? '') }}</dd>
                     </div>
                 </dl>
-            </section>
+</section>
         </div>
 
         {{-- Recaudos en Expediente (solo consulta) --}}
-        <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white p-6 shadow-atlas-card space-y-3">
+        <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white shadow-atlas-card p-6 space-y-3">
             <header>
-                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-base font-bold text-zinc-900">Documentos en Expediente</h2></div>
+                <h2 class="text-base font-bold text-zinc-900">Documentos en Expediente</h2>
                 <p class="text-xs text-zinc-500">Estado actual de tus recaudos vigentes.</p>
             </header>
             <div class="space-y-2.5 max-h-[36rem] overflow-y-auto pr-1">
@@ -229,7 +226,7 @@
                     <p class="text-xs text-zinc-500">No hay recaudos configurados.</p>
                 @endforelse
             </div>
-        </section>
+</section>
     @endif
 </div>
 @endsection

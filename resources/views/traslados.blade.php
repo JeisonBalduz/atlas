@@ -21,8 +21,8 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="arrow-left-right" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
@@ -37,39 +37,59 @@
     </header>
 
     <div class="col-span-full xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <article class="atlas-bento-card rounded-2xl bg-marca p-5 text-white shadow-atlas-card flex flex-col justify-between">
+        <article class="atlas-bento-card  relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
+            <i data-lucide="arrow-left-right" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full text-white">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Total Traslados</span>
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white"><i data-lucide="arrow-left-right" class="h-4 w-4" aria-hidden="true"></i></span>
             </div>
             <p id="kpi-tr-total" class="mt-4 text-3xl font-bold">{{ $res['total'] ?? 0 }}</p>
-        </article>
-        <article class="atlas-bento-card rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
+        </div>
+    </article>
+        <article class="atlas-bento-card  relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-marca text-white shadow-atlas-card">
+            <i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Internos Depto.</span>
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span>
             </div>
             <p id="kpi-tr-internos" class="mt-4 text-3xl font-bold text-zinc-900">{{ $res['internos'] ?? 0 }}</p>
-        </article>
-        <article class="atlas-bento-card rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
+        </div>
+    </article>
+        <article class="atlas-bento-card  relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-sky-600 text-white shadow-atlas-card">
+            <i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Otros Centros</span>
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span>
             </div>
             <p id="kpi-tr-sedes" class="mt-4 text-3xl font-bold text-sky-800">{{ $res['otras_sedes'] ?? 0 }}</p>
-        </article>
-        <article class="atlas-bento-card rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
+        </div>
+    </article>
+        <article class="atlas-bento-card  relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-white shadow-atlas-card overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-600 text-white shadow-atlas-card">
+            <i data-lucide="layers" class="h-5 w-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-5 sm:p-6 pr-14 flex flex-col justify-between h-full ">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Comisiones Serv.</span>
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span>
             </div>
             <p id="kpi-tr-comision" class="mt-4 text-3xl font-bold text-yellow-800">{{ $res['comision_servicio'] ?? 0 }}</p>
-        </article>
+        </div>
+    </article>
     </div>
 
-    <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white p-6 shadow-atlas-card">
+    <section class="col-span-full lg:col-span-4 self-start rounded-2xl bg-white shadow-atlas-card p-6">
         <header class="mb-5">
-            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="arrow-left-right" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Registrar Traslado</h2></div>
+            <h2 class="text-lg font-semibold text-zinc-900">Registrar Traslado</h2>
             <p class="text-xs text-zinc-500">Exige memorando de soporte y conserva intacta la trayectoria del empleado.</p>
         </header>
 
@@ -173,7 +193,7 @@
                 'texto' => 'Ejecutar Traslado', 'clasesExtra' => 'sm:w-full',
             ]) @endcomponent
         </form>
-    </section>
+</section>
 
     @component('components.contenedor_tabla', [
         'colSpan' => 'col-span-full lg:col-span-8',

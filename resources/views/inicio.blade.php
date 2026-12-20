@@ -35,7 +35,7 @@
 
     {{-- FILA 1: BIENVENIDA ESCULPIDA (8 cols) + NÓMINA ACTIVA ESCULPIDA (4 cols) --}}
     <div id="welcome-card" class="atlas-bento-card col-span-full lg:col-span-8 relative min-h-56">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-grafito-950 shadow-atlas overflow-hidden">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden">
             <div id="welcome-gradient" class="absolute inset-0 bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950"></div>
             <img id="welcome-img"
                 src="/assets/img/inicio__inces.webp"
@@ -49,7 +49,7 @@
         <a href="/empleado/registros"
             title="Ver empleados"
             aria-label="Ir a empleados"
-            class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card transition-[transform,background-color,color] duration-150 hover:bg-marca hover:text-white active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+            class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card transition-[transform,background-color,color] duration-150 hover:bg-marca hover:text-white active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
             <i data-lucide="arrow-up-right" class="w-5 h-5" aria-hidden="true"></i>
         </a>
 
@@ -69,13 +69,13 @@
         </div>
     </div>
 
-    {{-- NÓMINA ACTIVA TOTAL (4 cols — Color Marca #052659 con icono en recorte) --}}
+    {{-- NÓMINA ACTIVA TOTAL (4 cols — Color Marca #052659 con icono circular en recorte) --}}
     <div class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-4 relative min-h-56">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas overflow-hidden">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas overflow-hidden">
             <div class="absolute bottom-0 right-0 w-40 h-40 translate-y-1/3 translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.16),transparent_70%)] pointer-events-none"></div>
         </div>
 
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="users" class="w-5 h-5" aria-hidden="true"></i>
         </div>
 
@@ -93,16 +93,11 @@
     {{-- FILA 2: CARD UNIFICADA DE 6 INDICADORES OPERATIVOS (6 cols) + GRÁFICO ARCHIVOS (6 cols) --}}
     <section class="atlas-bento-card col-span-full lg:col-span-6 rounded-2xl bg-white p-5 sm:p-6 shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Resumen Operativo</h3>
-                    <p class="text-xs text-zinc-500">Indicadores clave de gestión de personal</p>
-                </div>
+            <div>
+                <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Resumen Operativo</h3>
+                <p class="text-xs text-zinc-500">Indicadores clave de gestión de personal</p>
             </div>
-            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white">6 módulos</span>
+            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white shrink-0">6 módulos</span>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -186,19 +181,14 @@
         </div>
     </section>
 
-    {{-- GRÁFICO DE ARCHIVOS CARGADOS (6 cols — con icono) --}}
+    {{-- GRÁFICO DE ARCHIVOS CARGADOS (6 cols) --}}
     <div class="atlas-bento-card col-span-full lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 shadow-atlas-card flex flex-col justify-between relative overflow-hidden min-h-72">
         <div class="flex items-center justify-between w-full mb-3 pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
-                    <i data-lucide="file-bar-chart-2" class="w-4 h-4" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Archivos Cargados</h3>
-                    <p class="text-xs text-zinc-500">Histórico de documentos registrados</p>
-                </div>
+            <div>
+                <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Archivos Cargados</h3>
+                <p class="text-xs text-zinc-500">Histórico de documentos registrados</p>
             </div>
-            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white">
+            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white shrink-0">
                 Últimos 6 meses
             </span>
         </div>
@@ -207,11 +197,11 @@
 
     {{-- FILA 3: CARD UNIFICADA DE ASISTENCIA + CUENTAS ACTIVAS (6 cols) + ACTIVIDAD RECIENTE (6 cols) --}}
     <section class="atlas-bento-card col-span-full lg:col-span-6 relative min-h-56">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden">
             <div class="absolute bottom-0 left-0 w-44 h-44 translate-y-1/2 -translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.14),transparent_70%)] pointer-events-none"></div>
         </div>
 
-        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+        <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="calendar-check-2" class="w-5 h-5" aria-hidden="true"></i>
         </div>
 
@@ -254,17 +244,12 @@
         </div>
     </section>
 
-    {{-- ACTIVIDADES RECIENTES (6 cols — con icono + dock incrustado) --}}
+    {{-- ACTIVIDADES RECIENTES (6 cols — con dock incrustado a la derecha) --}}
     <div class="atlas-bento-card col-span-full lg:col-span-6 rounded-2xl bg-white shadow-atlas-card overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 px-5 sm:pl-6 sm:pr-0 pt-5 sm:pt-0 pb-4 border-b border-slate-100">
-            <div class="flex items-center gap-3 sm:pt-5">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
-                    <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Actividad Reciente</h3>
-                    <p class="text-xs text-zinc-500">Últimos movimientos registrados</p>
-                </div>
+            <div class="sm:pt-5">
+                <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Actividad Reciente</h3>
+                <p class="text-xs text-zinc-500">Últimos movimientos registrados</p>
             </div>
             <div class="atlas-dock-tr shrink-0">
                 <button type="button" id="btn-ver-bitacora" class="inline-flex items-center gap-1.5 rounded-lg bg-grafito-950 px-3.5 py-2 text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-marca active:scale-[0.97] cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
