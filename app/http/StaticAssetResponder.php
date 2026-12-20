@@ -11,6 +11,12 @@ namespace App\Http;
  */
 final class StaticAssetResponder
 {
+    /** @var list<string> Extensiones de texto beneficiadas por compresión gzip */
+    private const EXTENSIONES_COMPRIMIBLES = ['css', 'js', 'mjs', 'json', 'map', 'svg'];
+
+    /** Tamaño mínimo (en bytes) para comprimir con gzip y evitar overhead en archivos diminutos */
+    private const UMBRAL_GZIP_BYTES = 1024;
+
     /** @var array<string, array{dir: string, mimes: array<string, string>, max_age: int, inline: bool}> */
     private const MAPA_RUTAS = [
         '/css/' => [
@@ -136,14 +142,22 @@ final class StaticAssetResponder
 
         $mtime = filemtime($archivoReal) ?: 0;
         $tamano = filesize($archivoReal);
-        $etag = '"' . md5($archivoReal . ':' . $mtime . ':' . ($tamano !== false ? $tamano : 0)) . '"';
-
         $ext = strtolower(pathinfo($archivoReal, PATHINFO_EXTENSION));
         $contentType = $mimeTypes[$ext] ?? (mime_content_type($archivoReal) ?: 'application/octet-stream');
+        $aceptaGzip = self::clienteAceptaGzip()
+            && in_array($ext, self::EXTENSIONES_COMPRIMIBLES, true)
+            && $tamano !== false
+            && $tamano >= self::UMBRAL_GZIP_BYTES
+            && function_exists('gzencode');
+
+        $etag = '"' . md5($archivoReal . ':' . $mtime . ':' . ($tamano !== false ? $tamano : 0) . ($aceptaGzip ? ':gz' : '')) . '"';
 
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $contentType);
         header('ETag: ' . $etag);
+        if (in_array($ext, self::EXTENSIONES_COMPRIMIBLES, true)) {
+            header('Vary: Accept-Encoding');
+        }
         if ($mtime > 0) {
             header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
         }
@@ -164,6 +178,19 @@ final class StaticAssetResponder
             header('Content-Disposition: inline; filename="' . $nombreArchivo . '"');
         }
 
+        if ($aceptaGzip) {
+            $contenido = file_get_contents($archivoReal);
+            $comprimido = $contenido !== false ? gzencode($contenido, 6) : false;
+            if ($comprimido !== false) {
+                header('Content-Encoding: gzip');
+                header('Content-Length: ' . (string) strlen($comprimido));
+                if (!$soloCabeceras) {
+                    echo $comprimido;
+                }
+                exit;
+            }
+        }
+
         if ($tamano !== false) {
             header('Content-Length: ' . (string) $tamano);
         }
@@ -172,6 +199,15 @@ final class StaticAssetResponder
             readfile($archivoReal);
         }
         exit;
+    }
+
+    /**
+     * Detecta si el cliente HTTP soporta respuestas comprimidas con gzip.
+     */
+    public static function clienteAceptaGzip(?string $acceptEncoding = null): bool
+    {
+        $cabecera = $acceptEncoding ?? (string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '');
+        return $cabecera !== '' && stripos($cabecera, 'gzip') !== false;
     }
 
     private static function responder404(): void

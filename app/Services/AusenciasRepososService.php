@@ -464,10 +464,14 @@ final class AusenciasRepososService extends BaseVistaService
         }
 
         if (!empty($filtros['fecha_inicio'])) {
-            $query->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
+            $query->where('aj.fecha_inicio', '>=', substr(trim((string) $filtros['fecha_inicio']), 0, 10));
         }
         if (!empty($filtros['fecha_fin'])) {
-            $query->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
+            $finIso = substr(trim((string) $filtros['fecha_fin']), 0, 10);
+            $finSiguiente = preg_match('/^\d{4}-\d{2}-\d{2}$/', $finIso) === 1
+                ? (new \DateTimeImmutable($finIso))->modify('+1 day')->format('Y-m-d')
+                : $finIso;
+            $query->where('aj.fecha_fin', '<', $finSiguiente);
         }
 
         $filas = $query
@@ -624,10 +628,14 @@ final class AusenciasRepososService extends BaseVistaService
             $query->where('emp.cargo_id', (int) $filtros['cargo_id']);
         }
         if (!empty($filtros['fecha_inicio'])) {
-            $query->whereDate('aj.fecha_inicio', '>=', (string) $filtros['fecha_inicio']);
+            $query->where('aj.fecha_inicio', '>=', substr(trim((string) $filtros['fecha_inicio']), 0, 10));
         }
         if (!empty($filtros['fecha_fin'])) {
-            $query->whereDate('aj.fecha_fin', '<=', (string) $filtros['fecha_fin']);
+            $finIso = substr(trim((string) $filtros['fecha_fin']), 0, 10);
+            $finSiguiente = preg_match('/^\d{4}-\d{2}-\d{2}$/', $finIso) === 1
+                ? (new \DateTimeImmutable($finIso))->modify('+1 day')->format('Y-m-d')
+                : $finIso;
+            $query->where('aj.fecha_fin', '<', $finSiguiente);
         }
 
         $filas = $query

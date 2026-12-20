@@ -965,7 +965,11 @@ document.addEventListener('DOMContentLoaded', () => {
       estatusTexto: filtroEstatus,
     });
 
-    const res = await Solicitud.get('/api/vacaciones', { params });
+    const res = await Solicitud.get('/api/vacaciones', {
+      params,
+      claveCancelacion: 'vacaciones:listar',
+    });
+    if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
       mostrarToast('error', res.message || 'No se pudieron consultar las solicitudes de vacaciones.');
       return;

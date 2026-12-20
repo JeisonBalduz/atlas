@@ -129,13 +129,18 @@ const alternarBurbujaHeader = (elemento, mostrar) => {
 };
 
 const closeSidebarBubble = () => {
+  if (activeMenuKey === null && sidebarBubble?.classList.contains('opacity-0')) return;
   alternarBurbujaSidebar(false);
   activeMenuKey = null;
 };
 
 const closeHeaderBubbles = () => {
-  alternarBurbujaHeader(notiBubble, false);
-  alternarBurbujaHeader(profileBubble, false);
+  if (notiBubble?.classList.contains('scale-y-100')) {
+    alternarBurbujaHeader(notiBubble, false);
+  }
+  if (profileBubble?.classList.contains('scale-y-100')) {
+    alternarBurbujaHeader(profileBubble, false);
+  }
 };
 
 const closeAllBubbles = () => {
@@ -229,7 +234,7 @@ const mostrarBurbujaMenu = (btn, menuKey) => {
       const clasesEstado = esActivo
         ? 'text-marca bg-marca-50 font-semibold atlas-menu-activo'
         : 'text-slate-600 hover:text-marca hover:bg-marca-50/80';
-      return `<li><a href="${item.url}" class="block px-4 py-2.5 mx-1.5 rounded-xl transition-all duration-200 ${clasesEstado}">${item.label}</a></li>`;
+      return `<li><a href="${item.url}" class="block px-4 py-2.5 mx-1.5 rounded-xl transition-colors duration-200 ${clasesEstado}">${item.label}</a></li>`;
     })
     .join('');
 
@@ -289,8 +294,8 @@ if (sidebar && mainContent && hamburgerBtn) {
     }
   });
 
-  mainContent.addEventListener('scroll', closeAllBubbles);
-  sidebar.addEventListener('scroll', closeSidebarBubble);
+  mainContent.addEventListener('scroll', closeAllBubbles, { passive: true });
+  sidebar.addEventListener('scroll', closeSidebarBubble, { passive: true });
   sidebarBubble?.addEventListener('click', (evento) => evento.stopPropagation());
   notiBubble?.addEventListener('click', (evento) => evento.stopPropagation());
   profileBubble?.addEventListener('click', (evento) => evento.stopPropagation());

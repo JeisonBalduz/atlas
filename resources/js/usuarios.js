@@ -155,7 +155,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (promesaPermisosPorRol) return promesaPermisosPorRol;
 
     promesaPermisosPorRol = (async () => {
-      const res = await Solicitud.get('/api/roles');
+      const res = await Solicitud.get('/api/roles', {
+        cacheTtlMs: forzar ? 0 : 60000,
+      });
       if (!res.ok || !res.data?.ok || !Array.isArray(res.data.data)) {
         return false;
       }

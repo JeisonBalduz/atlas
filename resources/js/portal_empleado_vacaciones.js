@@ -70,17 +70,21 @@ const actualizarKpis = (resumen) => {
 
 document.addEventListener('DOMContentLoaded', async () => {
   inicializarSelectsPersonalizados();
-  try {
-    const resFeriados = await Solicitud.get('/api/vacaciones/feriados');
-    if (resFeriados.ok && resFeriados.data?.ok && Array.isArray(resFeriados.data.data?.fechas)) {
-      establecerFeriadosRemotos(resFeriados.data.data.fechas);
-    }
-  } catch {
-    // Continuar con feriados locales por defecto
-  }
+  const promesaFeriados = Solicitud.get('/api/vacaciones/feriados', { cacheTtlMs: 300000 })
+    .then((resFeriados) => {
+      if (resFeriados.ok && resFeriados.data?.ok && Array.isArray(resFeriados.data.data?.fechas)) {
+        establecerFeriadosRemotos(resFeriados.data.data.fechas);
+      }
+    })
+    .catch(() => {
+      // Continuar con feriados locales por defecto
+    });
 
   const tablaEl = document.getElementById('tabla-portal-vacaciones');
-  if (!tablaEl) return;
+  if (!tablaEl) {
+    await promesaFeriados;
+    return;
+  }
 
   const filtroEstatus = document.getElementById('filtro-pv-estatus');
   const form = document.getElementById('form-portal-vacaciones');
@@ -189,7 +193,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       fechaInicio: rango?.inicio,
       fechaFin: rango?.fin,
     });
-    const res = await Solicitud.get('/api/portal-empleado/vacaciones', { params });
+    const res = await Solicitud.get('/api/portal-empleado/vacaciones', {
+      params,
+      claveCancelacion: 'portal-vacaciones:listar',
+    });
+    if (res.aborted) return;
     if (!res.ok || !res.data?.ok) {
       mostrarToast('error', res.message || 'No se pudieron cargar tus vacaciones.');
       return;
@@ -267,13 +275,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (inputFinal) inputFinal.value = '';
       if (inputFinalIso) inputFinalIso.value = '';
       textoReincorporacion?.classList.add('hidden');
-      await cargarDatos();
+      await Promise.all([promesaFeriados, cargarDatos()]);
+  actualizarPrevisualizacion();
     } finally {
       if (btn) btn.disabled = false;
     }
   });
 
-  await cargarDatos();
+  await Promise.all([promesaFeriados, cargarDatos()]);
+  actualizarPrevisualizacion();
 
   vincularBotonRefrescarTabla({
     tabla,

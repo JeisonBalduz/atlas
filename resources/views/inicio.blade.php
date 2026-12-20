@@ -24,8 +24,8 @@
     {{-- CABECERA --}}
     <header class="col-span-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6 mb-2 sm:mb-4">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 cascade-enter">Panel Principal</h1>
-            <p class="mt-1 text-sm font-medium text-zinc-500 cascade-enter" style="animation-delay: 0.1s;">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">Panel Principal</h1>
+            <p class="mt-1 text-sm font-medium text-zinc-500">
                 Bienvenido, {{ $usuario->username ?? 'Usuario' }} · Resumen de Gestión Atlas INCES
             </p>
         </div>
@@ -37,7 +37,7 @@
         $activosLista = array_values(array_filter($usuarios_activos ?? [], static fn ($item) => !empty($item['activo'])));
     @endphp
     <div class="col-span-full lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="palmtree" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -47,7 +47,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="clock" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -57,7 +57,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="stethoscope" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -67,7 +67,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="gift" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -77,7 +77,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="folder-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -87,7 +87,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
             <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
                 <i data-lucide="heart-handshake" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
@@ -99,7 +99,7 @@
     </div>
 
     {{-- GRÁFICO DE ARCHIVOS CARGADOS (6 COLUMNAS — HISTÓRICO REAL DE DOCUMENTOS) --}}
-    <div class="col-span-full lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300 cascade-enter relative overflow-hidden min-h-75">
+    <div class="col-span-full lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden min-h-75">
         <div class="flex items-center justify-between w-full mb-4">
             <h3 class="text-base sm:text-lg font-bold tracking-tight text-zinc-900">Archivos Cargados</h3>
             <span class="text-xs font-medium text-zinc-500">Últimos 6 meses</span>
@@ -108,7 +108,7 @@
     </div>
 
     {{-- BIENVENIDA (8 COLUMNAS) --}}
-    <div id="welcome-card" style="animation-delay: 0.5s;" class="col-span-full lg:col-span-8 bg-zinc-950 rounded-3xl border border-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] relative overflow-hidden flex flex-col justify-center p-6 sm:p-8 lg:p-10 hover:-translate-y-1 transition-all duration-300 cascade-enter min-h-55">
+    <div id="welcome-card" class="col-span-full lg:col-span-8 bg-zinc-950 rounded-3xl border border-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] relative overflow-hidden flex flex-col justify-center p-6 sm:p-8 lg:p-10 hover:-translate-y-1 transition-transform duration-300 min-h-55">
         <div id="welcome-gradient" class="absolute inset-0 z-0 transition-colors duration-500 bg-linear-to-br from-black to-zinc-950"></div>
         <div id="welcome-img"
             class="hidden sm:block absolute right-0 top-0 w-[40%] h-full opacity-[0.15] z-0 pointer-events-none transition-opacity duration-500 bg-cover bg-center"
@@ -129,9 +129,8 @@
     </div>
 
     {{-- NÓMINA ACTIVA TOTAL (4 COLUMNAS — DATO REAL DE BD) --}}
-    <div class="col-span-full sm:col-span-6 lg:col-span-4 rounded-3xl bg-marca text-white p-6 sm:p-8 border border-marca shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 cascade-enter relative overflow-hidden"
-        style="animation-delay: 0.6s;">
-        <div class="absolute top-0 right-0 w-32 h-32 -translate-y-1/2 translate-x-1/4 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+    <div class="col-span-full sm:col-span-6 lg:col-span-4 rounded-3xl bg-marca text-white p-6 sm:p-8 border border-marca shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-36 h-36 -translate-y-1/2 translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.16),transparent_70%)] pointer-events-none"></div>
         <div class="relative z-10">
             <div class="flex items-center justify-center w-12 h-12 mb-6 rounded-2xl bg-marca-700 text-white">
                 <i data-lucide="users" class="w-6 h-6"></i>

@@ -37,9 +37,12 @@ const estadoAnimacionTabla = new WeakMap();
 export const prefiereMovimientoReducido = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+const SELECTOR_DISPARADOR_VOLATIL = '[role="menuitem"], [data-dropdown-item]';
+
 /**
- * Registra el elemento interactivo pulsado y su rectángulo visible antes de que
- * cualquier dropdown o menú pueda ocultarse en la fase de burbujeo.
+ * Registra el elemento interactivo pulsado sin forzar layout en clics normales.
+ * Solo mide el rectángulo de inmediato cuando el origen es un ítem de menú desplegable
+ * que podría ocultarse antes de que el modal calcule su vector de origen.
  * @param {Event} evento
  */
 const registrarDisparadorDesdeEvento = (evento) => {
@@ -49,8 +52,13 @@ const registrarDisparadorDesdeEvento = (evento) => {
   const disparador = objetivo.closest(SELECTOR_DISPARADOR);
   if (!(disparador instanceof HTMLElement)) return;
 
-  const rect = disparador.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return;
+  let rect = null;
+  if (disparador.matches(SELECTOR_DISPARADOR_VOLATIL)) {
+    const medido = disparador.getBoundingClientRect();
+    if (medido.width > 0 || medido.height > 0) {
+      rect = medido;
+    }
+  }
 
   ultimoDisparadorGlobal = {
     elemento: disparador,
@@ -67,10 +75,6 @@ export const inicializarRastreadorDisparadores = () => {
   rastreadorInicializado = true;
 
   document.addEventListener('pointerdown', registrarDisparadorDesdeEvento, {
-    capture: true,
-    passive: true,
-  });
-  document.addEventListener('click', registrarDisparadorDesdeEvento, {
     capture: true,
     passive: true,
   });

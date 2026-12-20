@@ -182,19 +182,34 @@ export const inicializarDropdownsAcciones = () => {
         abrirArriba: menu.dataset.dropdownAbrirArriba === '1',
       });
       disparador.setAttribute('aria-expanded', 'true');
-      window.lucide?.createIcons();
+      window.lucide?.createIcons({ root: menu });
 
       const controlador = new AbortController();
       const { signal } = controlador;
+      let rafPendiente = 0;
+      const programarReposicion = () => {
+        if (rafPendiente) return;
+        rafPendiente = window.requestAnimationFrame(() => {
+          rafPendiente = 0;
+          if (!posicionarMenuDropdown(disparador, menu)) cerrarDropdownActivo();
+        });
+      };
+      signal.addEventListener('abort', () => {
+        if (rafPendiente) {
+          window.cancelAnimationFrame(rafPendiente);
+          rafPendiente = 0;
+        }
+      }, { once: true });
+
       window.addEventListener(
         'scroll',
         (eventoScroll) => {
           if (menu.contains(eventoScroll.target)) return;
-          if (!posicionarMenuDropdown(disparador, menu)) cerrarDropdownActivo();
+          programarReposicion();
         },
         { capture: true, passive: true, signal }
       );
-      window.addEventListener('resize', () => posicionarMenuDropdown(disparador, menu), { passive: true, signal });
+      window.addEventListener('resize', programarReposicion, { passive: true, signal });
 
       dropdownAbierto = { boton: disparador, menu, controlador };
       return;

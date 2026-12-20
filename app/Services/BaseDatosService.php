@@ -147,12 +147,13 @@ final class BaseDatosService
 
         $fechaInicio = trim((string) ($filtros['fecha_inicio'] ?? ''));
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaInicio) === 1) {
-            $consulta->whereDate('historial_respaldos.creado_en', '>=', $fechaInicio);
+            $consulta->where('historial_respaldos.creado_en', '>=', $fechaInicio . ' 00:00:00');
         }
 
         $fechaFin = trim((string) ($filtros['fecha_fin'] ?? ''));
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFin) === 1) {
-            $consulta->whereDate('historial_respaldos.creado_en', '<=', $fechaFin);
+            $diaSiguiente = (new \DateTimeImmutable($fechaFin))->modify('+1 day')->format('Y-m-d');
+            $consulta->where('historial_respaldos.creado_en', '<', $diaSiguiente . ' 00:00:00');
         }
 
         $salida = [];

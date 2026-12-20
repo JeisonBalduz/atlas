@@ -6,10 +6,10 @@
         <button id="hamburger-btn"
             type="button"
             aria-label="Alternar menú lateral"
-            class=" cursor-pointer p-2 transition-all text-zinc-500 hover:text-zinc-900 rounded-xl hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+            class=" cursor-pointer p-2 transition-colors text-zinc-500 hover:text-zinc-900 rounded-xl hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
             <i data-lucide="menu" class="w-6 h-6 shrink-0"></i>
         </button>
-        <img src="/assets/icons/inces.png" title="INCES" alt="Logo INCES" class="hidden object-contain w-auto h-7 sm:block">
+        <img src="/assets/icons/inces.png" width="84" height="28" decoding="async" title="INCES" alt="Logo INCES" class="hidden object-contain w-auto h-7 sm:block">
     </div>
 
     {{-- Centro: Buscador  --}}
@@ -18,7 +18,7 @@
             <label for="header-search" class="sr-only">Buscar empleados, documentos, registros</label>
             <i data-lucide="search" class="absolute w-4 h-4 -translate-y-1/2 left-4 top-1/2 text-zinc-400 shrink-0 pointer-events-none"></i>
             <input id="header-search" type="search" placeholder="Buscar empleados, documentos, registros..."
-                class="pl-11 pr-4 py-2.5 bg-white border border-zinc-200 rounded-full text-sm font-medium text-zinc-900 placeholder:text-zinc-500 w-full focus:outline-none focus:ring-2 focus:ring-marca-500 focus:border-marca-500 transition-all shadow-none">
+                class="pl-11 pr-4 py-2.5 bg-white border border-zinc-200 rounded-full text-sm font-medium text-zinc-900 placeholder:text-zinc-500 w-full focus:outline-none focus:ring-2 focus:ring-marca-500 focus:border-marca-500 transition-colors shadow-none">
         </div>
     </div>
 
@@ -30,7 +30,7 @@
             title="Cambiar tema del menú lateral (Blanco / Oscuro)"
             aria-label="Cambiar tema del menú lateral"
             aria-pressed="false"
-            class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-all rounded-full hover:bg-zinc-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+            class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-[color,background-color,transform] rounded-full hover:bg-zinc-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
             <i data-lucide="moon" data-icono-tema-oscuro class="w-5 h-5 shrink-0"></i>
             <i data-lucide="sun" data-icono-tema-claro class="hidden w-5 h-5 shrink-0"></i>
         </button>
@@ -42,14 +42,14 @@
                 aria-label="Ver notificaciones"
                 aria-haspopup="true"
                 aria-expanded="false"
-                class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-all rounded-full hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 relative">
+                class="cursor-pointer p-2.5 text-zinc-500 hover:text-zinc-900 transition-colors rounded-full hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 relative">
                 <i data-lucide="bell" class="w-5 h-5 shrink-0"></i>
                 <span
                     class="box-content absolute w-2 h-2 border-2 border-white rounded-full top-2 right-2 bg-red-500"></span>
             </button>
             {{-- Burbuja Blanca Notificaciones --}}
             <div id="noti-bubble"
-                class="mt-2 absolute right-0 top-[calc(100%+8px)] w-80 bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] opacity-0 pointer-events-none transform scale-y-0 origin-top transition-all duration-200 ease-out z-110 p-2">
+                class="mt-2 absolute right-0 top-[calc(100%+8px)] w-80 bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] opacity-0 pointer-events-none transform scale-y-0 origin-top transition-[opacity,transform] duration-200 ease-out z-110 p-2">
                 <div class="flex items-center justify-between p-3 border-b border-zinc-100">
                     <span class="text-sm font-bold text-zinc-900">Notificaciones</span>
                 </div>
@@ -89,7 +89,7 @@
                 <div class="flex items-center gap-1.5 mt-1.5">
                     <span class="relative flex w-2 h-2">
                         <span
-                            class="absolute inline-flex w-full h-full rounded-full opacity-75 animate-ping bg-green-400"></span>
+                            class="absolute inline-flex w-full h-full rounded-full opacity-75 animate-ping motion-reduce:animate-none bg-green-400"></span>
                         <span class="relative inline-flex w-2 h-2 rounded-full bg-green-500"></span>
                     </span>
                     <span
@@ -102,9 +102,9 @@
                 aria-label="Menú de perfil de usuario"
                 aria-haspopup="true"
                 aria-expanded="false"
-                class="flex items-center gap-2 p-1 transition-all border border-transparent rounded-full hover:bg-zinc-50 hover:border-zinc-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+                class="flex items-center gap-2 p-1 transition-colors border border-transparent rounded-full hover:bg-zinc-50 hover:border-zinc-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                 <div class="overflow-hidden border rounded-full w-9 h-9 border-zinc-200 shrink-0">
-                    <img src="/assets/icons/usuarioPrueba.webp"
+                    <img src="/assets/icons/usuarioPrueba.webp" width="36" height="36" decoding="async"
                         class="object-cover w-full h-full shrink-0" alt="Avatar de usuario">
                 </div>
                 <i data-lucide="chevron-down" class="hidden w-4 h-4 mr-1 text-zinc-500 md:block"></i>
@@ -112,7 +112,7 @@
 
             {{--  Burbuja Blanca Perfil --}}
             <div id="profile-bubble"
-                class="mt-2 absolute right-0 top-[calc(100%+8px)] w-56 bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] opacity-0 pointer-events-none transform scale-y-0 origin-top transition-all duration-200 ease-out z-110 p-2">
+                class="mt-2 absolute right-0 top-[calc(100%+8px)] w-56 bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] opacity-0 pointer-events-none transform scale-y-0 origin-top transition-[opacity,transform] duration-200 ease-out z-110 p-2">
                 <ul class="flex flex-col text-sm font-medium" role="menu">
                     <li role="none">
                         <a href="#" role="menuitem"

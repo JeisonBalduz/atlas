@@ -55,7 +55,7 @@
             type="button"
             data-modal-cerrar
             aria-label="Cerrar ventana"
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-zinc-500 transition-all hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-zinc-500 transition-colors hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
         >
             <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
         </button>
@@ -72,7 +72,7 @@
             <button
                 type="button"
                 data-modal-cerrar
-                class="w-full sm:w-auto rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+                class="w-full sm:w-auto rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color] duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
             >
                 {{ $textoCancelar ?? 'Cerrar' }}
             </button>
@@ -81,7 +81,7 @@
                 <button
                     type="button"
                     data-modal-confirmar
-                    class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
+                    class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color] duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
                 >
                     {{ $textoConfirmar }}
                 </button>

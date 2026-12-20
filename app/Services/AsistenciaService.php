@@ -8,6 +8,7 @@ use App\Model\Asistencia\DetalleAsistenciaModel;
 use App\Model\Personas\EmpleadosModel;
 use App\Model\Personas\PersonasModel;
 use App\Utils\FechaHelper;
+use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
 use InvalidArgumentException;
 use Throwable;
@@ -52,31 +53,31 @@ final class AsistenciaService extends BaseVistaService
     public function resumenDia(?string $fecha = null): array
     {
         $dia = $fecha !== null && trim($fecha) !== '' ? trim($fecha) : date('Y-m-d');
+        $diaSiguiente = self::sumarUnDia($dia);
 
         try {
-            $nominaActiva = (int) DB::table('empleados')->where('estatus_actual', 1)->count();
-            $conteosAsistencia = DB::table('detalle_asistencia')
-                ->whereDate('fecha', $dia)
-                ->selectRaw(
-                    'COUNT(DISTINCT empleado_id) AS presentes_hoy, '
-                    . 'COUNT(*) FILTER (WHERE hora_salida IS NULL) AS en_jornada_hoy, '
-                    . 'COUNT(*) FILTER (WHERE hora_salida IS NOT NULL) AS cerradas_hoy'
-                )
-                ->first();
-
-            $enReposo = (int) DB::table('ausencia_justificada')
-                ->where('tipo_ausencia', 2)
-                ->where('fecha_inicio', '<=', $dia)
-                ->where('fecha_fin', '>=', $dia)
-                ->distinct()
-                ->count('empleado_id');
+            // Consolida métricas del día en un único round-trip SQL con comparaciones SARGables
+            $fila = DB::connection()->selectOne(
+                "SELECT "
+                . "(SELECT COUNT(*) FROM empleados WHERE estatus_actual = 1) AS nomina_activa, "
+                . "(SELECT COUNT(DISTINCT empleado_id) FROM ausencia_justificada WHERE tipo_ausencia = 2 AND fecha_inicio < ? AND fecha_fin >= ?) AS en_reposo_hoy, "
+                . "da.presentes_hoy, da.en_jornada_hoy, da.cerradas_hoy "
+                . "FROM ("
+                . "SELECT "
+                . "COUNT(DISTINCT empleado_id) AS presentes_hoy, "
+                . "COALESCE(SUM(CASE WHEN hora_salida IS NULL THEN 1 ELSE 0 END), 0) AS en_jornada_hoy, "
+                . "COALESCE(SUM(CASE WHEN hora_salida IS NOT NULL THEN 1 ELSE 0 END), 0) AS cerradas_hoy "
+                . "FROM detalle_asistencia WHERE fecha >= ? AND fecha < ?"
+                . ") AS da",
+                [$diaSiguiente, $dia, $dia, $diaSiguiente]
+            );
 
             return [
-                'presentes_hoy' => (int) ($conteosAsistencia->presentes_hoy ?? 0),
-                'en_jornada_hoy' => (int) ($conteosAsistencia->en_jornada_hoy ?? 0),
-                'cerradas_hoy' => (int) ($conteosAsistencia->cerradas_hoy ?? 0),
-                'en_reposo_hoy' => $enReposo,
-                'nomina_activa' => $nominaActiva,
+                'presentes_hoy' => (int) ($fila->presentes_hoy ?? 0),
+                'en_jornada_hoy' => (int) ($fila->en_jornada_hoy ?? 0),
+                'cerradas_hoy' => (int) ($fila->cerradas_hoy ?? 0),
+                'en_reposo_hoy' => (int) ($fila->en_reposo_hoy ?? 0),
+                'nomina_activa' => (int) ($fila->nomina_activa ?? 0),
             ];
         } catch (Throwable) {
             return [
@@ -136,14 +137,16 @@ final class AsistenciaService extends BaseVistaService
         }
 
         if (!empty($filtros['fecha_inicio'])) {
-            $query->whereDate('detalle_asistencia.fecha', '>=', trim((string) $filtros['fecha_inicio']));
+            $query->where('detalle_asistencia.fecha', '>=', trim((string) $filtros['fecha_inicio']));
         }
         if (!empty($filtros['fecha_fin'])) {
-            $query->whereDate('detalle_asistencia.fecha', '<=', trim((string) $filtros['fecha_fin']));
+            $query->where('detalle_asistencia.fecha', '<', self::sumarUnDia(trim((string) $filtros['fecha_fin'])));
         }
 
         if ($fecha !== null && trim($fecha) !== '' && empty($filtros['fecha_inicio']) && empty($filtros['fecha_fin'])) {
-            $query->whereDate('detalle_asistencia.fecha', trim($fecha));
+            $diaExacto = trim($fecha);
+            $query->where('detalle_asistencia.fecha', '>=', $diaExacto)
+                ->where('detalle_asistencia.fecha', '<', self::sumarUnDia($diaExacto));
         }
 
         $salida = [];
@@ -229,9 +232,11 @@ final class AsistenciaService extends BaseVistaService
         $depRel = $empleado->getRelationValue('departamento');
 
         $reposo = $this->ausenciasService->obtenerReposoActivoEnFecha($empleadoId, $dia);
+        $diaSiguiente = self::sumarUnDia($dia);
         $asistenciaDia = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
+            ->where('fecha', '>=', $dia)
+            ->where('fecha', '<', $diaSiguiente)
             ->orderByDesc('dtasistencia_id')
             ->first();
 
@@ -504,19 +509,36 @@ final class AsistenciaService extends BaseVistaService
      */
     private function obtenerJornadaCompletadaEnFecha(int $empleadoId, string $dia): ?DetalleAsistenciaModel
     {
+        $diaSiguiente = self::sumarUnDia($dia);
         /** @var DetalleAsistenciaModel|null $registro */
         $registro = DetalleAsistenciaModel::query()
             ->where('empleado_id', $empleadoId)
-            ->whereDate('fecha', $dia)
+            ->where('fecha', '>=', $dia)
+            ->where('fecha', '<', $diaSiguiente)
             ->whereNotNull('hora_salida')
-            ->where(static function ($consulta) use ($dia): void {
+            ->where(static function ($consulta) use ($dia, $diaSiguiente): void {
                 $consulta->whereNull('fecha_salida')
-                    ->orWhereDate('fecha_salida', $dia);
+                    ->orWhere(static function ($sub) use ($dia, $diaSiguiente): void {
+                        $sub->where('fecha_salida', '>=', $dia)
+                            ->where('fecha_salida', '<', $diaSiguiente);
+                    });
             })
             ->orderByDesc('dtasistencia_id')
             ->first();
 
         return $registro;
+    }
+
+    /**
+     * Retorna el día ISO siguiente (`YYYY-MM-DD`) para construir rangos SARGables `[dia, dia+1)`.
+     */
+    private static function sumarUnDia(string $fechaIso): string
+    {
+        try {
+            return (new DateTimeImmutable(substr($fechaIso, 0, 10)))->modify('+1 day')->format('Y-m-d');
+        } catch (Throwable) {
+            return $fechaIso;
+        }
     }
 
     /**

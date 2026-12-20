@@ -122,7 +122,7 @@ export class Modal {
       animarFilasTabla(this.nodoCuerpo, { retrasoInicial: 170 });
     }
 
-    window.lucide?.createIcons();
+    window.lucide?.createIcons({ root: this.dialogo });
   }
 
   /**
@@ -201,6 +201,7 @@ export class Modal {
 
   establecerContenido(contenido) {
     if (!this.nodoCuerpo) return;
+    this.ignorandoMutacionTabla = true;
     if (contenido instanceof Node) {
       this.nodoCuerpo.replaceChildren(contenido);
     } else {
@@ -208,8 +209,13 @@ export class Modal {
     }
     inicializarSelectsPersonalizados(this.nodoCuerpo);
     inicializarCalendariosContenedor(this.nodoCuerpo);
-    animarFilasTabla(this.nodoCuerpo, { retrasoInicial: 80 });
-    window.lucide?.createIcons();
+    if (this.dialogo.open) {
+      animarFilasTabla(this.nodoCuerpo, { retrasoInicial: 80 });
+    }
+    window.lucide?.createIcons({ root: this.dialogo });
+    window.requestAnimationFrame(() => {
+      this.ignorandoMutacionTabla = false;
+    });
   }
 
   configurarBotonConfirmar(opciones) {
@@ -288,7 +294,7 @@ export class Modal {
     if (this.nodoCuerpo && typeof MutationObserver === "function") {
       let framePendiente = null;
       const observadorTablas = new MutationObserver((mutaciones) => {
-        if (!this.dialogo.open) return;
+        if (!this.dialogo.open || this.ignorandoMutacionTabla) return;
         const hayFilasNuevas = mutaciones.some((m) =>
           Array.from(m.addedNodes).some(
             (nodo) =>

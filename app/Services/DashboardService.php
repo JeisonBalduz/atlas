@@ -59,36 +59,44 @@ final class DashboardService
         $actividades = [];
 
         try {
-            $nominaActiva = (int) DB::table('empleados')->where('estatus_actual', 1)->count();
-            $presentesHoy = (int) DB::table('detalle_asistencia')
-                ->where('fecha', $hoy)
-                ->distinct()
-                ->count('empleado_id');
+            // Consolida todos los indicadores numéricos del dashboard en un único round-trip SQL
+            $resumenSql = DB::connection()->selectOne(
+                "SELECT "
+                . "(SELECT COUNT(*) FROM empleados WHERE estatus_actual = 1) AS nomina_activa, "
+                . "(SELECT COUNT(DISTINCT empleado_id) FROM detalle_asistencia WHERE fecha = ?) AS presentes_hoy, "
+                . "(SELECT COUNT(*) FROM solicitud_vacaciones) AS total_vacaciones, "
+                . "(SELECT COUNT(*) FROM detalle_beneficio) AS total_beneficios, "
+                . "(SELECT COUNT(*) FROM documentos WHERE estatus_documento = 'Vigente') AS total_expedientes, "
+                . "(SELECT COUNT(*) FROM familiares) AS total_familiares, "
+                . "(SELECT COUNT(*) FROM usuarios WHERE estatus = 1) AS usuarios_activos, "
+                . "aj.total_permisos, aj.total_reposos, aj.total_ausencias_hoy "
+                . "FROM ("
+                . "SELECT "
+                . "COALESCE(SUM(CASE WHEN tipo_ausencia = 1 THEN 1 ELSE 0 END), 0) AS total_permisos, "
+                . "COALESCE(SUM(CASE WHEN tipo_ausencia = 2 THEN 1 ELSE 0 END), 0) AS total_reposos, "
+                . "COALESCE(SUM(CASE WHEN fecha_inicio <= ? AND fecha_fin >= ? THEN 1 ELSE 0 END), 0) AS total_ausencias_hoy "
+                . "FROM ausencia_justificada"
+                . ") AS aj",
+                [$hoy, $hoy, $hoy]
+            );
 
-            // Unifica los tres conteos de ausencia_justificada en una sola lectura SQL
-            $conteosAusencias = DB::table('ausencia_justificada')
-                ->selectRaw(
-                    'COUNT(*) FILTER (WHERE tipo_ausencia = 1) AS total_permisos, '
-                    . 'COUNT(*) FILTER (WHERE tipo_ausencia = 2) AS total_reposos, '
-                    . 'COUNT(*) FILTER (WHERE fecha_inicio <= ? AND fecha_fin >= ?) AS total_ausencias_hoy',
-                    [$hoy, $hoy]
-                )
-                ->first();
+            $nominaActiva = (int) ($resumenSql->nomina_activa ?? 0);
+            $presentesHoy = (int) ($resumenSql->presentes_hoy ?? 0);
 
             $metricas = [
-                'vacaciones' => (int) DB::table('solicitud_vacaciones')->count(),
-                'permisos' => (int) ($conteosAusencias->total_permisos ?? 0),
-                'reposos' => (int) ($conteosAusencias->total_reposos ?? 0),
-                'beneficios' => (int) DB::table('detalle_beneficio')->count(),
-                'expedientes' => (int) DB::table('documentos')->where('estatus_documento', 'Vigente')->count(),
-                'familiares' => (int) DB::table('familiares')->count(),
+                'vacaciones' => (int) ($resumenSql->total_vacaciones ?? 0),
+                'permisos' => (int) ($resumenSql->total_permisos ?? 0),
+                'reposos' => (int) ($resumenSql->total_reposos ?? 0),
+                'beneficios' => (int) ($resumenSql->total_beneficios ?? 0),
+                'expedientes' => (int) ($resumenSql->total_expedientes ?? 0),
+                'familiares' => (int) ($resumenSql->total_familiares ?? 0),
                 'nomina_activa' => $nominaActiva,
-                'usuarios_activos' => (int) DB::table('usuarios')->where('estatus', 1)->count(),
+                'usuarios_activos' => (int) ($resumenSql->usuarios_activos ?? 0),
                 'presentes_hoy' => $presentesHoy,
                 'porcentaje_asistencia_hoy' => $nominaActiva > 0
                     ? min(100, (int) round(($presentesHoy / $nominaActiva) * 100))
                     : 0,
-                'ausencias_hoy' => (int) ($conteosAusencias->total_ausencias_hoy ?? 0),
+                'ausencias_hoy' => (int) ($resumenSql->total_ausencias_hoy ?? 0),
             ];
 
             $serieArchivos = $this->consultarSerieArchivosReales();

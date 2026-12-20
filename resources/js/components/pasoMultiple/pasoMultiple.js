@@ -126,15 +126,14 @@ export const inicializarPasoMultiple = (selector, opciones = {}) => {
     const pasoOrigen = pasos[actual];
     const pasoDestino = pasos[destino];
     const direccion = Math.sign(destino - actual);
-    const desplazamientoX = movimientoReducido() ? 0 : 40;
-    const alturaInicial = visor.offsetHeight;
+    const desplazamientoX = movimientoReducido() ? 0 : 28;
 
     const animacionSalida = pasoOrigen.animate(
       [
-        { opacity: 1, transform: 'translateX(0)' },
-        { opacity: 0, transform: `translateX(${-direccion * desplazamientoX}px)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        { opacity: 0, transform: `translate3d(${-direccion * desplazamientoX}px, 0, 0)` },
       ],
-      { duration: 180, easing: 'ease-in', fill: 'forwards' }
+      { duration: 150, easing: 'ease-in', fill: 'forwards' }
     );
     await animacionSalida.finished;
     pasoOrigen.hidden = true;
@@ -144,25 +143,16 @@ export const inicializarPasoMultiple = (selector, opciones = {}) => {
     actual = destino;
     renderizar();
 
-    visor.style.overflow = 'hidden';
-    const alturaFinal = visor.offsetHeight;
-    const animaciones = [
-      visor.animate([{ height: `${alturaInicial}px` }, { height: `${alturaFinal}px` }], {
-        duration: 400,
-        easing: TRANSICION_CURVA,
-      }),
-      pasoDestino.animate(
-        [
-          { opacity: 0, transform: `translateX(${direccion * desplazamientoX}px)` },
-          { opacity: 1, transform: 'translateX(0)' },
-        ],
-        { duration: 400, easing: TRANSICION_CURVA }
-      ),
-    ];
+    const animacionEntrada = pasoDestino.animate(
+      [
+        { opacity: 0, transform: `translate3d(${direccion * desplazamientoX}px, 0, 0)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      { duration: 240, easing: TRANSICION_CURVA }
+    );
     formulario.scrollIntoView({ behavior: movimientoReducido() ? 'auto' : 'smooth', block: 'start' });
 
-    await Promise.all(animaciones.map((animacion) => animacion.finished));
-    visor.style.overflow = '';
+    await animacionEntrada.finished;
     obtenerCampos(pasoDestino)[0]?.focus({ preventScroll: true });
     ocupado = false;
   };

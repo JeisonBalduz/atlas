@@ -3,7 +3,7 @@
 @section('titulo', 'autenticacion')
 
 @push('styles')
-    <link rel="stylesheet" href="./css/autenticacion.css">
+    <link rel="stylesheet" href="/css/autenticacion.css">
 @endpush
 
 @section('contenido')
@@ -12,7 +12,7 @@
         <!-- Columna visual institucional (Visible solo en desktop) -->
         <div class="relative hidden md:flex md:w-1/2 flex-col justify-end p-8 md:p-14 overflow-hidden">
             <!-- El fallback de min-h-screen se maneja en el padre con min-h-svh, aquí usamos h-full absoluto -->
-            <img src="./assets/img/fondo.webp" loading="lazy" alt="Taller de formación técnica"
+            <img src="/assets/img/fondo.webp" fetchpriority="high" decoding="async" alt="Taller de formación técnica"
                 class="absolute inset-0 h-full w-full object-cover" />
 
             <div class="absolute inset-0 autenticacion-overlay bg-black/40"></div>
@@ -23,7 +23,7 @@
             <form id="form-autenticacion" class="w-full max-w-sm" novalidate>
                 <!-- Cabecera del Formulario -->
                 <div class="mb-6 flex flex-col items-center justify-center text-center">
-                    <img src="./assets/icons/logo_atlas.png" alt="Logo Atlas" class="mb-4 h-16 w-16 object-contain" />
+                    <img src="/assets/icons/logo_atlas.png" width="64" height="64" decoding="async" alt="Logo Atlas" class="mb-4 h-16 w-16 object-contain" />
                     <h2 class="text-2xl font-semibold text-zinc-900 tracking-tight">
                         Inicia sesión en tu cuenta
                     </h2>

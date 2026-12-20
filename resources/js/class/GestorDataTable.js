@@ -200,8 +200,9 @@ export class GestorDataTable {
 
     this.instancia = new window.DataTable(tablaElemento, configuracion);
     this.instancia.on('init', asegurarSelectLongitud);
-    this.instancia.on('draw', renderizarIconosTabla);
-    renderizarIconosTabla();
+    if (!url) {
+      renderizarIconosTabla();
+    }
 
     if (typeof alAccionar === 'function') {
       const contenedor = selectorDelegacion ? document.querySelector(selectorDelegacion) : tablaElemento;

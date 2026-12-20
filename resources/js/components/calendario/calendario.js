@@ -242,8 +242,8 @@ export const inicializarCalendario = (selectorOElemento, opciones = {}) => {
     instanciaActual = instancia;
     limpiarPosicionYListeners(null);
     listenersActivos = true;
-    window.addEventListener('scroll', onScrollCapture, true);
-    window.addEventListener('resize', programarReposicion);
+    window.addEventListener('scroll', onScrollCapture, { capture: true, passive: true });
+    window.addEventListener('resize', programarReposicion, { passive: true });
     dialogoPadre?.addEventListener('close', onDialogoClose, { once: true });
   };
 

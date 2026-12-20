@@ -250,7 +250,15 @@ final class BeneficiosService extends AbstractPrecargaService
         $lengthRaw = is_numeric($entrada['length'] ?? null) ? (int) $entrada['length'] : 10;
         $length = $lengthRaw <= 0 ? 100 : min($lengthRaw, 100);
 
-        $recordsTotal = (int) DB::table('detalle_beneficio')->count();
+        $totalesBeneficio = DB::table('detalle_beneficio')
+            ->selectRaw(
+                'COUNT(*) AS total, '
+                . 'COALESCE(SUM(CASE WHEN estatus = ? THEN 1 ELSE 0 END), 0) AS pendientes',
+                [DetalleBeneficioModel::ESTATUS_PENDIENTE]
+            )
+            ->first();
+        $recordsTotal = (int) ($totalesBeneficio->total ?? 0);
+        $totalPendientes = (int) ($totalesBeneficio->pendientes ?? 0);
 
         $consulta = $this->construirConsultaBeneficios();
 
@@ -284,13 +292,14 @@ final class BeneficiosService extends AbstractPrecargaService
         $fechaInicio = trim((string) ($entrada['fecha_inicio'] ?? ''));
         $tieneFechaInicio = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaInicio) === 1;
         if ($tieneFechaInicio) {
-            $consulta->whereDate('detalle_beneficio.fecha_solicitud', '>=', $fechaInicio);
+            $consulta->where('detalle_beneficio.fecha_solicitud', '>=', $fechaInicio);
         }
 
         $fechaFin = trim((string) ($entrada['fecha_fin'] ?? ''));
         $tieneFechaFin = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFin) === 1;
         if ($tieneFechaFin) {
-            $consulta->whereDate('detalle_beneficio.fecha_solicitud', '<=', $fechaFin);
+            $diaSiguienteFin = (new DateTimeImmutable($fechaFin))->modify('+1 day')->format('Y-m-d');
+            $consulta->where('detalle_beneficio.fecha_solicitud', '<', $diaSiguienteFin);
         }
 
         $edadMinRaw = trim((string) ($entrada['edad_min'] ?? ''));
@@ -298,18 +307,15 @@ final class BeneficiosService extends AbstractPrecargaService
         $tieneEdadMin = $edadMinRaw !== '' && is_numeric($edadMinRaw) && (int) $edadMinRaw >= 0;
         $tieneEdadMax = $edadMaxRaw !== '' && is_numeric($edadMaxRaw) && (int) $edadMaxRaw >= 0;
         if ($tieneEdadMin || $tieneEdadMax) {
+            $hoy = new DateTimeImmutable('today');
             $consulta->whereNotNull('personas.fecha_nacimiento');
             if ($tieneEdadMin) {
-                $consulta->whereRaw(
-                    'EXTRACT(YEAR FROM age(current_date, personas.fecha_nacimiento))::int >= ?',
-                    [(int) $edadMinRaw]
-                );
+                $fechaMaxNacimiento = $hoy->modify('-' . (int) $edadMinRaw . ' years')->format('Y-m-d');
+                $consulta->where('personas.fecha_nacimiento', '<=', $fechaMaxNacimiento);
             }
             if ($tieneEdadMax) {
-                $consulta->whereRaw(
-                    'EXTRACT(YEAR FROM age(current_date, personas.fecha_nacimiento))::int <= ?',
-                    [(int) $edadMaxRaw]
-                );
+                $fechaMinNacimientoExclusiva = $hoy->modify('-' . ((int) $edadMaxRaw + 1) . ' years')->format('Y-m-d');
+                $consulta->where('personas.fecha_nacimiento', '>', $fechaMinNacimientoExclusiva);
             }
         }
 
@@ -395,7 +401,7 @@ final class BeneficiosService extends AbstractPrecargaService
             'draw' => $draw,
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
-            'total_pendientes' => $this->contarPendientes(),
+            'total_pendientes' => $totalPendientes,
             'data' => $this->mapearFilasBeneficios($filas),
         ];
     }

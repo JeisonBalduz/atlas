@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Utils\FechaHelper;
+use DateTimeImmutable;
 use Illuminate\Database\Capsule\Manager as DB;
 use Throwable;
 
@@ -21,15 +22,16 @@ final class AuditoriaService
     public function resumenMetricas(): array
     {
         try {
-            $hoy = date('Y-m-d');
+            $inicioHoy = date('Y-m-d') . ' 00:00:00';
+            $inicioManana = (new DateTimeImmutable('tomorrow'))->format('Y-m-d') . ' 00:00:00';
             $fila = DB::table('auditoria')
                 ->selectRaw(
                     "COUNT(*) AS total, "
-                    . "COUNT(*) FILTER (WHERE DATE(fecha_creacion) = ?) AS hoy, "
-                    . "COUNT(*) FILTER (WHERE UPPER(accion_realizada) = 'INSERT') AS inserts, "
-                    . "COUNT(*) FILTER (WHERE UPPER(accion_realizada) = 'UPDATE') AS updates, "
-                    . "COUNT(*) FILTER (WHERE UPPER(accion_realizada) = 'DELETE') AS deletes",
-                    [$hoy]
+                    . "COALESCE(SUM(CASE WHEN fecha_creacion >= ? AND fecha_creacion < ? THEN 1 ELSE 0 END), 0) AS hoy, "
+                    . "COALESCE(SUM(CASE WHEN UPPER(accion_realizada) = 'INSERT' THEN 1 ELSE 0 END), 0) AS inserts, "
+                    . "COALESCE(SUM(CASE WHEN UPPER(accion_realizada) = 'UPDATE' THEN 1 ELSE 0 END), 0) AS updates, "
+                    . "COALESCE(SUM(CASE WHEN UPPER(accion_realizada) = 'DELETE' THEN 1 ELSE 0 END), 0) AS deletes",
+                    [$inicioHoy, $inicioManana]
                 )
                 ->first();
 
@@ -138,8 +140,6 @@ final class AuditoriaService
         $lengthRaw = is_numeric($entrada['length'] ?? null) ? (int) $entrada['length'] : 10;
         $length = $lengthRaw <= 0 ? 100 : min($lengthRaw, 100);
 
-        $recordsTotal = (int) DB::table('auditoria')->count();
-
         $consulta = DB::table('auditoria')
             ->leftJoin('usuarios', 'usuarios.usuario_id', '=', 'auditoria.usuario_id')
             ->leftJoin('empleados', 'empleados.empleado_id', '=', 'usuarios.empleado_id')
@@ -196,17 +196,18 @@ final class AuditoriaService
             $consulta->where('auditoria.tabla_afectada', $tablaFiltro);
         }
 
-        // [FILTRO_FECHAS] Filtrar por rango de fecha_creacion
+        // [FILTRO_FECHAS] Filtrar por rango SARGable de fecha_creacion (aprovecha idx_auditoria_fecha_creacion)
         $fechaInicio = trim((string) ($entrada['fecha_inicio'] ?? ''));
         $tieneFechaInicio = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaInicio) === 1;
         if ($tieneFechaInicio) {
-            $consulta->whereDate('auditoria.fecha_creacion', '>=', $fechaInicio);
+            $consulta->where('auditoria.fecha_creacion', '>=', $fechaInicio . ' 00:00:00');
         }
 
         $fechaFin = trim((string) ($entrada['fecha_fin'] ?? ''));
         $tieneFechaFin = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFin) === 1;
         if ($tieneFechaFin) {
-            $consulta->whereDate('auditoria.fecha_creacion', '<=', $fechaFin);
+            $siguienteFin = (new DateTimeImmutable($fechaFin))->modify('+1 day')->format('Y-m-d');
+            $consulta->where('auditoria.fecha_creacion', '<', $siguienteFin . ' 00:00:00');
         }
 
         // [BUSCADOR_GLOBAL] Búsqueda multi-término sobre campos de auditoría, usuario y empleado
@@ -251,13 +252,16 @@ final class AuditoriaService
             || $tieneFechaFin
             || $busqueda !== '';
 
-        $recordsFiltered = $huboFiltro
-            ? (int) (clone $consulta)->count('auditoria.auditoria_id')
-            : $recordsTotal;
-
-        $resumenFiltrado = $huboFiltro
-            ? $this->resumenMetricasDesdeConsulta(clone $consulta, $recordsFiltered)
-            : $this->resumenMetricas();
+        // Unifica conteo total/filtrado y métricas de tarjetas en una sola pasada SQL
+        if ($huboFiltro) {
+            $recordsTotal = (int) DB::table('auditoria')->count();
+            $resumenFiltrado = $this->resumenMetricasDesdeConsulta(clone $consulta);
+            $recordsFiltered = $resumenFiltrado['total'];
+        } else {
+            $resumenFiltrado = $this->resumenMetricas();
+            $recordsTotal = $resumenFiltrado['total'];
+            $recordsFiltered = $recordsTotal;
+        }
 
         $columnasOrdenables = [
             'auditoria_id' => 'auditoria.auditoria_id',
@@ -355,25 +359,35 @@ final class AuditoriaService
     }
 
     /**
-     * Calcula las métricas de las cards de auditoría respetando los filtros activos de la tabla.
+     * Calcula en una sola agregación SQL el total filtrado y las métricas de tarjetas de auditoría.
      *
      * @param \Illuminate\Database\Query\Builder $consultaFiltrada
      * @return array{total: int, hoy: int, inserts: int, updates: int, deletes: int}
      */
-    private function resumenMetricasDesdeConsulta(\Illuminate\Database\Query\Builder $consultaFiltrada, int $totalFiltrado): array
+    private function resumenMetricasDesdeConsulta(\Illuminate\Database\Query\Builder $consultaFiltrada): array
     {
-        $hoy = date('Y-m-d');
-        $hoyTotal = (int) (clone $consultaFiltrada)->whereDate('auditoria.fecha_creacion', $hoy)->count('auditoria.auditoria_id');
-        $inserts = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'INSERT'")->count('auditoria.auditoria_id');
-        $updates = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'UPDATE'")->count('auditoria.auditoria_id');
-        $deletes = (int) (clone $consultaFiltrada)->whereRaw("UPPER(auditoria.accion_realizada) = 'DELETE'")->count('auditoria.auditoria_id');
+        $inicioHoy = date('Y-m-d') . ' 00:00:00';
+        $inicioManana = (new DateTimeImmutable('tomorrow'))->format('Y-m-d') . ' 00:00:00';
+
+        $consultaFiltrada->orders = null;
+        $consultaFiltrada->columns = null;
+        $fila = $consultaFiltrada
+            ->selectRaw(
+                "COUNT(auditoria.auditoria_id) AS total, "
+                . "COALESCE(SUM(CASE WHEN auditoria.fecha_creacion >= ? AND auditoria.fecha_creacion < ? THEN 1 ELSE 0 END), 0) AS hoy, "
+                . "COALESCE(SUM(CASE WHEN UPPER(auditoria.accion_realizada) = 'INSERT' THEN 1 ELSE 0 END), 0) AS inserts, "
+                . "COALESCE(SUM(CASE WHEN UPPER(auditoria.accion_realizada) = 'UPDATE' THEN 1 ELSE 0 END), 0) AS updates, "
+                . "COALESCE(SUM(CASE WHEN UPPER(auditoria.accion_realizada) = 'DELETE' THEN 1 ELSE 0 END), 0) AS deletes",
+                [$inicioHoy, $inicioManana]
+            )
+            ->first();
 
         return [
-            'total' => $totalFiltrado,
-            'hoy' => $hoyTotal,
-            'inserts' => $inserts,
-            'updates' => $updates,
-            'deletes' => $deletes,
+            'total' => (int) ($fila->total ?? 0),
+            'hoy' => (int) ($fila->hoy ?? 0),
+            'inserts' => (int) ($fila->inserts ?? 0),
+            'updates' => (int) ($fila->updates ?? 0),
+            'deletes' => (int) ($fila->deletes ?? 0),
         ];
     }
 

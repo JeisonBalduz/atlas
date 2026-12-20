@@ -32,19 +32,13 @@ const menusAbiertos = new Set();
  * @param {HTMLElement} trigger
  */
 function posicionarMenuFijo(menu, trigger) {
+  // Leer geometría antes de mutar estilos para evitar layout thrashing (read-write-read)
   const rectTrigger = trigger.getBoundingClientRect();
+  const rectMenu = menu.getBoundingClientRect();
   const anchoViewport = window.innerWidth;
   const altoViewport = window.innerHeight;
-
-  menu.style.position = 'fixed';
-  menu.style.zIndex = '9999';
-  menu.style.marginTop = '0px';
-  menu.style.right = 'auto';
-  menu.style.bottom = 'auto';
-
-  const rectMenu = menu.getBoundingClientRect();
-  const anchoMenu = rectMenu.width || 288;
-  const altoMenu = rectMenu.height || 160;
+  const anchoMenu = rectMenu.width || menu.offsetWidth || 288;
+  const altoMenu = rectMenu.height || menu.offsetHeight || 160;
 
   const alineacion = menu.dataset.dropdownAlineacion === 'left' ? 'left' : 'right';
   let left = alineacion === 'left'
@@ -63,6 +57,11 @@ function posicionarMenuFijo(menu, trigger) {
 
   top = Math.max(MARGEN_VIEWPORT, Math.min(top, altoViewport - altoMenu - MARGEN_VIEWPORT));
 
+  menu.style.position = 'fixed';
+  menu.style.zIndex = '9999';
+  menu.style.marginTop = '0px';
+  menu.style.right = 'auto';
+  menu.style.bottom = 'auto';
   menu.style.left = `${Math.round(left)}px`;
   menu.style.top = `${Math.round(top)}px`;
   menu.dataset.dropdownAbrirArriba = abrirArriba ? '1' : '0';
@@ -320,8 +319,17 @@ function inicializarDropdownsOpciones() {
     });
   });
 
-  window.addEventListener('scroll', sincronizarPosicionMenusAbiertos, { capture: true, passive: true });
-  window.addEventListener('resize', sincronizarPosicionMenusAbiertos, { passive: true });
+  let rafSincronizacion = 0;
+  const programarSincronizacionMenus = () => {
+    if (menusAbiertos.size === 0 || rafSincronizacion) return;
+    rafSincronizacion = window.requestAnimationFrame(() => {
+      rafSincronizacion = 0;
+      sincronizarPosicionMenusAbiertos();
+    });
+  };
+
+  window.addEventListener('scroll', programarSincronizacionMenus, { capture: true, passive: true });
+  window.addEventListener('resize', programarSincronizacionMenus, { passive: true });
 }
 
 if (document.readyState === 'loading') {

@@ -43,21 +43,24 @@ final class DataTableEloquent
         $lengthRaw = isset($entrada['length']) && is_numeric($entrada['length']) ? (int) $entrada['length'] : 10;
         $length = $lengthRaw <= 0 ? self::MAX_POR_PAGINA : min($lengthRaw, self::MAX_POR_PAGINA);
 
-        $sqlBase = $query->toSql();
-        $bindingsBase = $query->getBindings();
+        $busqueda = self::extraerBusqueda($entrada);
+        $puedeModificarConsulta = $aplicarFiltros !== null || ($busqueda !== '' && $columnasBuscables !== []);
+
+        $sqlBase = $puedeModificarConsulta ? $query->toSql() : '';
+        $bindingsBase = $puedeModificarConsulta ? $query->getBindings() : [];
         $recordsTotal = self::contarRegistros($query);
 
         if ($aplicarFiltros !== null) {
             $aplicarFiltros($query, $entrada);
         }
 
-        $busqueda = self::extraerBusqueda($entrada);
         if ($busqueda !== '' && $columnasBuscables !== []) {
             self::aplicarBusqueda($query, $busqueda, $columnasBuscables);
         }
 
         // Omite el segundo COUNT(*) completo cuando no se aplicaron filtros ni búsqueda
-        $huboModificacionConsulta = $sqlBase !== $query->toSql() || $bindingsBase !== $query->getBindings();
+        $huboModificacionConsulta = $puedeModificarConsulta
+            && ($sqlBase !== $query->toSql() || $bindingsBase !== $query->getBindings());
         $recordsFiltered = $huboModificacionConsulta ? self::contarRegistros($query) : $recordsTotal;
 
         $resumen = null;

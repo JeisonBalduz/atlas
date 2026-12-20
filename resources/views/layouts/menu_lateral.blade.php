@@ -125,11 +125,6 @@
 
     body.atlas-sidebar-transicion #sidebar {
         overflow-y: hidden !important;
-        will-change: width;
-    }
-
-    body.atlas-sidebar-transicion #main-content {
-        will-change: margin-left;
     }
 
     #sidebar .sidebar-text {
@@ -218,24 +213,24 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/mi-portal/vacaciones"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Vacaciones
                         </a>
                         <a href="/mi-portal/ausencias"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Permisos y Reposos
                         </a>
                         <a href="/mi-portal/perfil"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Perfil
                         </a>
                         <a href="/mi-portal/familiares"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Carga Familiar
                         </a>
                     </div>
@@ -256,28 +251,28 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/empleado/registrar"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Registrar empleado
                         </a>
                         <a href="/empleado/registrar/familiar"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Registrar familiar
                         </a>
                         <a href="/empleado/registros"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ver Empleados
                         </a>
                         <a href="/empleado/registros/familiar"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ver Familiares
                         </a>
                         <a href="/jubilados"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Registro de Jubilados
                         </a>
                     </div>
@@ -297,28 +292,28 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/ingresos"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ingresos
                         </a>
                         <a href="/ingresos/jefatura"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Revisión Jefatura
                         </a>
                         <a href="/egresos"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Egresos
                         </a>
                         <a href="/traslados"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Traslados
                         </a>
                         <a href="/movimientos/historial"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Historial de Movimientos
                         </a>
                     </div>
@@ -339,12 +334,12 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/tablasmaestras"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Tablas Maestras
                         </a>
                     </div>
@@ -365,24 +360,24 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/beneficios"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Asignar beneficio
                         </a>
                         <a href="/beneficios/precarga"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Precarga de beneficios
                         </a>
                         <a href="/beneficios/detalles"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Detalles generales
                         </a>
                         <a href="/hcm"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Póliza HCM
                         </a>
                     </div>
@@ -403,20 +398,20 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/vacaciones"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Gestionar vacaciones
                         </a>
                         <a href="/vacaciones/colectivas/precarga"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Precarga de vacaciones
                         </a>
                         <a href="/vacaciones/detalles"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Detalles generales
                         </a>
                     </div>
@@ -437,16 +432,16 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/ausencia"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Permisos y reposos
                         </a>
                         <a href="/ausencia/detalles"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Detalles generales
                         </a>
                     </div>
@@ -467,16 +462,16 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/asistencia"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Gestionar Asistencias
                         </a>
                         <a href="/asistencia/empleado"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Marcar Asistencia
                         </a>
                     </div>
@@ -497,16 +492,16 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/usuarios"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Gestionar Usuarios
                         </a>
                         <a href="/roles-permisos"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Roles y Permisos
                         </a>
                     </div>
@@ -527,20 +522,20 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/ficha-tecnica"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Ficha técnica
                         </a>
                         <a href="/archivos/cargar"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Cargar archivos
                         </a>
                         <a href="/archivos"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Archivos
                         </a>
                     </div>
@@ -561,16 +556,16 @@
                     class="w-4 h-4 text-slate-400 group-hover:text-marca shrink-0 sidebar-text chevron"></i>
             </button>
             <div
-                class="accordion-content grid grid-rows-[0fr] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
+                class="accordion-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open=true]:grid-rows-[1fr]">
                 <div class="overflow-hidden">
                     <div class="relative flex flex-col gap-0.5 py-1.5 ml-6">
                         <div class="sidebar-subline absolute left-0 border-l-2 top-2 bottom-2 border-slate-200"></div>
                         <a href="/base-datos"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Base de datos
                         </a>
                         <a href="/auditoria"
-                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-all duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
+                            class="py-2 pl-4 pr-3 ml-1 rounded-xl text-sm transition-colors duration-200 text-slate-500 hover:text-marca hover:bg-marca-50/60">
                             Auditoría
                         </a>
                     </div>
@@ -598,7 +593,7 @@
 
 <!-- BURBUJA DE SUBMENÚ DEL SIDEBAR (Blanca armónica o oscura según tema) -->
 <div id="sidebar-bubble" data-theme="light"
-    class="fixed transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left transform scale-95 opacity-0 pointer-events-none z-100">
+    class="fixed transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left transform scale-95 opacity-0 pointer-events-none z-100">
     <div
         class="sidebar-bubble-card bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl py-2 min-w-56 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-colors duration-200">
         <ul id="sidebar-bubble-list" class="flex flex-col gap-0.5 text-sm font-medium text-slate-600">

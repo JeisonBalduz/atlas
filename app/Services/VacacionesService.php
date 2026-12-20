@@ -1693,27 +1693,36 @@ final class VacacionesService extends AbstractPrecargaService
         // 1. Solicitudes aprobadas cuya fecha_final ya venció (< hoy) -> estatus 0 ('Terminado')
         $haySolicitudesPorTerminar = SolicitudVacacionesModel::query()
             ->whereIn('estatus', [2, 4])
-            ->whereDate('fecha_final', '<', $hoy)
+            ->where('fecha_final', '<', $hoy)
             ->exists();
 
         if ($haySolicitudesPorTerminar) {
             $totalActualizados += SolicitudVacacionesModel::query()
                 ->whereIn('estatus', [2, 4])
-                ->whereDate('fecha_final', '<', $hoy)
+                ->where('fecha_final', '<', $hoy)
                 ->update(['estatus' => 0]);
         }
 
-        // 2. Solicitudes en estatus 0 cuya fecha_final vuelva a ser >= hoy (ej. por edición) -> reactivar
-        $solicitudesReactivables = SolicitudVacacionesModel::query()
+        // 2. Solicitudes en estatus 0 cuya fecha_final vuelva a ser >= hoy (ej. por edición) -> reactivar en bloque
+        $haySolicitudesReactivables = SolicitudVacacionesModel::query()
             ->where('estatus', 0)
-            ->whereDate('fecha_final', '>=', $hoy)
-            ->get(['solicitud_vacaciones_id', 'gerencia']);
+            ->where('fecha_final', '>=', $hoy)
+            ->exists();
 
-        foreach ($solicitudesReactivables as $solicitudReactivar) {
-            $nuevoEstatus = (bool) $solicitudReactivar->gerencia ? 4 : 2;
+        if ($haySolicitudesReactivables) {
             $totalActualizados += SolicitudVacacionesModel::query()
-                ->where('solicitud_vacaciones_id', (int) $solicitudReactivar->solicitud_vacaciones_id)
-                ->update(['estatus' => $nuevoEstatus]);
+                ->where('estatus', 0)
+                ->where('fecha_final', '>=', $hoy)
+                ->where('gerencia', true)
+                ->update(['estatus' => 4]);
+
+            $totalActualizados += SolicitudVacacionesModel::query()
+                ->where('estatus', 0)
+                ->where('fecha_final', '>=', $hoy)
+                ->where(static function ($consulta): void {
+                    $consulta->where('gerencia', false)->orWhereNull('gerencia');
+                })
+                ->update(['estatus' => 2]);
         }
 
         // 3. Períodos con días pendientes > 0 que hayan quedado marcados como 'Terminado' o legados -> 'Pendiente'
