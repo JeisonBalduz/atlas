@@ -40,7 +40,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-total-empleados" class="text-4xl sm:text-5xl font-bold tracking-tight text-white">{{ $resumen['total'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Expedientes en base de datos</p>
         </div>
     </article>
 
@@ -54,7 +53,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-empleados-activos" class="text-3xl sm:text-4xl font-bold tracking-tight text-green-800">{{ $resumen['activos'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Nómina activa en estatus 1</p>
         </div>
     </article>
 
@@ -68,7 +66,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-empleados-inactivos" class="text-3xl sm:text-4xl font-bold tracking-tight text-red-800">{{ $resumen['inactivos'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Egresados o desactivados</p>
         </div>
     </article>
 

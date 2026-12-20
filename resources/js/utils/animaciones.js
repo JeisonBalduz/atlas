@@ -27,8 +27,9 @@ const disparadoresPorDialogo = new WeakMap();
 /** @type {WeakSet<HTMLDialogElement>} */
 const dialogosCerrando = new WeakSet();
 
-/** @type {WeakMap<Element, { tiempo: number, primeraFila: Element|null }>} */
+/** @type {WeakMap<Element, { tiempo: number, primeraFila: Element|null, cantidad: number }>} */
 const estadoAnimacionTabla = new WeakMap();
+let observadorTablasGlobalInicializado = false;
 
 /**
  * Indica si el usuario prefiere movimiento reducido a nivel de sistema.
@@ -198,6 +199,8 @@ export const animarAperturaDialogo = (dialogo, opciones = {}) => {
       easing: CURVA_ENTRADA_SUAVE,
     },
   );
+
+  animarFilasTabla(dialogo, { retrasoInicial: 170 });
 };
 
 /**
@@ -508,6 +511,9 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
   const ahora = performance.now();
 
   cuerpos.forEach((tbody) => {
+    const dialogoContenedor = tbody.closest('dialog');
+    if (dialogoContenedor && !dialogoContenedor.open) return;
+
     const filas = Array.from(tbody.children).filter(
       (nodo) =>
         nodo instanceof HTMLTableRowElement &&
@@ -519,12 +525,17 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
 
     const primeraFila = filas[0];
     const previo = estadoAnimacionTabla.get(tbody);
-    // Solo deduplicar si son exactamente las mismas filas DOM en el mismo fotograma
-    if (previo && previo.primeraFila === primeraFila && ahora - previo.tiempo < 32) {
+    // Deduplicar solo cuando coincide la misma tanda de filas dentro de la misma ventana de pintado
+    if (
+      previo &&
+      previo.primeraFila === primeraFila &&
+      previo.cantidad === filas.length &&
+      ahora - previo.tiempo < 120
+    ) {
       return;
     }
 
-    estadoAnimacionTabla.set(tbody, { tiempo: ahora, primeraFila });
+    estadoAnimacionTabla.set(tbody, { tiempo: ahora, primeraFila, cantidad: filas.length });
 
     filas.forEach((fila, indice) => {
       fila.getAnimations().forEach((animacion) => animacion.cancel());
@@ -557,19 +568,85 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
 };
 
 /**
- * Anima las tablas estáticas presentes en `#main-content` que no son administradas por DataTables.
+ * Anima todas las tablas visibles presentes al cargar la vista.
  */
 const inicializarAnimacionTablasEstaticas = () => {
   if (prefiereMovimientoReducido()) return;
-  const mainContent = document.getElementById('main-content');
+  const mainContent = document.getElementById('main-content') || document.body;
   if (!mainContent) return;
 
   mainContent.querySelectorAll('table').forEach((tabla) => {
-    if (tabla.closest('dialog') || tabla.classList.contains('dataTable') || tabla.closest('.dt-container')) {
-      return;
-    }
+    const dialogo = tabla.closest('dialog');
+    if (dialogo && !dialogo.open) return;
     animarFilasTabla(tabla, { retrasoInicial: 140 });
   });
+};
+
+/**
+ * Observador global agrupado por requestAnimationFrame que garantiza la animación
+ * escalonada fila por fila en TODAS las tablas del sistema (DataTables, sub-tablas
+ * desplegables, tablas rellenadas vía fetch/innerHTML y tablas dentro de modales).
+ */
+const inicializarObservadorTablasGlobal = () => {
+  if (
+    observadorTablasGlobalInicializado ||
+    prefiereMovimientoReducido() ||
+    typeof MutationObserver !== 'function' ||
+    !document.body
+  ) {
+    return;
+  }
+  observadorTablasGlobalInicializado = true;
+
+  /** @type {Set<HTMLTableSectionElement>} */
+  const tbodiesPendientes = new Set();
+  let rafId = 0;
+
+  const procesarPendientes = () => {
+    rafId = 0;
+    const lista = Array.from(tbodiesPendientes);
+    tbodiesPendientes.clear();
+    lista.forEach((tbody) => {
+      if (!tbody.isConnected) return;
+      animarFilasTabla(tbody);
+    });
+  };
+
+  const registrarTbody = (tbody) => {
+    if (!(tbody instanceof HTMLTableSectionElement) || tbody.tagName !== 'TBODY') return;
+    const dialogo = tbody.closest('dialog');
+    if (dialogo && !dialogo.open) return;
+    tbodiesPendientes.add(tbody);
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(procesarPendientes);
+    }
+  };
+
+  const observador = new MutationObserver((mutaciones) => {
+    for (const mutacion of mutaciones) {
+      if (mutacion.addedNodes.length === 0) continue;
+
+      if (mutacion.target instanceof HTMLTableSectionElement && mutacion.target.tagName === 'TBODY') {
+        registrarTbody(mutacion.target);
+        continue;
+      }
+
+      for (const nodo of mutacion.addedNodes) {
+        if (!(nodo instanceof HTMLElement)) continue;
+        if (nodo.tagName === 'TR' && nodo.parentElement instanceof HTMLTableSectionElement) {
+          registrarTbody(nodo.parentElement);
+        } else if (nodo.tagName === 'TBODY') {
+          registrarTbody(nodo);
+        } else if (nodo.tagName === 'TABLE') {
+          Array.from(nodo.tBodies).forEach(registrarTbody);
+        } else if (nodo.childElementCount > 0 && nodo.querySelector('tbody tr')) {
+          nodo.querySelectorAll('table tbody').forEach(registrarTbody);
+        }
+      }
+    }
+  });
+
+  observador.observe(document.body, { childList: true, subtree: true });
 };
 
 /**
@@ -620,6 +697,7 @@ if (typeof document !== 'undefined') {
   const iniciarAlCargar = () => {
     inicializarAnimacionCards();
     inicializarAnimacionTablasEstaticas();
+    inicializarObservadorTablasGlobal();
   };
 
   if (document.readyState === 'loading') {

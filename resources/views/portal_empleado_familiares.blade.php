@@ -40,7 +40,6 @@
         </div>
         <div class="mt-4">
             <p class="text-4xl sm:text-5xl font-bold tracking-tight text-white">{{ count($parentescos ?? []) }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Categorías de filiación habilitadas</p>
         </div>
     </article>
 
@@ -54,7 +53,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-total-familiares" class="text-4xl sm:text-5xl font-bold tracking-tight text-zinc-900">{{ $resumen_fam_portal['total'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Registros coincidentes con los filtros</p>
         </div>
     </article>
 

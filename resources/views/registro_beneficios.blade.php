@@ -54,7 +54,6 @@
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_beneficiarios ?? count($personas ?? []) }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Titulares y familiares registrados en BD</p>
         </div>
     </article>
 

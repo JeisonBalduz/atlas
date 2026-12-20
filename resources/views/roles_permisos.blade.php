@@ -54,7 +54,6 @@
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_permisos'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Acciones granulares registradas en BD</p>
         </div>
     </article>
 

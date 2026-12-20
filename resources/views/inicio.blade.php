@@ -137,7 +137,6 @@
             </div>
             <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-marca-200">Nómina Activa Total</p>
             <h3 id="metrica-nomina-activa" class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white">{{ $metricasInicio['nomina_activa'] ?? 0 }}</h3>
-            <p class="mt-4 text-xs font-medium text-marca-100">Personal activo registrado</p>
         </div>
     </div>
 

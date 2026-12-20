@@ -42,7 +42,6 @@
         </div>
         <div class="mt-4">
             <p id="contador-precarga-vacaciones" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $total_pendientes ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Trabajadores activos seleccionados en tiempo real</p>
         </div>
     </article>
 

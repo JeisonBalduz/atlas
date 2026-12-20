@@ -40,7 +40,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-usuarios-totales" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['total_usuarios'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Cuentas registradas en el sistema</p>
         </div>
     </article>
 
@@ -54,7 +53,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-usuarios-desactivados" class="text-4xl font-bold tracking-tight text-zinc-900">{{ $resumen_seguridad['inactivos'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-zinc-500">Cuentas con acceso suspendido</p>
         </div>
     </article>
 

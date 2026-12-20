@@ -40,7 +40,6 @@
         </div>
         <div class="mt-4">
             <p id="resumen-vacaciones-elegibles" class="text-4xl font-bold tracking-tight text-white">{{ $total_empleados_activos ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Nómina activa excluyendo jubilados</p>
         </div>
     </article>
 

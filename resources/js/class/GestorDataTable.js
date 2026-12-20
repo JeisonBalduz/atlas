@@ -234,6 +234,10 @@ export class GestorDataTable {
     this.instancia?.clear().rows.add(nuevosDatos).draw();
   }
 
+  reemplazarDatos(nuevosDatos) {
+    this.actualizarDatos(nuevosDatos);
+  }
+
   filtrarColumna(indice, valor) {
     this.instancia?.column(indice).search(valor === 'todos' ? '' : valor).draw();
   }

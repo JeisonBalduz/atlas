@@ -48,7 +48,6 @@
         </div>
         <div class="mt-4">
             <p class="text-4xl font-bold tracking-tight text-white">{{ $resRec['obligatorios_cargados'] ?? 0 }} / {{ $resRec['obligatorios_total'] ?? 0 }}</p>
-            <p class="mt-2 text-xs font-medium text-marca-100">Obligatorios en expediente</p>
         </div>
     </article>
 
