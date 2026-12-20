@@ -334,8 +334,11 @@ final class PortalEmpleadoService
             'telefono_emergencia' => $telEmergencia,
             'direccion' => [
                 'estado_id' => $estadoId,
+                'estado' => $municipio instanceof MunicipiosModel ? (string) ($municipio->estado?->estado ?? '') : '',
                 'municipio_id' => $municipioId,
+                'municipio' => $municipio instanceof MunicipiosModel ? (string) ($municipio->municipio ?? '') : '',
                 'parroquia_id' => $direccion instanceof DireccionModel ? (int) $direccion->parroquia_id : 0,
+                'parroquia' => $parroquia instanceof ParroquiasModel ? (string) ($parroquia->parroquia ?? '') : '',
                 'vivienda' => $direccion instanceof DireccionModel ? (string) $direccion->vivienda : '',
                 'calle' => $direccion instanceof DireccionModel ? (string) $direccion->calle : '',
                 'nombre_urb' => $direccion instanceof DireccionModel ? (string) $direccion->nombre_urb : '',

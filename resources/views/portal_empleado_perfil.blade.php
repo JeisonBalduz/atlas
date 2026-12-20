@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titulo', 'Mi Perfil | Mi Portal')
+@section('titulo', 'Perfil | Portal')
 
 @section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
 
@@ -16,158 +16,197 @@
 @php
     $p = $perfil ?? [];
     $dir = $p['direccion'] ?? [];
-    $tallas = $p['tallas'] ?? [];
     $resRec = $p['resumen_recaudos'] ?? [];
+    $val = static fn ($v): string => trim((string) ($v ?? '')) !== '' ? (string) $v : '—';
 @endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 Negra: Ficha Institucional (solo lectura) --}}
-    <header class="col-span-full lg:col-span-5 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    <header class="col-span-full lg:col-span-8 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
         <div class="space-y-2">
             <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Mi Expediente <span class="text-red-600 font-bold">INCES</span></span>
+                <span>Expediente Personal <span class="text-red-600 font-bold">INCES</span></span>
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">{{ $p['nombre_completo'] ?? ($usuario->username ?? 'Empleado') }}</h1>
-            <p class="text-sm text-zinc-400">{{ $p['cedula'] ?? '—' }} · Código: {{ $p['codigo_empleado'] ?? '—' }}</p>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">{{ $val($p['nombre_completo'] ?? ($usuario->username ?? 'Empleado')) }}</h1>
+            <p class="text-sm text-zinc-400">{{ $val($p['cedula'] ?? '') }} · Código: {{ $val($p['codigo_empleado'] ?? '') }}</p>
         </div>
-        <div class="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-zinc-800">
-            <div><p class="text-zinc-500">Cargo</p><p class="font-semibold text-white">{{ $p['cargo'] ?? '—' }}</p></div>
-            <div><p class="text-zinc-500">Estatus Laboral</p><p class="font-semibold text-white">{{ $p['estatus'] ?? '—' }}</p></div>
-            <div><p class="text-zinc-500">Departamento</p><p class="font-semibold text-white">{{ $p['departamento'] ?? '—' }}</p></div>
-            <div><p class="text-zinc-500">Sede / Centro</p><p class="font-semibold text-white">{{ $p['dependencia'] ?? '—' }}</p></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-zinc-800">
+            <div><p class="text-zinc-500">Cargo</p><p class="font-semibold text-white">{{ $val($p['cargo'] ?? '') }}</p></div>
+            <div><p class="text-zinc-500">Estatus Laboral</p><p class="font-semibold text-white">{{ $val($p['estatus'] ?? '') }}</p></div>
+            <div><p class="text-zinc-500">Departamento</p><p class="font-semibold text-white">{{ $val($p['departamento'] ?? '') }}</p></div>
+            <div><p class="text-zinc-500">Sede / Centro</p><p class="font-semibold text-white">{{ $val($p['dependencia'] ?? '') }}</p></div>
         </div>
     </header>
 
-    {{-- Sub-grid Resumen --}}
-    <div class="col-span-full lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <article class="rounded-3xl border border-marca bg-marca p-5 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    {{-- Card 2 Marca: Resumen de Recaudos --}}
+    <article class="col-span-full lg:col-span-4 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Recaudos Vigentes</span>
-            <p class="mt-4 text-3xl font-bold">{{ $resRec['obligatorios_cargados'] ?? 0 }} / {{ $resRec['obligatorios_total'] ?? 0 }}</p>
-            <p class="mt-1 text-xs text-marca-100">Obligatorios en expediente</p>
-        </article>
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Nivel Académico</span>
-            <p class="mt-4 text-lg font-bold text-zinc-900">{{ $p['nivel_academico'] ?? '—' }}</p>
-            <p class="mt-1 text-xs text-zinc-500">{{ $p['carrera'] ?: 'Sin carrera registrada' }}</p>
-        </article>
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Fecha Nacimiento</span>
-            <p class="mt-4 text-lg font-bold text-zinc-900">{{ !empty($p['fecha_nacimiento']) ? date('d/m/Y', strtotime($p['fecha_nacimiento'])) : '—' }}</p>
-            <p class="mt-1 text-xs text-zinc-500">Género: {{ $p['genero'] ?? '—' }}</p>
-        </article>
-    </div>
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
+                <i data-lucide="file-check-2" class="h-5 w-5" aria-hidden="true"></i>
+            </div>
+        </div>
+        <div class="mt-4">
+            <p class="text-4xl font-bold tracking-tight text-white">{{ $resRec['obligatorios_cargados'] ?? 0 }} / {{ $resRec['obligatorios_total'] ?? 0 }}</p>
+            <p class="mt-2 text-xs font-medium text-marca-100">Obligatorios en expediente</p>
+        </div>
+    </article>
 
     @if (!empty($error_portal))
         <div class="col-span-full rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-800">{{ $error_portal }}</div>
     @else
-        {{-- Formulario Editable (solo campos permitidos) --}}
-        <section class="col-span-full lg:col-span-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
-            <header class="mb-5">
-                <h2 class="text-lg font-semibold text-zinc-900">Actualizar Mis Datos Permitidos</h2>
-                <p class="text-xs text-zinc-500">Los datos institucionales (cargo, departamento, sede, cédula y estatus) solo pueden ser modificados por RRHH.</p>
-            </header>
+        {{-- Columna Principal (solo lectura) --}}
+        <div class="col-span-full lg:col-span-8 space-y-6">
 
-            <form id="form-portal-perfil" class="space-y-5" novalidate>
-                @component('components.alerta_formulario') @endcomponent
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @component('components.input', [
-                        'label' => 'Correo electrónico',
-                        'id' => 'pp_correo',
-                        'name' => 'correo',
-                        'type' => 'email',
-                        'value' => $p['correo'] ?? '',
-                        'placeholder' => 'nombre@correo.com',
-                    ]) @endcomponent
-
-                    @component('components.select', [
-                        'label' => 'Estado Civil',
-                        'id' => 'pp_estado_civil_id',
-                        'name' => 'estado_civil_id',
-                        'selected' => $p['estado_civil_id'] ?? '',
-                        'options' => $estados_civiles ?? [],
-                    ]) @endcomponent
-
-                    @component('components.input', [
-                        'label' => 'Teléfono principal',
-                        'id' => 'pp_tel_principal',
-                        'name' => 'telefono_principal',
-                        'value' => $p['telefono_principal'] ?? '',
-                        'placeholder' => '04121234567',
-                    ]) @endcomponent
-
-                    @component('components.input', [
-                        'label' => 'Teléfono de emergencia',
-                        'id' => 'pp_tel_emergencia',
-                        'name' => 'telefono_emergencia',
-                        'value' => $p['telefono_emergencia'] ?? '',
-                        'placeholder' => '04141234567',
-                    ]) @endcomponent
-                </div>
-
-                <fieldset class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
-                    <legend class="px-2 text-xs font-bold uppercase tracking-wider text-zinc-600">Tallas de Dotación</legend>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        @component('components.input', ['label' => 'Camisa', 'id' => 'pp_talla_camisa', 'name' => 'talla_camisa', 'value' => $tallas['talla_camisa'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Pantalón', 'id' => 'pp_talla_pantalon', 'name' => 'talla_pantalon', 'value' => $tallas['talla_pantalon'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Calzado', 'id' => 'pp_talla_calzado', 'name' => 'talla_calzado', 'value' => $tallas['talla_calzado'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Franela', 'id' => 'pp_talla_franela', 'name' => 'talla_franela', 'value' => $tallas['talla_franela'] ?? '']) @endcomponent
+            {{-- Información Personal --}}
+            <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+                <header class="mb-5 flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
+                        <i data-lucide="user" class="h-5 w-5" aria-hidden="true"></i>
                     </div>
-                </fieldset>
-
-                <fieldset class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
-                    <legend class="px-2 text-xs font-bold uppercase tracking-wider text-zinc-600">Dirección de Habitación</legend>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        @component('components.select', [
-                            'label' => 'Estado',
-                            'id' => 'pp_estado_id',
-                            'name' => 'estado_id',
-                            'search' => true,
-                            'selected' => $dir['estado_id'] ?? '',
-                            'options' => $estados ?? [],
-                        ]) @endcomponent
-                        @component('components.select', [
-                            'label' => 'Municipio',
-                            'id' => 'pp_municipio_id',
-                            'name' => 'municipio_id',
-                            'search' => true,
-                            'selected' => $dir['municipio_id'] ?? '',
-                            'options' => $municipios ?? [],
-                        ]) @endcomponent
-                        @component('components.select', [
-                            'label' => 'Parroquia',
-                            'id' => 'pp_parroquia_id',
-                            'name' => 'parroquia_id',
-                            'search' => true,
-                            'selected' => $dir['parroquia_id'] ?? '',
-                            'options' => $parroquias ?? [],
-                        ]) @endcomponent
+                    <div>
+                        <h2 class="text-lg font-semibold text-zinc-900">Información Personal</h2>
+                        <p class="text-xs text-zinc-500">Datos de identificación y contacto registrados en tu expediente (solo lectura).</p>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        @component('components.input', ['label' => 'Tipo vivienda', 'id' => 'pp_vivienda', 'name' => 'vivienda', 'value' => $dir['vivienda'] ?? 'Casa']) @endcomponent
-                        @component('components.input', ['label' => 'Urbanización / Sector', 'id' => 'pp_nombre_urb', 'name' => 'nombre_urb', 'value' => $dir['nombre_urb'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Calle / Avenida', 'id' => 'pp_calle', 'name' => 'calle', 'value' => $dir['calle'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Piso / Edificio', 'id' => 'pp_piso_edificio', 'name' => 'piso_edificio', 'value' => $dir['piso_edificio'] ?? 'N/A']) @endcomponent
-                        @component('components.input', ['label' => 'N° Vivienda', 'id' => 'pp_numero_vivienda', 'name' => 'numero_vivienda', 'value' => $dir['numero_vivienda'] ?? '']) @endcomponent
-                        @component('components.input', ['label' => 'Referencia', 'id' => 'pp_descripcion', 'name' => 'descripcion', 'value' => $dir['descripcion'] ?? '']) @endcomponent
-                    </div>
-                </fieldset>
+                </header>
 
-                <div class="flex justify-end">
-                    @component('components.boton', [
-                        'tipo' => 'submit',
-                        'id' => 'btn-guardar-perfil',
-                        'variante' => 'negro',
-                        'texto' => 'Guardar Cambios',
-                    ]) @endcomponent
-                </div>
-            </form>
-        </section>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Nombre completo</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['nombre_completo'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Cédula de identidad</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['cedula'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Fecha de nacimiento</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ !empty($p['fecha_nacimiento']) ? date('d/m/Y', strtotime($p['fecha_nacimiento'])) : '—' }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Género</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['genero'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Estado civil</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['estado_civil'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Correo electrónico</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900 break-all">{{ $val($p['correo'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Teléfono principal</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['telefono_principal'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Teléfono de emergencia</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['telefono_emergencia'] ?? '') }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            {{-- Información de Empleado --}}
+            <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+                <header class="mb-5 flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
+                        <i data-lucide="briefcase" class="h-5 w-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-zinc-900">Información de Empleado</h2>
+                        <p class="text-xs text-zinc-500">Datos laborales y académicos administrados por Talento Humano.</p>
+                    </div>
+                </header>
+
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Código de empleado</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['codigo_empleado'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Cargo</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['cargo'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Estatus laboral</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['estatus'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Departamento</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['departamento'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Sede / Centro</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['dependencia'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Nivel académico</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['nivel_academico'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5 sm:col-span-2 lg:col-span-3">
+                        <dt class="text-xs font-medium text-zinc-500">Carrera / Especialidad</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($p['carrera'] ?? '') }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            {{-- Información de Vivienda --}}
+            <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+                <header class="mb-5 flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-marca">
+                        <i data-lucide="home" class="h-5 w-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-zinc-900">Información de Vivienda</h2>
+                        <p class="text-xs text-zinc-500">Dirección de habitación registrada en tu expediente.</p>
+                    </div>
+                </header>
+
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Estado</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['estado'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Municipio</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['municipio'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Parroquia</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['parroquia'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Tipo de vivienda</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['vivienda'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Urbanización / Sector</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['nombre_urb'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Calle / Avenida</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['calle'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">Piso / Edificio</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['piso_edificio'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                        <dt class="text-xs font-medium text-zinc-500">N° de vivienda</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['numero_vivienda'] ?? '') }}</dd>
+                    </div>
+                    <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3.5 sm:col-span-2 lg:col-span-3">
+                        <dt class="text-xs font-medium text-zinc-500">Referencia / Descripción</dt>
+                        <dd class="mt-1 text-sm font-semibold text-zinc-900">{{ $val($dir['descripcion'] ?? '') }}</dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
 
         {{-- Recaudos en Expediente (solo consulta) --}}
         <section class="col-span-full lg:col-span-4 self-start rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-3">
             <header>
-                <h2 class="text-base font-bold text-zinc-900">Documentos en Mi Expediente</h2>
+                <h2 class="text-base font-bold text-zinc-900">Documentos en Expediente</h2>
                 <p class="text-xs text-zinc-500">Estado actual de tus recaudos vigentes.</p>
             </header>
             <div class="space-y-2.5 max-h-[36rem] overflow-y-auto pr-1">
@@ -189,7 +228,3 @@
     @endif
 </div>
 @endsection
-
-@push('scripts')
-    <script type="module" src="/js/portal_empleado_perfil.js"></script>
-@endpush

@@ -29,28 +29,6 @@
                 Bienvenido, {{ $usuario->username ?? 'Usuario' }} · Resumen de Gestión Atlas INCES
             </p>
         </div>
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto cascade-enter" style="animation-delay: 0.2s;">
-            @component('components.dropdown_opciones', [
-                'id' => 'opciones-inicio-header',
-            ])
-                <a
-                    href="/empleado/registrar/familiar"
-                    role="menuitem"
-                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
-                >
-                    <i data-lucide="users" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
-                    <span>Asignar Familiar</span>
-                </a>
-                <a
-                    href="/empleado/registrar"
-                    role="menuitem"
-                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors"
-                >
-                    <i data-lucide="user-plus" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
-                    <span>Registrar Empleado</span>
-                </a>
-            @endcomponent
-        </div>
     </header>
 
     {{-- SUB-GRID DE MÉTRICAS REALES DESDE POSTGRESQL (6 COLUMNAS) --}}
