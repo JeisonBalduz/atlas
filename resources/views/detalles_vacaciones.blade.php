@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -26,20 +26,26 @@
 <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
 
     {{-- Card Negro Bento Hero Oscura --}}
-    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="palmtree" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2.5">
             <div class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200">
-                <span>Vacaciones Generales y Colectivas <span class="text-red-600 font-bold">INCES</span></span>
+                <span>Vacaciones Generales y Colectivas <span class="text-red-400 font-bold">INCES</span></span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Detalles de Vacaciones <span class="text-red-600">INCES</span></h1>
-            <p class="text-sm text-zinc-400 max-w-2xl">
+            <p class="text-sm text-slate-300 max-w-2xl">
                 Supervisa todos los períodos vacacionales, vacaciones colectivas anuales y el historial individual por trabajador
             </p>
         </div>
+    </div>
     </header>
 
     {{-- Métrica 1: Períodos Registrados --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-marca-100">Períodos Generados</span>
             <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-800 text-white">
@@ -53,7 +59,7 @@
     </article>
 
     {{-- Métrica 2: Colectivas y Saldo Pendiente --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-zinc-500">Períodos Colectivos</span>
             <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
@@ -213,7 +219,7 @@
         </div>
 
         <div id="historial-vac-estado-vacio" class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center">
-            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-marca-100 text-marca-800">
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-marca-100 text-marca-800">
                 <i data-lucide="user-search" class="h-6 w-6" aria-hidden="true"></i>
             </div>
             <p class="text-sm font-semibold text-zinc-900">Ningún trabajador seleccionado</p>
@@ -239,7 +245,7 @@
                         <button
                             type="button"
                             id="btn-abrir-ajuste-dias-vacaciones"
-                            class="hidden inline-flex items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                            class="hidden inline-flex items-center justify-center gap-1.5 rounded-xl bg-marca px-3.5 py-2 text-xs font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                         >
                             <i data-lucide="calendar-cog" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
                             <span>Ajustar días</span>

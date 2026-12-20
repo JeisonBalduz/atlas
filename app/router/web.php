@@ -14,6 +14,7 @@ use App\Controller\ArchivosController;
 use App\Controller\AsistenciaController;
 use App\Controller\AuditoriaController;
 use App\Controller\BaseDatosController;
+use App\Controller\ConfiguracionController;
 use App\Controller\DetallesAusenciasController;
 use App\Controller\DetallesBeneficiosController;
 use App\Controller\DetallesVacacionesController;
@@ -223,6 +224,10 @@ $router->get('/traslados', [TrasladosController::class, 'render'])
 $router->get('/movimientos/historial', [HistorialMovimientosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class)
     ->addMiddleware(PermisosMidleware::permiso('movimientosHistorial.ver'));
+
+// Configuración visual del usuario (tema del menú lateral)
+$router->get('/configuracion', [ConfiguracionController::class, 'render'])
+    ->addMiddleware(SesionMiddleware::class);
 
 // Cerramos la sesión
 $router->get('/cerrar_sesion', [SesionController::class, 'cerrarSesion'])

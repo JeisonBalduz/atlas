@@ -1,4 +1,4 @@
-export const FOTO_TRABAJADOR_FALLBACK = '/assets/icons/usuarioPrueba.webp';
+export const FOTO_TRABAJADOR_FALLBACK = '/assets/icons/avatar_default.svg';
 
 /**
  * Escapa caracteres especiales para inserción segura en HTML dinámico.
@@ -65,8 +65,9 @@ export const renderAvatarCircular = ({
       src="${urlSegura}"
       alt="Foto de ${nombreSeguro}"
       loading="lazy"
+      decoding="async"
       onerror="this.onerror=null;this.src='${FOTO_TRABAJADOR_FALLBACK}';"
-      class="${claseTamano} rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
+      class="${claseTamano} rounded-full object-cover object-top bg-marca-50 shrink-0"
     />
   `;
 };

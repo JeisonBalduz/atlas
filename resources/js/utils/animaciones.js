@@ -11,11 +11,11 @@
 const SELECTOR_DISPARADOR =
   'button, a[href], [role="button"], [role="menuitem"], [data-dropdown-item], [data-accion]';
 
-const DURACION_APERTURA_MODAL = 300;
-const DURACION_CIERRE_MODAL = 240;
+const DURACION_APERTURA_MODAL = 360;
+const DURACION_CIERRE_MODAL = 380;
 const CURVA_ENTRADA_SUAVE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const CURVA_SALIDA_SUAVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
-const VENTANA_VALIDEZ_DISPARADOR_MS = 1800;
+const CURVA_SALIDA_SUAVE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const VENTANA_VALIDEZ_DISPARADOR_MS = 2200;
 
 /** @type {{ elemento: HTMLElement, rect: DOMRect, timestamp: number } | null} */
 let ultimoDisparadorGlobal = null;
@@ -50,15 +50,16 @@ const registrarDisparadorDesdeEvento = (evento) => {
   const objetivo = evento.target instanceof Element ? evento.target : null;
   if (!objetivo) return;
 
+  // Ignorar clics dentro de un <dialog> abierto para no sobrescribir el disparador original
+  if (objetivo.closest('dialog[open]')) return;
+
   const disparador = objetivo.closest(SELECTOR_DISPARADOR);
   if (!(disparador instanceof HTMLElement)) return;
 
   let rect = null;
-  if (disparador.matches(SELECTOR_DISPARADOR_VOLATIL)) {
-    const medido = disparador.getBoundingClientRect();
-    if (medido.width > 0 || medido.height > 0) {
-      rect = medido;
-    }
+  const medido = disparador.getBoundingClientRect();
+  if (medido.width > 0 || medido.height > 0) {
+    rect = medido;
   }
 
   ultimoDisparadorGlobal = {
@@ -163,6 +164,12 @@ export const animarAperturaDialogo = (dialogo, opciones = {}) => {
   delete dialogo.dataset.modalEstado;
 
   const origen = resolverDisparadorOrigen(opciones.disparador || null);
+  if (origen.elemento && !origen.rect && origen.elemento.isConnected) {
+    const rectFresco = origen.elemento.getBoundingClientRect();
+    if (rectFresco.width > 0 || rectFresco.height > 0) {
+      origen.rect = rectFresco;
+    }
+  }
   disparadoresPorDialogo.set(dialogo, origen);
 
   if (!dialogo.open) {
@@ -170,6 +177,9 @@ export const animarAperturaDialogo = (dialogo, opciones = {}) => {
   }
 
   if (prefiereMovimientoReducido() || typeof dialogo.animate !== 'function') {
+    if (typeof dialogo.animate === 'function') {
+      dialogo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' });
+    }
     return;
   }
 
@@ -177,21 +187,22 @@ export const animarAperturaDialogo = (dialogo, opciones = {}) => {
   dialogo.getAnimations().forEach((animacion) => animacion.cancel());
 
   const { dx, dy, tieneOrigen } = calcularVectorOrigenModal(dialogo, origen);
-  const escalaInicial = tieneOrigen ? 0.24 : 0.88;
 
   dialogo.animate(
     [
       {
         opacity: 0,
-        transform: `translate3d(${dx}px, ${dy}px, 0) scale(${escalaInicial})`,
+        transform: tieneOrigen
+          ? `translate3d(${dx}px, ${dy}px, 0) scale(0.12, 0.1)`
+          : 'translate3d(0, 14px, 0) scale(0.92)',
       },
       {
-        offset: 0.4,
+        offset: 0.3,
         opacity: 1,
       },
       {
         opacity: 1,
-        transform: 'translate3d(0, 0, 0) scale(1)',
+        transform: 'translate3d(0, 0, 0) scale(1, 1)',
       },
     ],
     {
@@ -200,7 +211,7 @@ export const animarAperturaDialogo = (dialogo, opciones = {}) => {
     },
   );
 
-  animarFilasTabla(dialogo, { retrasoInicial: 170 });
+  animarFilasTabla(dialogo, { retrasoInicial: 200 });
 };
 
 /**
@@ -245,21 +256,32 @@ export const animarCierreDialogo = (dialogo, valorRetorno) => {
 
   const origen = disparadoresPorDialogo.get(dialogo);
   const { dx, dy, tieneOrigen } = calcularVectorOrigenModal(dialogo, origen);
-  const escalaFinal = tieneOrigen ? 0.24 : 0.88;
 
   const animacion = dialogo.animate(
     [
       {
         opacity: 1,
-        transform: 'translate3d(0, 0, 0) scale(1)',
+        transform: 'translate3d(0, 0, 0) scale(1, 1)',
       },
       {
-        offset: 0.65,
-        opacity: 0.78,
+        offset: 0.45,
+        opacity: 0.96,
+        transform: tieneOrigen
+          ? `translate3d(${Math.round(dx * 0.42)}px, ${Math.round(dy * 0.42)}px, 0) scale(0.56, 0.52)`
+          : 'translate3d(0, 8px, 0) scale(0.95)',
+      },
+      {
+        offset: 0.78,
+        opacity: 0.85,
+        transform: tieneOrigen
+          ? `translate3d(${Math.round(dx * 0.84)}px, ${Math.round(dy * 0.84)}px, 0) scale(0.2, 0.16)`
+          : 'translate3d(0, 14px, 0) scale(0.9)',
       },
       {
         opacity: 0,
-        transform: `translate3d(${dx}px, ${dy}px, 0) scale(${escalaFinal})`,
+        transform: tieneOrigen
+          ? `translate3d(${dx}px, ${dy}px, 0) scale(0.08, 0.06)`
+          : 'translate3d(0, 18px, 0) scale(0.86)',
       },
     ],
     {
@@ -297,11 +319,12 @@ export const animarEntradaElementoPop = (elemento, opciones = {}) => {
   elemento.getAnimations().forEach((animacion) => animacion.cancel());
 
   const desplazamientoY = opciones.abrirArriba ? 6 : -6;
+  elemento.style.transformOrigin = opciones.abrirArriba ? 'bottom' : 'top';
   elemento.animate(
     [
       {
         opacity: 0,
-        transform: `translate3d(0, ${desplazamientoY}px, 0) scale(0.97)`,
+        transform: `translate3d(0, ${desplazamientoY}px, 0) scale(0.95)`,
       },
       {
         opacity: 1,
@@ -309,7 +332,7 @@ export const animarEntradaElementoPop = (elemento, opciones = {}) => {
       },
     ],
     {
-      duration: 170,
+      duration: 160,
       easing: CURVA_ENTRADA_SUAVE,
     },
   );
@@ -322,7 +345,7 @@ export const animarEntradaElementoPop = (elemento, opciones = {}) => {
  * @param {HTMLElement} mainContent
  * @returns {HTMLElement[]}
  */
-const recolectarCardsVista = (mainContent) => {
+const recolectarCardsVista = (raiz) => {
   const candidatos = [];
   const agregados = new Set();
 
@@ -339,14 +362,14 @@ const recolectarCardsVista = (mainContent) => {
     candidatos.push(el);
   };
 
-  const contenedores = mainContent.querySelectorAll(
+  const contenedores = raiz.querySelectorAll(
     ':scope > .atlas-vista-entrada, :scope > .grid, :scope > form, :scope > section, :scope > div',
   );
 
   contenedores.forEach((contenedor) => {
     if (!(contenedor instanceof HTMLElement) || contenedor.closest('dialog')) return;
+    if (contenedor.hasAttribute('data-bento-shell')) return;
 
-    // Si el contenedor directo ya es una card visual (ej. asistencia_empleado)
     const esCardUnica =
       contenedor.tagName === 'SECTION' &&
       (contenedor.classList.contains('rounded-3xl') || contenedor.classList.contains('rounded-2xl'));
@@ -359,13 +382,12 @@ const recolectarCardsVista = (mainContent) => {
       if (!(hijo instanceof HTMLElement)) return;
       if (hijo.tagName === 'DIALOG' || hijo.tagName === 'TEMPLATE' || hijo.tagName === 'SCRIPT') return;
 
-      // Si es un sub-grid contenedor sin fondo propio (como el sub-grid de 6 KPIs en /inicio),
-      // animar sus tarjetas internas individualmente
       const esSubGridContenedor =
         hijo.tagName === 'DIV' &&
         hijo.classList.contains('grid') &&
         !hijo.classList.contains('bg-white') &&
         !hijo.classList.contains('bg-zinc-950') &&
+        !hijo.classList.contains('bg-grafito-950') &&
         !hijo.classList.contains('bg-marca');
 
       if (esSubGridContenedor) {
@@ -376,15 +398,14 @@ const recolectarCardsVista = (mainContent) => {
     });
   });
 
-  mainContent.querySelectorAll('[data-animar-card]').forEach((el) => registrar(el));
+  raiz.querySelectorAll('[data-animar-card]').forEach((el) => registrar(el));
 
   return candidatos;
 };
 
 /**
- * Orquesta la aparición suave de las cards al cargar la página (en cascada)
- * y al hacer scroll dentro de `#main-content` (mediante `IntersectionObserver`).
- * Limpia clases y estilos temporales al terminar para no interferir con hovers ni dropdowns.
+ * Orquesta la aparición en cascada de las cards dentro de `[data-bento-shell]` (o `#main-content`)
+ * y su revelado suave al hacer scroll mediante `IntersectionObserver`.
  */
 export const inicializarAnimacionCards = () => {
   if (prefiereMovimientoReducido()) return;
@@ -392,7 +413,8 @@ export const inicializarAnimacionCards = () => {
   const mainContent = document.getElementById('main-content');
   if (!mainContent) return;
 
-  const cards = recolectarCardsVista(mainContent);
+  const raiz = mainContent.querySelector('[data-bento-shell]') || mainContent;
+  const cards = recolectarCardsVista(raiz);
   if (cards.length === 0) return;
 
   const rectContenedor = mainContent.getBoundingClientRect();
@@ -412,16 +434,15 @@ export const inicializarAnimacionCards = () => {
     }
   });
 
-  // 1. Entrada en cascada para cards visibles al cargar
   cardsVisibles.forEach((card, indice) => {
     if (typeof card.animate !== 'function') return;
-    const retraso = 30 + Math.min(indice * 65, 480);
+    const retraso = 50 + Math.min(indice * 75, 520);
 
     card.animate(
       [
         {
           opacity: 0,
-          transform: 'translate3d(0, 22px, 0) scale(0.97)',
+          transform: 'translate3d(0, 18px, 0) scale(0.98)',
         },
         {
           opacity: 1,
@@ -429,7 +450,7 @@ export const inicializarAnimacionCards = () => {
         },
       ],
       {
-        duration: 520,
+        duration: 560,
         delay: retraso,
         easing: CURVA_ENTRADA_SUAVE,
         fill: 'backwards',
@@ -437,10 +458,7 @@ export const inicializarAnimacionCards = () => {
     );
   });
 
-  // 2. Revelado suave al hacer scroll para cards debajo del pliegue
-  if (cardsScroll.length === 0) return;
-
-  if (typeof IntersectionObserver !== 'function') {
+  if (cardsScroll.length === 0 || typeof IntersectionObserver !== 'function') {
     return;
   }
 
@@ -456,7 +474,7 @@ export const inicializarAnimacionCards = () => {
         const card = entrada.target;
         observador.unobserve(card);
 
-        const retraso = Math.min(indiceLote * 70, 280);
+        const retraso = Math.min(indiceLote * 75, 300);
         indiceLote += 1;
 
         window.setTimeout(() => {
@@ -465,7 +483,7 @@ export const inicializarAnimacionCards = () => {
 
           window.setTimeout(() => {
             card.classList.remove('atlas-card-scroll-visible');
-          }, 600);
+          }, 640);
         }, retraso);
       });
     },
@@ -477,6 +495,60 @@ export const inicializarAnimacionCards = () => {
   );
 
   cardsScroll.forEach((card) => observador.observe(card));
+};
+
+/**
+ * Editorial Text Veil Reveal: aparición limpia y escalonada de encabezados y subtítulos.
+ */
+export const inicializarAnimacionTextos = () => {
+  if (prefiereMovimientoReducido()) return;
+
+  const raiz =
+    document.querySelector('[data-bento-shell]') ||
+    document.getElementById('main-content') ||
+    document.body;
+  if (!raiz) return;
+
+  const selectores = [
+    '[data-animar-texto]',
+    'header h1',
+    'header h2',
+    'header h1 + p',
+    'header h2 + p',
+  ].join(', ');
+
+  const vistos = new Set();
+  const textos = [];
+
+  raiz.querySelectorAll(selectores).forEach((el) => {
+    if (
+      !(el instanceof HTMLElement) ||
+      vistos.has(el) ||
+      el.closest('dialog') ||
+      el.closest('table') ||
+      el.closest('#sidebar')
+    ) {
+      return;
+    }
+    vistos.add(el);
+    textos.push(el);
+  });
+
+  textos.forEach((el, indice) => {
+    if (typeof el.animate !== 'function') return;
+    el.animate(
+      [
+        { opacity: 0, transform: 'translate3d(0, 12px, 0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      {
+        duration: 460,
+        delay: Math.min(indice * 90, 320),
+        easing: CURVA_ENTRADA_SUAVE,
+        fill: 'backwards',
+      },
+    );
+  });
 };
 
 /**
@@ -493,7 +565,7 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
 
   const {
     retrasoInicial = 0,
-    pasoMs = 75,
+    pasoMs = 95,
     maxFilasEscalonadas = 24,
   } = opciones;
 
@@ -542,14 +614,14 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
 
       const esEscalonada = indice < maxFilasEscalonadas;
       const retraso = esEscalonada
-        ? retrasoInicial + Math.min(indice * pasoMs, 1300)
+        ? retrasoInicial + Math.min(indice * pasoMs, 1900)
         : retrasoInicial;
 
       fila.animate(
         [
           {
             opacity: 0,
-            transform: 'translate3d(0, 24px, 0) scale(0.985)',
+            transform: 'translate3d(0, 18px, 0) scale(0.99)',
           },
           {
             opacity: 1,
@@ -557,7 +629,7 @@ export const animarFilasTabla = (contenedor, opciones = {}) => {
           },
         ],
         {
-          duration: esEscalonada ? 480 : 280,
+          duration: esEscalonada ? 620 : 340,
           delay: retraso,
           easing: CURVA_ENTRADA_SUAVE,
           fill: 'backwards',
@@ -675,8 +747,8 @@ export const animarValorMetrica = (objetivo, nuevoValor) => {
   elemento.animate(
     [
       {
-        opacity: 0.35,
-        transform: 'translate3d(0, 6px, 0) scale(0.96)',
+        opacity: 0.3,
+        transform: 'translate3d(0, 8px, 0) scale(0.96)',
       },
       {
         opacity: 1,
@@ -684,7 +756,7 @@ export const animarValorMetrica = (objetivo, nuevoValor) => {
       },
     ],
     {
-      duration: 280,
+      duration: 380,
       easing: CURVA_ENTRADA_SUAVE,
     },
   );
@@ -695,6 +767,7 @@ if (typeof document !== 'undefined') {
   inicializarRastreadorDisparadores();
 
   const iniciarAlCargar = () => {
+    inicializarAnimacionTextos();
     inicializarAnimacionCards();
     inicializarAnimacionTablasEstaticas();
     inicializarObservadorTablasGlobal();

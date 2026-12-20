@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -20,39 +20,45 @@
 @php $res = $resumen_jubilados ?? []; @endphp
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
-    <header class="col-span-full xl:col-span-4 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="award" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Talento Humano <span class="text-red-600 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                <span>Talento Humano <span class="text-red-400 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Jubilados</h1>
-            <p class="text-sm text-zinc-400">Reglamentaria (55/15 M · 60/25 H · 35 años), Especial, Reconvención Laboral y control de Fe de Vida.</p>
+            <p class="text-sm text-slate-300">Reglamentaria (55/15 M · 60/25 H · 35 años), Especial, Reconvención Laboral y control de Fe de Vida.</p>
         </div>
+    </div>
     </header>
 
     <div class="col-span-full xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <article class="rounded-3xl border border-marca bg-marca p-5 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-marca p-5 text-white shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Total Jubilados</span>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white"><i data-lucide="award" class="h-5 w-5"></i></div>
             </div>
             <p id="kpi-jub-total" class="mt-4 text-3xl font-bold">{{ $res['total'] ?? 0 }}</p>
         </article>
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Reglamentaria</span>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800"><i data-lucide="shield-check" class="h-5 w-5"></i></div>
             </div>
             <p id="kpi-jub-reg" class="mt-4 text-3xl font-bold text-green-800">{{ $res['reglamentaria'] ?? 0 }}</p>
         </article>
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Especial / Recon.</span>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800"><i data-lucide="file-badge" class="h-5 w-5"></i></div>
             </div>
             <p id="kpi-jub-esp" class="mt-4 text-3xl font-bold text-zinc-900">{{ ($res['especial'] ?? 0) + ($res['reconvencion'] ?? 0) }}</p>
         </article>
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Fe de Vida Pend.</span>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-800"><i data-lucide="alert-circle" class="h-5 w-5"></i></div>

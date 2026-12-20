@@ -1,14 +1,7 @@
-@extends('layouts.app')
-
-@section('title', 'footer')
-
-@push('styles') @endpush
-
-@section('content')
-<div>
-    <h1 class="text-2xl font-bold text-slate-800 mb-4">Vista de Footers</h1>
-    <p class="text-slate-600">Vista generada para el sistema Atlas.</p>
-</div>
-@endsection
-
-@push('scripts') @endpush
+{{-- FOOTER INSTITUCIONAL FLOTANTE TIPO CARD (NO fijo / NO sticky — esquinas equilibradas) --}}
+<footer class="mt-6 w-full rounded-2xl bg-white px-6 py-3.5 shadow-atlas flex items-center justify-center text-xs sm:text-sm text-zinc-600">
+    <p class="text-center leading-relaxed">
+        <span class="font-display font-bold tracking-wide text-red-600 uppercase">INCES</span>
+        <span>realizado con colaboración de la Universidad Politécnica Territorial de Aragua Sede Maracay</span>
+    </p>
+</footer>

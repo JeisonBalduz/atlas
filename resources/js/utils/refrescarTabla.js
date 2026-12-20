@@ -109,7 +109,7 @@ export const vincularBotonRefrescarTabla = ({
 
     const icono = nodoBoton.querySelector('[data-icono-refrescar], svg');
     nodoBoton.disabled = true;
-    icono?.classList.add('animate-spin');
+    icono?.classList.add('atlas-refrescar-girando');
 
     try {
       if (typeof recargar === 'function') {
@@ -121,7 +121,7 @@ export const vincularBotonRefrescarTabla = ({
       }
     } finally {
       nodoBoton.disabled = false;
-      icono?.classList.remove('animate-spin');
+      icono?.classList.remove('atlas-refrescar-girando');
     }
   });
 };

@@ -26,7 +26,7 @@
 
     $variantesConfirmar = [
         'marca' => 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500',
-        'negro' => 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900',
+        'negro' => 'bg-grafito-950 text-white hover:bg-grafito-800 focus:ring-grafito-700',
         'red' => 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
         'green' => 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
     ];
@@ -36,14 +36,13 @@
 
 <dialog
     id="{{ $modalId }}"
-    closedby="any"
     aria-labelledby="{{ $modalId }}-titulo"
-    class="atlas-modal-animado m-auto w-[calc(100%-2rem)] {{ $claseTamano }} rounded-2xl border border-slate-200 bg-white p-0 text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain"
+    class="atlas-modal-animado m-auto w-[calc(100%-2rem)] {{ $claseTamano }} rounded-2xl bg-white p-0 text-zinc-900 shadow-atlas-modal overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain"
 >
     {{-- Cabecera del modal --}}
-    <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
-        <div class="min-w-0">
-            <h2 id="{{ $modalId }}-titulo" data-modal-titulo class="text-lg font-semibold text-zinc-900">
+    <header class="flex items-start justify-between gap-4 border-b border-slate-100 pl-6 pr-0 pt-0 pb-4 rounded-t-2xl">
+        <div class="min-w-0 pt-5">
+            <h2 id="{{ $modalId }}-titulo" data-modal-titulo class="font-display text-lg font-bold text-zinc-900">
                 {{ $titulo ?? 'Detalle' }}
             </h2>
             <p id="{{ $modalId }}-subtitulo" data-modal-subtitulo class="mt-0.5 text-sm text-zinc-500 {{ empty($subtitulo) ? 'hidden' : '' }}">
@@ -51,41 +50,45 @@
             </p>
         </div>
 
-        <button
-            type="button"
-            data-modal-cerrar
-            aria-label="Cerrar ventana"
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-zinc-500 transition-colors hover:bg-slate-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-        >
-            <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
-        </button>
-    </header>
-
-    {{-- Cuerpo principal del modal --}}
-    <div data-modal-cuerpo class="max-h-[78vh] overflow-y-auto px-6 py-5">
-        {!! $slot ?? '' !!}
-    </div>
-
-    {{-- Pie de acciones del modal --}}
-    @if ($mostrarPieModal)
-        <footer data-modal-pie class="flex flex-col-reverse gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:justify-end">
+        <div class="atlas-dock-tr shrink-0">
             <button
                 type="button"
                 data-modal-cerrar
-                class="w-full sm:w-auto rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color] duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer"
+                aria-label="Cerrar ventana"
+                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-zinc-500 shadow-atlas-card transition-[color,background-color,transform] duration-150 ease-(--ease-atlas-tactile) hover:bg-marca hover:text-white active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
-                {{ $textoCancelar ?? 'Cerrar' }}
+                <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
             </button>
+        </div>
+    </header>
 
-            @if (!empty($textoConfirmar))
+    {{-- Cuerpo principal del modal --}}
+    <div data-modal-cuerpo class="max-h-[76vh] overflow-y-auto px-6 py-5">
+        {!! $slot ?? '' !!}
+    </div>
+
+    {{-- Pie de acciones incrustado en la esquina inferior derecha del modal --}}
+    @if ($mostrarPieModal)
+        <div class="atlas-dock-br-wrap pt-2">
+            <footer data-modal-pie class="atlas-dock-br">
                 <button
                     type="button"
-                    data-modal-confirmar
-                    class="w-full sm:w-auto rounded-lg px-4 py-2 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color] duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
+                    data-modal-cerrar
+                    class="w-full sm:w-auto rounded-xl bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-atlas-card transition-[transform,background-color,color] duration-150 ease-(--ease-atlas-tactile) hover:bg-slate-100 hover:text-zinc-900 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
-                    {{ $textoConfirmar }}
+                    {{ $textoCancelar ?? 'Cerrar' }}
                 </button>
-            @endif
-        </footer>
+
+                @if (!empty($textoConfirmar))
+                    <button
+                        type="button"
+                        data-modal-confirmar
+                        class="w-full sm:w-auto rounded-xl px-4 py-2 text-sm font-medium shadow-atlas-card transition-[transform,background-color] duration-150 ease-(--ease-atlas-tactile) hover:-translate-y-0.5 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $claseConfirmar }}"
+                    >
+                        {{ $textoConfirmar }}
+                    </button>
+                @endif
+            </footer>
+        </div>
     @endif
 </dialog>

@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -20,18 +20,24 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de beneficios --}}
-    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="gift" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Bienestar Social <span class="text-red-600 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                <span>Bienestar Social <span class="text-red-400 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Beneficios</h1>
-            <p class="text-sm text-zinc-400">Asignación con validación de periodicidad contractual para entregas múltiples y control de recaudos obligatorios</p>
+            <p class="text-sm text-slate-300">Asignación con validación de periodicidad contractual para entregas múltiples y control de recaudos obligatorios</p>
         </div>
+    </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Catálogo real de beneficios --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Beneficios Activos</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
@@ -45,7 +51,7 @@
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento Verde): Personas elegibles reales --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Beneficiarios Elegibles</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
@@ -58,9 +64,9 @@
     </article>
 
     {{-- Bloque 1: Formulario de asignación de beneficio (DetalleBeneficioModel + Reglas Contrato Colectivo) --}}
-    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
         <header class="mb-5">
-            <h2 id="titulo-form-beneficio" class="text-lg font-semibold text-zinc-900">Asignar Beneficio</h2>
+            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="gift" class="h-4 w-4" aria-hidden="true"></i></span><h2 id="titulo-form-beneficio" class="text-lg font-semibold text-zinc-900">Asignar Beneficio</h2></div>
             <p class="text-sm text-zinc-500">Evalúa automáticamente la cláusula, periodicidad y soporte documental.</p>
         </header>
 
@@ -180,7 +186,7 @@
                     />
                 </div>
                 <p id="fecha_solicitud-error"
-                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                    role="alert">
                 </p>
             </div>
@@ -207,7 +213,7 @@
                     />
                 </div>
                 <p id="fecha_aprobada-error"
-                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                    role="alert">
                 </p>
             </div>
@@ -225,10 +231,10 @@
             ])
             @endcomponent
 
-            <div class="flex flex-col gap-2">
+            <div class="atlas-dock-bottom">
                 <button
                     type="submit"
-                    class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-atlas-card transition-[transform,background-color] duration-220 ease-(--ease-atlas-tactile) hover:bg-marca-700 hover:-translate-y-0.5 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <span id="texto-btn-submit-beneficio">Registrar Beneficio</span>
                 </button>
@@ -236,7 +242,7 @@
                 <button
                     type="button"
                     id="btn-cancelar-edicion-beneficio"
-                    class="hidden w-full items-center justify-center rounded-xl bg-slate-200 px-5 py-2 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="hidden w-full items-center justify-center rounded-full bg-white px-5 py-2 text-sm font-medium text-zinc-700 shadow-atlas-card transition-[transform,background-color,color] duration-200 ease-(--ease-atlas-tactile) hover:bg-slate-100 hover:text-zinc-900 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     Cancelar edición
                 </button>
@@ -259,7 +265,7 @@
                     id="btn-dropdown-opciones-beneficios"
                     aria-haspopup="menu"
                     aria-expanded="false"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Opciones</span>
@@ -281,7 +287,7 @@
                             <i data-lucide="clipboard-check" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
                             <span>Pendientes</span>
                         </span>
-                        <span id="badge-pendientes-beneficio" class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $total_pendientes ?? 0 }}</span>
+                        <span id="badge-pendientes-beneficio" class="inline-flex h-5 min-w-5 items-center justify-center rounded-xl bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $total_pendientes ?? 0 }}</span>
                     </a>
                     <button
                         type="button"
@@ -505,7 +511,7 @@
         </div>
 
         <div id="elegibilidad-estado-vacio" class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center">
-            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-marca-100 text-marca-800">
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-marca-100 text-marca-800">
                 <i data-lucide="user-search" class="h-6 w-6" aria-hidden="true"></i>
             </div>
             <p class="text-sm font-semibold text-zinc-900">Ningún trabajador seleccionado</p>

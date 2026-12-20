@@ -2,7 +2,7 @@
 
 @section('titulo', 'Editar Empleado')
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -44,13 +44,13 @@
         novalidate>
 
         {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de empleados --}}
-        <header class="col-span-full lg:col-span-8 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <header class="col-span-full lg:col-span-8 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 p-6 sm:p-7 text-white shadow-atlas-card flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div class="space-y-1.5">
-                <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                    <span>Actualización de Expediente <span class="text-red-600 font-bold">INCES</span></span>
+                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                    <span>Actualización de Expediente <span class="text-red-400 font-bold">INCES</span></span>
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Empleado</h1>
-                <p id="subtitulo-editar-empleado" class="text-sm text-zinc-400">
+                <p id="subtitulo-editar-empleado" class="text-sm text-slate-300">
                     Actualiza la información personal, ubicación, teléfonos y recaudos vigentes del trabajador
                 </p>
             </div>
@@ -85,7 +85,7 @@
         </header>
 
         {{-- Card 2 (Bento Marca): Resumen de identificación del trabajador --}}
-        <aside class="col-span-full lg:col-span-4 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <aside class="col-span-full lg:col-span-4 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Identificación en Nómina</span>
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
@@ -120,9 +120,9 @@
         @endcomponent
 
         {{-- Sección 1: Datos Personales (PersonasModel) --}}
-        <section class="col-span-full md:col-span-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full md:col-span-6 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header>
-                <h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2>
+                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="user" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos Personales</h2></div>
                 <p class="text-sm text-zinc-500">Identificación civil del trabajador que define los documentos requeridos.</p>
             </header>
 
@@ -212,7 +212,7 @@
                         />
                     </div>
                     <p id="fecha_nacimiento-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -255,9 +255,9 @@
         </section>
 
         {{-- Sección 2: Datos Laborales (EmpleadosModel — solo catálogos activos) --}}
-        <section class="col-span-full md:col-span-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full md:col-span-6 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header>
-                <h2 class="text-lg font-semibold text-zinc-900">Datos Laborales</h2>
+                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="briefcase" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos Laborales</h2></div>
                 <p class="text-sm text-zinc-500">Ubicación administrativa, cargo y formación académica activa.</p>
             </header>
 
@@ -355,9 +355,9 @@
         </section>
 
         {{-- Sección 3: Dirección de Habitación (DireccionModel) --}}
-        <section class="col-span-full md:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full md:col-span-7 rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header>
-                <h2 class="text-lg font-semibold text-zinc-900">Dirección de Habitación</h2>
+                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="map-pin" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Dirección de Habitación</h2></div>
                 <p class="text-sm text-zinc-500">Ubicación geográfica con estados, municipios y parroquias activos.</p>
             </header>
 
@@ -457,16 +457,16 @@
         </section>
 
         {{-- Sección 4: Múltiples Teléfonos de Contacto + Único Teléfono de Emergencia --}}
-        <section class="col-span-full md:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-5">
+        <section class="col-span-full md:col-span-5 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between gap-5">
             <div class="space-y-4">
                 <header class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-semibold text-zinc-900">Teléfonos de Contacto</h2>
+                        <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Teléfonos de Contacto</h2></div>
                         <p class="text-sm text-zinc-500">Agrega uno o varios números; solo uno puede ser de emergencia.</p>
                     </div>
                     <button type="button"
                         id="btn-agregar-telefono"
-                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Agregar teléfono
                     </button>
                 </header>
@@ -506,7 +506,7 @@
                                 <button type="button"
                                     data-eliminar-telefono
                                     title="Eliminar teléfono"
-                                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer">
+                                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-red-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 cursor-pointer">
                                     <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -531,10 +531,10 @@
 
         {{-- Sección 4B: Card de Discapacidad (solo visible si el trabajador tiene discapacidad registrada) --}}
         <section id="card-discapacidad-empleado"
-            class="col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5 {{ $tieneDiscapacidad ? '' : 'hidden' }}">
+            class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-5 {{ $tieneDiscapacidad ? '' : 'hidden' }}">
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
-                    <h2 class="text-lg font-semibold text-zinc-900">Datos de Discapacidad</h2>
+                    <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos de Discapacidad</h2></div>
                     <p class="text-sm text-zinc-500">Registro CONAPDIS / evaluación médica asociada al expediente del trabajador.</p>
                 </div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
@@ -614,7 +614,7 @@
                         />
                     </div>
                     <p id="fecha_emision_carnet-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -641,7 +641,7 @@
                         />
                     </div>
                     <p id="fecha_vencimiento_carnet-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -659,10 +659,10 @@
         </section>
 
         {{-- Sección 5: Expediente Documental del Trabajador (Evaluación dinámica + Vigencia) --}}
-        <section class="col-span-full rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200 pb-4">
                 <div>
-                    <h2 class="text-lg font-semibold text-zinc-900">Expediente Documental del Trabajador</h2>
+                    <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Expediente Documental del Trabajador</h2></div>
                     <p class="text-sm text-zinc-500">
                         Evaluación automática según cargo, nivel académico y estado civil conforme al Contrato Colectivo INCES.
                         Al subir un archivo nuevo de un documento existente, el anterior pasa a <strong>No vigente</strong> y el nuevo queda <strong>Vigente</strong>.
@@ -696,16 +696,18 @@
                 @endforeach
             </div>
 
-            <footer class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+            <div class="atlas-dock-br-wrap -mx-6 -mb-6 mt-6 pt-2">
+            <footer class="atlas-dock-br">
                 <a href="/empleado/registros"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                     Cancelar
                 </a>
                 <button type="submit"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     Actualizar Empleado
                 </button>
             </footer>
+        </div>
         </section>
     </form>
 

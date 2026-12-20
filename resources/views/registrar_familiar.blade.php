@@ -2,7 +2,7 @@
 
 @section('titulo', 'Registrar Familiar') {{-- TÍTULO DE LA PÁGINA --}}
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 pb-12 pt-6 bg-slate-50') {{-- CSS DE LA ETIQUETA MAIN --}}
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 pb-12 pt-6') {{-- CSS DE LA ETIQUETA MAIN --}}
 
 @section('menu_lateral'){{-- CARGAR HTML EN ESTE APARTADO --}}
     @include('layouts.menu_lateral'){{-- CARGAR menu_lateral  --}} 
@@ -46,9 +46,9 @@
     {{-- Columna izquierda en escritorio (md+): Empleado Titular + 3. Documentos del Familiar; en móvil usa contents para respetar orden 1 -> 2 -> 3 --}}
     <div class="contents md:col-span-5 md:flex md:flex-col md:gap-6 md:self-start">
         {{-- Bloque 1: Selección del empleado titular y tarjeta resumen --}}
-        <section class="col-span-full order-1 md:order-0 h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full order-1 md:order-0 h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header>
-                <h2 class="text-lg font-semibold text-zinc-900">Empleado Titular</h2>
+                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Empleado Titular</h2></div>
                 <p class="text-sm text-zinc-500">Selecciona al trabajador responsable de la carga familiar.</p>
             </header>
 
@@ -89,9 +89,9 @@
         </section>
 
         {{-- Bloque 3: Documentos del Familiar según Parentesco (Contrato Colectivo) --}}
-        <section class="col-span-full order-3 md:order-0 h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-5">
+        <section class="col-span-full order-3 md:order-0 h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-5">
             <header>
-                <h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2>
+                <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="folder-check" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Documentos del Familiar</h2></div>
                 <p class="text-sm text-zinc-500">Selecciona el parentesco para visualizar los recaudos exigidos por el Contrato Colectivo.</p>
             </header>
 
@@ -104,9 +104,9 @@
     </div>
 
     {{-- Bloque 2: Datos personales del familiar y datos de filiación --}}
-    <section class="col-span-full md:col-span-7 order-2 md:order-0 self-start h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] space-y-6">
+    <section class="col-span-full md:col-span-7 order-2 md:order-0 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card space-y-6">
         <header>
-            <h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Filiación</h2>
+            <div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca"><i data-lucide="user" class="h-4 w-4" aria-hidden="true"></i></span><h2 class="text-lg font-semibold text-zinc-900">Datos del Familiar y Filiación</h2></div>
             <p class="text-sm text-zinc-500">Campos alineados con los modelos Personas y Familiares.</p>
         </header>
 
@@ -201,7 +201,7 @@
                     />
                 </div>
                 <p id="fecha_nacimiento-error"
-                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                   class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                    role="alert">
                 </p>
             </div>
@@ -311,7 +311,7 @@
                 </div>
                 <button type="button"
                     id="btn-toggle-discapacidad-familiar"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-4 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <span data-texto-toggle-disc>Asignar discapacidad</span>
                 </button>
             </div>
@@ -373,7 +373,7 @@
                         />
                     </div>
                     <p id="fecha_emision_carnet-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -399,7 +399,7 @@
                         />
                     </div>
                     <p id="fecha_vencimiento_carnet-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -416,21 +416,23 @@
             </div>
         </div>
 
-        <footer class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-slate-200 pt-5">
+        <div class="atlas-dock-br-wrap -mx-6 -mb-6 mt-6 pt-2">
+            <footer class="atlas-dock-br">
             <button
                 type="reset"
                 id="btn-limpiar-familiar"
-                class="w-full sm:w-auto rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="w-full sm:w-auto rounded-full bg-slate-200 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 Limpiar
             </button>
             <button
                 type="submit"
-                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 Guardar Familiar
             </button>
         </footer>
+        </div>
     </section>
 </form>
 @endsection

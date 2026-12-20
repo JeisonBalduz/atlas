@@ -17,7 +17,7 @@
     $textoBoton = $etiqueta ?? 'Opciones';
     $varianteBoton = $variante ?? 'marca';
     $clasesVariante = $varianteBoton === 'negro'
-        ? 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900'
+        ? 'bg-grafito-950 text-white hover:bg-grafito-800 focus:ring-grafito-700'
         : 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500';
     $claseAncho = $anchoMenu ?? 'w-64 sm:w-72';
     $claseAlineacion = ($alineacion ?? 'right') === 'left'
@@ -36,11 +36,11 @@
         data-dropdown-trigger
         aria-haspopup="menu"
         aria-expanded="false"
-        class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesVariante }}"
+        class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium shadow-atlas-card transition-[transform,background-color] duration-150 ease-(--ease-atlas-tactile) hover:-translate-y-0.5 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer {{ $clasesVariante }}"
     >
         <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
         <span>{{ $textoBoton }}</span>
-        <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 transition-transform duration-150" data-dropdown-chevron aria-hidden="true"></i>
+        <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 transition-transform duration-150 ease-(--ease-atlas-out)" data-dropdown-chevron aria-hidden="true"></i>
     </button>
 
     <div
@@ -48,7 +48,7 @@
         data-dropdown-menu
         data-dropdown-alineacion="{{ ($alineacion ?? 'right') === 'left' ? 'left' : 'right' }}"
         role="menu"
-        class="hidden absolute {{ $claseAlineacion }} mt-2 {{ $claseAncho }} rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] z-[9999]"
+        class="hidden absolute {{ $claseAlineacion }} mt-2 {{ $claseAncho }} rounded-xl bg-white p-1.5 shadow-atlas-modal z-[9999]"
     >
         {!! $slot ?? '' !!}
     </div>

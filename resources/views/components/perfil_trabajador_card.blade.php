@@ -4,14 +4,14 @@
 @endphp
 <article
     id="{{ $prefijoId }}-tarjeta-trabajador"
-    class="{{ $ocultoInicial ? 'hidden' : '' }} rounded-3xl border border-marca-200 bg-linear-to-br from-marca-50 via-white to-marca-100 p-5 sm:p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] {{ $claseExtra ?? '' }}"
+    class="{{ $ocultoInicial ? 'hidden' : '' }} rounded-2xl bg-linear-to-br from-marca-50 via-white to-marca-100/70 p-5 sm:p-6 shadow-atlas-card {{ $claseExtra ?? '' }}"
 >
     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
         <img
             id="{{ $prefijoId }}-foto"
-            src="/assets/icons/usuarioPrueba.webp"
+            src="/assets/icons/avatar_default.svg"
             alt="Foto del trabajador"
-            class="h-16 w-16 rounded-full object-cover border border-slate-200 bg-white ring-4 ring-white shrink-0"
+            class="h-16 w-16 rounded-full object-cover object-top bg-marca-50 ring-4 ring-white shadow-atlas-card shrink-0"
         />
 
         <div class="min-w-0">

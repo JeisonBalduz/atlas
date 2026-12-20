@@ -322,18 +322,16 @@ export class Modal {
       this.ejecutarConfirmacion(),
     );
 
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      this.dialogo.addEventListener("click", (evento) => {
-        if (evento.target !== this.dialogo) return;
-        const rect = this.dialogo.getBoundingClientRect();
-        const dentro =
-          rect.top <= evento.clientY &&
-          evento.clientY <= rect.top + rect.height &&
-          rect.left <= evento.clientX &&
-          evento.clientX <= rect.left + rect.width;
-        if (!dentro) this.cerrar();
-      });
-    }
+    this.dialogo.addEventListener("click", (evento) => {
+      if (evento.target !== this.dialogo) return;
+      const rect = this.dialogo.getBoundingClientRect();
+      const dentro =
+        rect.top <= evento.clientY &&
+        evento.clientY <= rect.top + rect.height &&
+        rect.left <= evento.clientX &&
+        evento.clientX <= rect.left + rect.width;
+      if (!dentro) this.cerrar();
+    });
   }
 }
 

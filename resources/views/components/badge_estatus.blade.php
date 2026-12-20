@@ -27,22 +27,22 @@
     $esSolido = $solido ?? true;
     $mapaClases = $esSolido
         ? [
-            'green' => 'bg-green-600 border border-green-600 text-white font-semibold',
-            'red' => 'bg-red-600 border border-red-600 text-white font-semibold',
-            'yellow' => 'bg-yellow-600 border border-yellow-600 text-white font-semibold',
-            'sky' => 'bg-sky-600 border border-sky-600 text-white font-semibold',
-            'marca' => 'bg-marca border border-marca text-white font-semibold',
-            'neutro' => 'bg-zinc-700 border border-zinc-700 text-white font-semibold',
+            'green' => 'bg-green-600 text-white font-semibold',
+            'red' => 'bg-red-600 text-white font-semibold',
+            'yellow' => 'bg-yellow-600 text-white font-semibold',
+            'sky' => 'bg-sky-600 text-white font-semibold',
+            'marca' => 'bg-marca text-white font-semibold',
+            'neutro' => 'bg-grafito-800 text-white font-semibold',
         ]
         : [
-            'green' => 'bg-green-50 border border-green-200 text-green-800',
-            'red' => 'bg-red-50 border border-red-200 text-red-800',
-            'yellow' => 'bg-yellow-50 border border-yellow-200 text-yellow-800',
-            'sky' => 'bg-sky-50 border border-sky-200 text-sky-800',
-            'marca' => 'bg-marca-50 border border-marca-200 text-marca-800',
-            'neutro' => 'bg-slate-50 border border-slate-200 text-zinc-800',
+            'green' => 'bg-green-50 border border-green-200 text-green-800 font-semibold',
+            'red' => 'bg-red-50 border border-red-200 text-red-800 font-semibold',
+            'yellow' => 'bg-yellow-50 border border-yellow-200 text-yellow-900 font-semibold',
+            'sky' => 'bg-sky-50 border border-sky-200 text-sky-800 font-semibold',
+            'marca' => 'bg-marca-50 border border-marca-200 text-marca-800 font-semibold',
+            'neutro' => 'bg-slate-50 border border-slate-200 text-zinc-700 font-semibold',
         ];
     $clasesVariante = $mapaClases[$varianteResuelta] ?? $mapaClases['neutro'];
 @endphp
 <span @if (!empty($id)) id="{{ $id }}" @endif
-    class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap {{ $clasesVariante }} {{ $claseExtra ?? '' }}">{{ $estatus ?: 'Sin definir' }}</span>
+    class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs whitespace-nowrap {{ $clasesVariante }} {{ $claseExtra ?? '' }}">{{ $estatus ?: 'Sin definir' }}</span>

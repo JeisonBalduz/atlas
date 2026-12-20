@@ -2,7 +2,7 @@
 
 Este documento describe qué hace y para qué sirve cada **skill** instalada en este proyecto (`.agents/skills/`) y a nivel global (`~/.agents/skills/`).
 
-**Total:** 25 skills en el proyecto + 1 skill global = **26 skills**.
+**Total:** 26 skills en el proyecto + 1 skill global = **27 skills**.
 
 ---
 
@@ -71,6 +71,14 @@ Este documento describe qué hace y para qué sirve cada **skill** instalada en 
 | Skill | Ubicación | Qué hace y para qué sirve |
 |---|---|---|
 | **`find-skills`** | Global (`~/.agents/skills/`) | Ayuda a buscar e instalar nuevas skills desde el ecosistema abierto (`skills.sh`) mediante `npx skills find` y `npx skills add`. |
+
+---
+
+## 7. Pruebas y Automatización Web
+
+| Skill | Ubicación | Qué hace y para qué sirve |
+|---|---|---|
+| **`playwright-skill`** | Proyecto | Automatización de navegador con Playwright: detecta servidores locales, escribe y ejecuta scripts de prueba reutilizables, capturas de pantalla, checks responsivos, validación UX, flujos de login y verificación de enlaces. *Fuente: `lackeyjb/playwright-skill` (Gen Safe, Socket 0 alerts, Snyk Med Risk).* |
 
 ---
 

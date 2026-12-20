@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -20,18 +20,24 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de vacaciones --}}
-    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
+    <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="palmtree" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Períodos y Disfrute Vacacional <span class="text-red-600 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                <span>Períodos y Disfrute Vacacional <span class="text-red-400 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Vacaciones</h1>
-            <p class="text-sm text-zinc-400">Solicitud en días hábiles, control de saldo acumulado desde los períodos más antiguos e historial de aprobaciones</p>
+            <p class="text-sm text-slate-300">Solicitud en días hábiles, control de saldo acumulado desde los períodos más antiguos e historial de aprobaciones</p>
         </div>
+    </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Personal activo elegible (Dato 100% real de BD) --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Personal Elegible</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
@@ -44,7 +50,7 @@
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento Sky): Conteo real de solicitudes en BD --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Solicitudes en Sistema</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
@@ -60,7 +66,7 @@
     </article>
 
     {{-- Bloque 1: Formulario de nueva solicitud de vacaciones --}}
-    <section class="self-start col-span-full lg:col-span-4 xl:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="self-start col-span-full lg:col-span-4 xl:col-span-4 rounded-2xl bg-white p-6 shadow-atlas-card">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Nueva Solicitud</h2>
             <p class="text-sm text-zinc-500">Excluye automáticamente sábados, domingos y feriados INCES.</p>
@@ -149,7 +155,7 @@
                         />
                     </div>
                     <p id="fecha_inicio-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -190,7 +196,7 @@
                         />
                     </div>
                     <p id="fecha_final-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -211,12 +217,14 @@
                 />
             </label>
 
-            <button
+            <div class="atlas-dock-bottom">
+                <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 Registrar Solicitud
             </button>
+            </div>
         </form>
     </section>
 
@@ -235,7 +243,7 @@
                     id="btn-dropdown-colectivas"
                     aria-haspopup="menu"
                     aria-expanded="false"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="sliders-horizontal" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                     <span>Opciones</span>
@@ -258,7 +266,7 @@
                                 <i data-lucide="clipboard-check" class="h-4 w-4 text-zinc-700 shrink-0" aria-hidden="true"></i>
                                 <span>Revisar Precarga Colectiva</span>
                             </span>
-                            <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $info_colectivas['total_precarga_pendiente'] ?? 0 }}</span>
+                            <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-xl bg-zinc-900 px-1.5 text-xs font-bold leading-none text-white">{{ $info_colectivas['total_precarga_pendiente'] ?? 0 }}</span>
                         </a>
                     @endif
                     <button

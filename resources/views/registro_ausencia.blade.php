@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -20,18 +20,24 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de ausencias justificadas --}}
-    <header class="col-span-full lg:col-span-6 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-3">
+    <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="clock" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Control de Ausencias <span class="text-red-600 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                <span>Control de Ausencias <span class="text-red-400 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Ausencias Justificadas</h1>
-            <p class="text-sm text-zinc-400">Gestiona permisos administrativos y reposos médicos con historial de prórrogas, soportes documentales y control vacacional</p>
+            <p class="text-sm text-slate-300">Gestiona permisos administrativos y reposos médicos con historial de prórrogas, soportes documentales y control vacacional</p>
         </div>
+    </div>
     </header>
 
     {{-- Card 2 (Bento Marca): Tipos de Permiso y conteo real en BD --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-marca bg-marca p-6 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-marca p-6 text-white shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Tipos de Permiso</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-marca-700 text-white">
@@ -47,7 +53,7 @@
     </article>
 
     {{-- Card 3 (Bento Blanca con Acento): Reposos Médicos reales en BD --}}
-    <article class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+    <article class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-3 rounded-2xl bg-white p-6 shadow-atlas-card flex flex-col justify-between">
         <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Reposos Médicos</span>
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-100 text-yellow-900">
@@ -63,7 +69,7 @@
     </article>
 
     {{-- Bloque 1: Formulario dinámico Permiso / Reposo --}}
-    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-5 xl:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Nueva Ausencia Justificada</h2>
             <p class="text-sm text-zinc-500">Los campos se adaptan según selecciones Permiso o Reposo.</p>
@@ -76,11 +82,11 @@
             <fieldset class="space-y-2">
                 <legend class="text-sm font-medium text-zinc-900">Tipo de ausencia</legend>
                 <div class="grid grid-cols-2 gap-3">
-                    <label class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 cursor-pointer">
+                    <label class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-zinc-900 transition-[transform,background-color,border-color,color,opacity] hover:bg-slate-100 cursor-pointer">
                         <input type="radio" name="tipo_ausencia" value="1" checked class="text-marca focus:ring-marca-500" />
                         <span>Permiso</span>
                     </label>
-                    <label class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-zinc-900 transition-all hover:bg-slate-100 cursor-pointer">
+                    <label class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-zinc-900 transition-[transform,background-color,border-color,color,opacity] hover:bg-slate-100 cursor-pointer">
                         <input type="radio" name="tipo_ausencia" value="2" class="text-marca focus:ring-marca-500" />
                         <span>Reposo</span>
                     </label>
@@ -175,7 +181,7 @@
                         />
                     </div>
                     <p id="fecha_inicio-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -203,7 +209,7 @@
                         />
                     </div>
                     <p id="fecha_fin-error"
-                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                        role="alert">
                     </p>
                 </div>
@@ -330,12 +336,14 @@
                 @endcomponent
             </div>
 
-            <button
+            <div class="atlas-dock-bottom">
+                <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-medium text-white shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
             >
                 Registrar Ausencia
             </button>
+            </div>
         </form>
     </section>
 
@@ -349,9 +357,9 @@
     ])
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center mb-4">
             <div class="sm:col-span-2 inline-flex w-fit rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por tipo">
-                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
-                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Permiso</button>
-                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Reposo</button>
+                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-[transform,background-color,border-color,color,opacity] duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
+                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Permiso</button>
+                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Reposo</button>
             </div>
 
             <div class="relative">

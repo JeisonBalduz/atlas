@@ -2,55 +2,55 @@ const menusData = {
   inicio: null,
   mi_portal: [
     { label: 'Vacaciones', url: '/mi-portal/vacaciones' },
-    { label: 'Permisos y Reposos', url: '/mi-portal/ausencias' },
+    { label: 'Ausencias', url: '/mi-portal/ausencias' },
     { label: 'Perfil', url: '/mi-portal/perfil' },
-    { label: 'Carga Familiar', url: '/mi-portal/familiares' },
+    { label: 'Familiares', url: '/mi-portal/familiares' },
   ],
   nomina: [
-    { label: 'Registrar empleado', url: '/empleado/registrar' },
-    { label: 'Registrar familiar', url: '/empleado/registrar/familiar' },
-    { label: 'Ver Empleados', url: '/empleado/registros' },
-    { label: 'Ver Familiares', url: '/empleado/registros/familiar' },
-    { label: 'Registro de Jubilados', url: '/jubilados' },
+    { label: 'Nuevo empleado', url: '/empleado/registrar' },
+    { label: 'Nuevo familiar', url: '/empleado/registrar/familiar' },
+    { label: 'Empleados', url: '/empleado/registros' },
+    { label: 'Familiares', url: '/empleado/registros/familiar' },
+    { label: 'Jubilados', url: '/jubilados' },
   ],
   movimientos: [
     { label: 'Ingresos', url: '/ingresos' },
-    { label: 'Revisión Jefatura', url: '/ingresos/jefatura' },
+    { label: 'Jefatura', url: '/ingresos/jefatura' },
     { label: 'Egresos', url: '/egresos' },
     { label: 'Traslados', url: '/traslados' },
-    { label: 'Historial de Movimientos', url: '/movimientos/historial' },
+    { label: 'Historial', url: '/movimientos/historial' },
   ],
-  tablasmaestras: [{ label: 'Tablas maestras', url: '/tablasmaestras' }],
+  tablasmaestras: [{ label: 'Tablas', url: '/tablasmaestras' }],
   beneficios: [
-    { label: 'Asignar beneficio', url: '/beneficios' },
-    { label: 'Precarga de beneficios', url: '/beneficios/precarga' },
-    { label: 'Detalles generales', url: '/beneficios/detalles' },
-    { label: 'Póliza HCM', url: '/hcm' },
+    { label: 'Asignar', url: '/beneficios' },
+    { label: 'Precarga', url: '/beneficios/precarga' },
+    { label: 'Detalles', url: '/beneficios/detalles' },
+    { label: 'HCM', url: '/hcm' },
   ],
   vacaciones: [
-    { label: 'Gestionar vacaciones', url: '/vacaciones' },
-    { label: 'Precarga de vacaciones', url: '/vacaciones/colectivas/precarga' },
-    { label: 'Detalles generales', url: '/vacaciones/detalles' },
+    { label: 'Vacaciones', url: '/vacaciones' },
+    { label: 'Precarga', url: '/vacaciones/colectivas/precarga' },
+    { label: 'Detalles', url: '/vacaciones/detalles' },
   ],
   ausencias: [
-    { label: 'Permisos y reposos', url: '/ausencia' },
-    { label: 'Detalles generales', url: '/ausencia/detalles' },
+    { label: 'Permisos', url: '/ausencia' },
+    { label: 'Detalles', url: '/ausencia/detalles' },
   ],
   asistencias: [
-    { label: 'Gestionar Asistencias', url: '/asistencia' },
-    { label: 'Marcar Asistencia', url: '/asistencia/empleado' },
+    { label: 'Asistencias', url: '/asistencia' },
+    { label: 'Marcar', url: '/asistencia/empleado' },
   ],
   usuarios: [
-    { label: 'Gestionar Usuarios', url: '/usuarios' },
-    { label: 'Roles y Permisos', url: '/roles-permisos' },
+    { label: 'Usuarios', url: '/usuarios' },
+    { label: 'Roles', url: '/roles-permisos' },
   ],
   archivo: [
-    { label: 'Ficha técnica', url: '/ficha-tecnica' },
-    { label: 'Cargar archivos', url: '/archivos/cargar' },
+    { label: 'Ficha', url: '/ficha-tecnica' },
+    { label: 'Cargar', url: '/archivos/cargar' },
     { label: 'Archivos', url: '/archivos' },
   ],
   administrador: [
-    { label: 'Base de datos', url: '/base-datos' },
+    { label: 'Respaldos', url: '/base-datos' },
     { label: 'Auditoría', url: '/auditoria' },
   ],
 };
@@ -66,12 +66,52 @@ const profileBtn = document.getElementById('profile-btn');
 const profileBubble = document.getElementById('profile-bubble');
 const btnTemaSidebar = document.getElementById('btn-tema-sidebar');
 const CLAVE_TEMA_SIDEBAR = 'atlas_sidebar_theme';
+const CLAVE_SIDEBAR_EXPANDIDO = 'atlas_sidebar_expanded';
+const TEMA_POR_DEFECTO = 'dark';
 
 let activeMenuKey = null;
 const rutaActual = window.location.pathname.replace(/\/+$/, '') || '/';
 
+const sincronizarVistaConfiguracion = (valorTema) => {
+  const esOscuro = valorTema === 'dark';
+
+  document.querySelectorAll('[data-tema-actual-label]').forEach((el) => {
+    el.textContent = esOscuro ? 'Oscuro (Grafito)' : 'Claro (Blanco)';
+  });
+
+  document.querySelectorAll('[data-opcion-tema-sidebar]').forEach((card) => {
+    const opcion = card.getAttribute('data-opcion-tema-sidebar');
+    const activo = opcion === valorTema;
+    card.setAttribute('aria-pressed', String(activo));
+    card.classList.toggle('ring-2', activo);
+    card.classList.toggle('ring-marca', activo);
+    card.classList.toggle('border-marca', activo);
+    card.classList.toggle('bg-marca-50/40', activo);
+    card.classList.toggle('border-slate-200', !activo);
+    card.classList.toggle('bg-slate-50/70', !activo);
+
+    const check = card.querySelector('[data-tema-check]');
+    if (check) {
+      check.classList.toggle('bg-marca', activo);
+      check.classList.toggle('border-marca', activo);
+      check.classList.toggle('border-slate-300', !activo);
+      check.classList.toggle('bg-white', !activo);
+      check.classList.toggle('text-white', activo);
+      check.classList.toggle('text-transparent', !activo);
+    }
+  });
+};
+
+const guardarPreferenciaTema = (valorTema) => {
+  try {
+    window.localStorage.setItem(CLAVE_TEMA_SIDEBAR, valorTema);
+  } catch {
+    // Ignorar si localStorage no está disponible
+  }
+};
+
 const aplicarTemaSidebar = (tema) => {
-  const esOscuro = tema === 'dark';
+  const esOscuro = tema !== 'light';
   const valorTema = esOscuro ? 'dark' : 'light';
 
   sidebar?.setAttribute('data-theme', valorTema);
@@ -80,33 +120,51 @@ const aplicarTemaSidebar = (tema) => {
   if (btnTemaSidebar) {
     btnTemaSidebar.setAttribute('aria-pressed', String(esOscuro));
     btnTemaSidebar.title = esOscuro
-      ? 'Cambiar menú lateral a blanco'
+      ? 'Cambiar menú lateral a claro'
       : 'Cambiar menú lateral a oscuro';
     const iconoOscuro = btnTemaSidebar.querySelector('[data-icono-tema-oscuro]');
     const iconoClaro = btnTemaSidebar.querySelector('[data-icono-tema-claro]');
     iconoOscuro?.classList.toggle('hidden', esOscuro);
     iconoClaro?.classList.toggle('hidden', !esOscuro);
   }
+
+  sincronizarVistaConfiguracion(valorTema);
+};
+
+const establecerTemaSidebar = (tema) => {
+  const valorTema = tema === 'light' ? 'light' : 'dark';
+  aplicarTemaSidebar(valorTema);
+  guardarPreferenciaTema(valorTema);
 };
 
 const inicializarTemaSidebar = () => {
-  let temaGuardado = 'light';
+  let temaGuardado = TEMA_POR_DEFECTO;
   try {
-    temaGuardado = window.localStorage.getItem(CLAVE_TEMA_SIDEBAR) === 'dark' ? 'dark' : 'light';
+    const raw = window.localStorage.getItem(CLAVE_TEMA_SIDEBAR);
+    temaGuardado = raw === 'light' ? 'light' : TEMA_POR_DEFECTO;
   } catch {
-    temaGuardado = 'light';
+    temaGuardado = TEMA_POR_DEFECTO;
   }
   aplicarTemaSidebar(temaGuardado);
 
   btnTemaSidebar?.addEventListener('click', () => {
-    const actual = sidebar?.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const siguiente = actual === 'dark' ? 'light' : 'dark';
-    aplicarTemaSidebar(siguiente);
-    try {
-      window.localStorage.setItem(CLAVE_TEMA_SIDEBAR, siguiente);
-    } catch {
-      // Ignorar si localStorage no está disponible
-    }
+    const actual = sidebar?.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    establecerTemaSidebar(actual === 'dark' ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('[data-opcion-tema-sidebar]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const opcion = card.getAttribute('data-opcion-tema-sidebar');
+      if (opcion === 'dark' || opcion === 'light') {
+        establecerTemaSidebar(opcion);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-btn-restablecer-tema]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      establecerTemaSidebar(TEMA_POR_DEFECTO);
+    });
   });
 };
 
@@ -119,13 +177,14 @@ const alternarBurbujaSidebar = (mostrar) => {
   sidebarBubble.classList.toggle('pointer-events-none', !mostrar);
 };
 
-const alternarBurbujaHeader = (elemento, mostrar) => {
+const alternarBurbujaHeader = (elemento, boton, mostrar) => {
   if (!elemento) return;
   elemento.classList.toggle('opacity-100', mostrar);
-  elemento.classList.toggle('scale-y-100', mostrar);
+  elemento.classList.toggle('scale-100', mostrar);
   elemento.classList.toggle('opacity-0', !mostrar);
-  elemento.classList.toggle('scale-y-0', !mostrar);
+  elemento.classList.toggle('scale-95', !mostrar);
   elemento.classList.toggle('pointer-events-none', !mostrar);
+  boton?.setAttribute('aria-expanded', String(mostrar));
 };
 
 const closeSidebarBubble = () => {
@@ -135,11 +194,11 @@ const closeSidebarBubble = () => {
 };
 
 const closeHeaderBubbles = () => {
-  if (notiBubble?.classList.contains('scale-y-100')) {
-    alternarBurbujaHeader(notiBubble, false);
+  if (notiBubble?.classList.contains('scale-100')) {
+    alternarBurbujaHeader(notiBubble, notiBtn, false);
   }
-  if (profileBubble?.classList.contains('scale-y-100')) {
-    alternarBurbujaHeader(profileBubble, false);
+  if (profileBubble?.classList.contains('scale-100')) {
+    alternarBurbujaHeader(profileBubble, profileBtn, false);
   }
 };
 
@@ -178,8 +237,36 @@ const resaltarRutaActiva = () => {
 
 let timerTransicionSidebar = null;
 
+const aplicarEstadoSidebar = (expandido) => {
+  const estaExpandido = Boolean(expandido);
+  sidebar?.setAttribute('data-expanded', String(estaExpandido));
+  mainContent?.classList.toggle('ml-64', estaExpandido);
+  mainContent?.classList.toggle('ml-20', !estaExpandido);
+  hamburgerBtn?.setAttribute('aria-expanded', String(estaExpandido));
+
+  if (!estaExpandido) {
+    document.querySelectorAll('.accordion-content').forEach((acc) => {
+      acc.setAttribute('data-open', 'false');
+    });
+    document.querySelectorAll('.chevron').forEach((chev) => {
+      chev.style.transform = 'rotate(0deg)';
+    });
+  }
+};
+
+const inicializarEstadoSidebar = () => {
+  let expandidoGuardado = true;
+  try {
+    expandidoGuardado = window.localStorage.getItem(CLAVE_SIDEBAR_EXPANDIDO) !== 'false';
+  } catch {
+    expandidoGuardado = true;
+  }
+  aplicarEstadoSidebar(expandidoGuardado);
+};
+
 const alternarSidebar = () => {
   const isExpanded = sidebar.getAttribute('data-expanded') === 'true';
+  const siguienteExpandido = !isExpanded;
   closeAllBubbles();
 
   document.body.classList.add('atlas-sidebar-transicion');
@@ -187,19 +274,13 @@ const alternarSidebar = () => {
   timerTransicionSidebar = window.setTimeout(() => {
     document.body.classList.remove('atlas-sidebar-transicion');
     timerTransicionSidebar = null;
-  }, 220);
+  }, 190);
 
-  sidebar.setAttribute('data-expanded', String(!isExpanded));
-  mainContent.classList.toggle('ml-64', !isExpanded);
-  mainContent.classList.toggle('ml-20', isExpanded);
-
-  if (isExpanded) {
-    document.querySelectorAll('.accordion-content').forEach((acc) => {
-      acc.setAttribute('data-open', 'false');
-    });
-    document.querySelectorAll('.chevron').forEach((chev) => {
-      chev.style.transform = 'rotate(0deg)';
-    });
+  aplicarEstadoSidebar(siguienteExpandido);
+  try {
+    window.localStorage.setItem(CLAVE_SIDEBAR_EXPANDIDO, String(siguienteExpandido));
+  } catch {
+    // Ignorar si localStorage no está disponible
   }
 };
 
@@ -234,7 +315,7 @@ const mostrarBurbujaMenu = (btn, menuKey) => {
       const clasesEstado = esActivo
         ? 'text-marca bg-marca-50 font-semibold atlas-menu-activo'
         : 'text-slate-600 hover:text-marca hover:bg-marca-50/80';
-      return `<li><a href="${item.url}" class="block px-4 py-2.5 mx-1.5 rounded-xl transition-colors duration-200 ${clasesEstado}">${item.label}</a></li>`;
+      return `<li><a href="${item.url}" class="block px-4 py-2 mx-1.5 rounded-xl transition-colors duration-150 ${clasesEstado}">${item.label}</a></li>`;
     })
     .join('');
 
@@ -254,16 +335,17 @@ const mostrarBurbujaMenu = (btn, menuKey) => {
   activeMenuKey = menuKey;
 };
 
-const toggleHeaderBubble = (bubbleToToggle, evento) => {
+const toggleHeaderBubble = (bubbleToToggle, btn, evento) => {
   if (!bubbleToToggle) return;
   evento.stopPropagation();
   closeSidebarBubble();
-  const isTargetOpen = bubbleToToggle.classList.contains('scale-y-100');
+  const isTargetOpen = bubbleToToggle.classList.contains('scale-100');
   closeHeaderBubbles();
-  if (!isTargetOpen) alternarBurbujaHeader(bubbleToToggle, true);
+  if (!isTargetOpen) alternarBurbujaHeader(bubbleToToggle, btn, true);
 };
 
 if (sidebar && mainContent && hamburgerBtn) {
+  inicializarEstadoSidebar();
   inicializarTemaSidebar();
   resaltarRutaActiva();
   hamburgerBtn.addEventListener('click', alternarSidebar);
@@ -284,14 +366,18 @@ if (sidebar && mainContent && hamburgerBtn) {
     }
   });
 
-  notiBtn?.addEventListener('click', (evento) => toggleHeaderBubble(notiBubble, evento));
-  profileBtn?.addEventListener('click', (evento) => toggleHeaderBubble(profileBubble, evento));
+  notiBtn?.addEventListener('click', (evento) => toggleHeaderBubble(notiBubble, notiBtn, evento));
+  profileBtn?.addEventListener('click', (evento) => toggleHeaderBubble(profileBubble, profileBtn, evento));
 
   document.addEventListener('click', (evento) => {
     if (sidebarBubble && !sidebarBubble.contains(evento.target)) closeSidebarBubble();
     if ((!notiBubble || !notiBubble.contains(evento.target)) && (!profileBubble || !profileBubble.contains(evento.target))) {
       closeHeaderBubbles();
     }
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') closeAllBubbles();
   });
 
   mainContent.addEventListener('scroll', closeAllBubbles, { passive: true });

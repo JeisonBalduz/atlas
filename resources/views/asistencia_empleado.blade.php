@@ -2,7 +2,7 @@
 
 @section('titulo', 'Marcar Asistencia | Atlas')
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -23,13 +23,13 @@
 @endphp
 
 <div class="min-h-[calc(100vh-8rem)] flex items-center justify-center atlas-vista-entrada">
-    <section class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col items-center text-center gap-6">
+    <section class="w-full max-w-md rounded-2xl bg-white p-8 shadow-atlas-card flex flex-col items-center text-center gap-6">
 
         {{-- [CABECERA_MARCAJE] Datos del trabajador autenticado y estado sólido --}}
         <header class="w-full space-y-2">
             <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center rounded-full bg-zinc-950 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-                    Asistencia <span class="ml-1 text-red-500">INCES</span>
+                <span class="inline-flex items-center rounded-full bg-marca px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
+                    Asistencia <span class="ml-1 text-red-300">INCES</span>
                 </span>
                 <span
                     id="badge-estado-marcaje"
@@ -79,7 +79,7 @@
                 id="btn-marcar-asistencia-empleado"
                 data-accion-actual="{{ $accion }}"
                 {{ $bloqueado ? 'disabled' : '' }}
-                class="flex h-48 w-48 sm:h-52 sm:w-52 flex-col items-center justify-center gap-2 rounded-full text-2xl font-extrabold tracking-wider text-white shadow-[0_20px_40px_rgba(0,0,0,0.15)] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-offset-4 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 cursor-pointer {{ $tieneSalidaPendiente ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500' : 'bg-green-600 hover:bg-green-700 focus:ring-green-500' }}"
+                class="flex h-48 w-48 sm:h-52 sm:w-52 flex-col items-center justify-center gap-2 rounded-full text-2xl font-extrabold tracking-wider text-white shadow-[0_20px_40px_rgba(0,0,0,0.15)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-offset-4 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 cursor-pointer {{ $tieneSalidaPendiente ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500' : 'bg-green-600 hover:bg-green-700 focus:ring-green-500' }}"
             >
                 <i data-lucide="{{ $tieneSalidaPendiente ? 'log-out' : 'log-in' }}" class="h-10 w-10 shrink-0" aria-hidden="true"></i>
                 <span id="texto-btn-marcaje">{{ $accion }}</span>

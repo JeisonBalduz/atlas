@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -28,20 +28,26 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo HCM --}}
-    <header class="col-span-full xl:col-span-4 rounded-3xl border border-zinc-900 bg-zinc-950 p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between gap-4">
+    <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="heart-pulse" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Salud y Bienestar <span class="text-red-600 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                <span>Salud y Bienestar <span class="text-red-400 font-bold">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Póliza HCM <span class="text-red-600">INCES</span></h1>
-            <p class="text-sm text-zinc-400">Gestión integral de incorporaciones por lote, confirmaciones de Caracas, exclusiones y trazabilidad documental</p>
+            <p class="text-sm text-slate-300">Gestión integral de incorporaciones por lote, confirmaciones de Caracas, exclusiones y trazabilidad documental</p>
         </div>
+    </div>
     </header>
 
     {{-- Sub-grid de 4 Cards Reactivas de Resumen (sincronizadas con la tabla) --}}
     <div class="col-span-full xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Card KPI 1: Incorporados --}}
-        <article class="rounded-3xl border border-marca bg-marca p-5 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-marca p-5 text-white shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-marca-200">Incorporados</span>
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marca-700 text-white">
@@ -55,7 +61,7 @@
         </article>
 
         {{-- Card KPI 2: Pendientes de Incorporación --}}
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Incorporación</span>
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-800">
@@ -69,7 +75,7 @@
         </article>
 
         {{-- Card KPI 3: Pendientes de Exclusión --}}
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pend. Exclusión</span>
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
@@ -83,7 +89,7 @@
         </article>
 
         {{-- Card KPI 4: Excluidos --}}
-        <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between">
+        <article class="rounded-2xl bg-white p-5 shadow-atlas-card flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Excluidos</span>
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-800">
@@ -98,7 +104,7 @@
     </div>
 
     {{-- Columna 1: Formulario de Incorporación por Lote (Titular + Familiares) --}}
-    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)]">
+    <section class="col-span-full lg:col-span-4 self-start h-fit rounded-2xl bg-white p-6 shadow-atlas-card">
         <header class="mb-5">
             <h2 class="text-lg font-semibold text-zinc-900">Registro de póliza de HCM</h2>
             <p class="text-sm text-zinc-500">Selecciona al trabajador titular y marca uno o varios familiares registrados para incorporarlos juntos al HCM.</p>
@@ -176,7 +182,7 @@
                     id="hcm_documento_soporte"
                     name="documento_soporte"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-zinc-800 hover:file:bg-slate-200 cursor-pointer transition-all"
+                    class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-zinc-800 hover:file:bg-slate-200 cursor-pointer transition-[transform,background-color,border-color,color,opacity]"
                 >
             </div>
 
@@ -185,16 +191,18 @@
                 <label for="hcm_observaciones" class="block text-sm font-medium text-zinc-700 mb-1.5">Observaciones (opcional)</label>
                 <textarea id="hcm_observaciones" name="observaciones" rows="2"
                     placeholder="Notas de remisión a Caracas o detalles del lote..."
-                    class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20 transition-all"></textarea>
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-500/20 transition-[transform,background-color,border-color,color,opacity]"></textarea>
             </div>
 
-            <button
+            <div class="atlas-dock-bottom">
+                <button
                 type="submit"
                 id="btn-registrar-hcm-lote"
-                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                class="inline-flex w-full items-center justify-center rounded-xl bg-marca px-5 py-2.5 text-sm font-semibold text-white shadow-atlas-card transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
                 Registrar Solicitud HCM
             </button>
+            </div>
         </form>
     </section>
 
@@ -212,7 +220,7 @@
                 <button
                     type="button"
                     data-refrescar-tabla
-                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-50 hover:text-zinc-900 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-50 hover:text-zinc-900 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
                 >
                     <i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span>Refrescar</span>

@@ -6,7 +6,7 @@
     @include('components.datatables_assets')
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 xl:px-12 2xl:px-16 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -20,7 +20,7 @@
 <div class="w-full max-w-none mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 atlas-vista-entrada">
 
     {{-- Card única de cabecera e indicador general de empleados --}}
-    <header class="col-span-full rounded-3xl border border-marca bg-marca p-6 sm:p-7 text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+    <header class="col-span-full rounded-2xl bg-marca p-6 sm:p-7 text-white shadow-atlas-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
         <div class="space-y-2">
             <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-marca-700 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
                 <i data-lucide="file-badge" class="h-3.5 w-3.5" aria-hidden="true"></i>

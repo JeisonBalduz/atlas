@@ -25,12 +25,13 @@
         type="file"
         accept="{{ $accept ?? '.pdf,.jpg,.jpeg,.png' }}"
         class="
-            w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5
-            text-xs text-zinc-700 outline-none transition duration-200
-            focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-2
-            file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5
-            file:py-1 file:text-xs file:font-semibold file:text-white
-            hover:file:bg-zinc-800 cursor-pointer {{ $claseExtra ?? '' }}"
+            w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-2.5 py-1.5
+            text-xs text-zinc-700 outline-none transition-[background-color,border-color,box-shadow] duration-240 ease-(--ease-atlas-tactile)
+            hover:border-slate-300
+            focus:bg-white focus:border-marca-500 focus:ring-2 focus:ring-marca-500/20
+            file:mr-2.5 file:rounded-lg file:border-0 file:bg-grafito-950 file:px-3
+            file:py-1.5 file:text-xs file:font-semibold file:text-white file:transition-colors file:duration-200
+            hover:file:bg-marca cursor-pointer {{ $claseExtra ?? '' }}"
         {{ $required ?? false ? 'required' : '' }}
         {{ $disabled ?? false ? 'disabled' : '' }}
     />
@@ -40,6 +41,6 @@
     @endif
 
     <p id="{{ $id }}-error"
-       class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+       class="input-error-msg hidden text-xs font-medium text-red-700 mt-1 transition-[opacity,transform] duration-240 ease-(--ease-atlas-out)"
        role="alert"></p>
 </div>

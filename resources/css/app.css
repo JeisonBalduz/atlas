@@ -1,54 +1,489 @@
+/* ==========================================================================
+   0. Tipografía Institucional Dual (Estilo Laravel: Instrument Sans + Inter)
+   ========================================================================== */
 @font-face {
   font-family: "Inter";
   src: url("../css/fonts/Inter/Inter-VariableFont_opsz,wght.ttf") format("truetype");
+  font-weight: 100 900;
   font-optical-sizing: auto;
   font-style: normal;
   font-display: swap;
 }
 
-* {
-  font-family: "Inter", sans-serif;
-  box-sizing: border-box;
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../css/fonts/Instrument_Sans/InstrumentSans-VariableFont_wdth,wght.ttf") format("truetype");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display, "Instrument Sans", "Inter", ui-sans-serif, system-ui, sans-serif);
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  h3 {
+    letter-spacing: -0.02em;
+  }
+}
+
+.tabular-nums,
+[data-kpi-animado],
+#main-content .dt-container table.dataTable > tbody > tr > td {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
-   1. Animación Global de Entrada y Revelado de Cards (Bento Grid & Vistas Atlas)
+   0B. Fondo Degradado en Capa GPU Dedicada (0 repaints durante scroll)
+   ========================================================================== */
+body.bg-atlas-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(72rem 52rem at 98% -4%, rgba(5, 38, 89, 0.24) 0%, rgba(12, 89, 208, 0.13) 34%, rgba(215, 228, 249, 0.42) 60%, rgba(255, 255, 255, 0) 84%),
+    radial-gradient(38rem 30rem at 82% 18%, rgba(5, 38, 89, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* ==========================================================================
+   1. Sidebar (Migrado desde inline <style> para cumplimiento CSP estricto)
+      Scroll contenido únicamente en el <nav> interno (barra oculta, 0 recorte en esquinas).
+   ========================================================================== */
+#sidebar nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#sidebar nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* Tema oscuro grafito-marca (#111622 / #171e2e / #222c42 — sin borde exterior, solo sombra elegante) */
+#sidebar[data-theme="dark"] {
+  background-color: #111622;
+  box-shadow: 0 14px 36px rgba(5, 17, 38, 0.22), 0 2px 6px rgba(5, 17, 38, 0.14);
+}
+
+#sidebar[data-theme="dark"]::-webkit-scrollbar-thumb {
+  background-color: #222c42;
+}
+
+#sidebar[data-theme="dark"]::-webkit-scrollbar-thumb:hover {
+  background-color: #313e59;
+}
+
+#sidebar[data-theme="dark"] .sidebar-brand-title {
+  color: #f8fafc;
+}
+
+#sidebar[data-theme="dark"] .sidebar-brand-mark {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+#sidebar[data-theme="dark"] .menu-btn {
+  color: #cbd5e1;
+}
+
+#sidebar[data-theme="dark"] .menu-btn:hover {
+  color: #ffffff;
+  background-color: #1b2436;
+}
+
+#sidebar[data-theme="dark"] .menu-btn.atlas-menu-activo {
+  color: #ffffff;
+  background-color: rgba(12, 89, 208, 0.24);
+  box-shadow: none;
+}
+
+#sidebar[data-theme="dark"] .menu-btn .chevron {
+  color: #94a3b8;
+}
+
+#sidebar[data-theme="dark"] .menu-btn:hover .chevron,
+#sidebar[data-theme="dark"] .menu-btn.atlas-menu-activo .chevron {
+  color: #e2e8f0;
+}
+
+#sidebar[data-theme="dark"] .sidebar-subline {
+  border-color: #2b3852;
+}
+
+#sidebar[data-theme="dark"] .accordion-content a {
+  color: #a7b4cc;
+}
+
+#sidebar[data-theme="dark"] .accordion-content a:hover {
+  color: #f8fafc;
+  background-color: rgba(34, 44, 66, 0.72);
+}
+
+#sidebar[data-theme="dark"] .accordion-content a.atlas-menu-activo {
+  color: #ffffff;
+  background-color: rgba(12, 89, 208, 0.28);
+  box-shadow: none;
+}
+
+#sidebar[data-theme="dark"] .sidebar-footer {
+  border-top-color: #222c42;
+}
+
+#sidebar[data-theme="dark"] .sidebar-avatar-ring {
+  border-color: transparent;
+}
+
+#sidebar[data-theme="dark"] .sidebar-user-name {
+  color: #f8fafc;
+}
+
+#sidebar[data-theme="dark"] .sidebar-user-role {
+  color: #94a3b8;
+}
+
+#sidebar-bubble[data-theme="dark"] .sidebar-bubble-card {
+  background-color: #151c2b;
+  box-shadow: 0 20px 44px -10px rgba(3, 17, 38, 0.5);
+}
+
+#sidebar-bubble[data-theme="dark"] #sidebar-bubble-list {
+  color: #d4dceb;
+}
+
+#sidebar-bubble[data-theme="dark"] #sidebar-bubble-list a {
+  color: #cbd5e1;
+}
+
+#sidebar-bubble[data-theme="dark"] #sidebar-bubble-list a:hover {
+  color: #ffffff;
+  background-color: #222c42;
+}
+
+#sidebar-bubble[data-theme="dark"] #sidebar-bubble-list a.atlas-menu-activo {
+  color: #ffffff;
+  background-color: rgba(12, 89, 208, 0.3);
+}
+
+/* Transición rápida y nítida de colapso (180ms) y tema (200ms) */
+#sidebar {
+  transform: translateZ(0);
+  contain: layout style;
+  transition: width 180ms cubic-bezier(0.32, 0.72, 0, 1),
+              background-color 200ms ease,
+              box-shadow 200ms ease !important;
+}
+
+#main-content {
+  transition: margin-left 180ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+/* Sincronización automática del margen izquierdo con el Sidebar flotante separado */
+#sidebar[data-expanded="true"] ~ #main-content {
+  margin-left: 17rem !important;
+}
+
+#sidebar[data-expanded="false"] ~ #main-content {
+  margin-left: 6rem !important;
+}
+
+body.atlas-sidebar-transicion #sidebar {
+  overflow-y: hidden !important;
+}
+
+#sidebar .sidebar-text {
+  opacity: 1;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+#sidebar[data-expanded="false"] .sidebar-text {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease-out 0ms;
+}
+
+#hamburger-btn svg {
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+#hamburger-btn:active svg {
+  transform: scale(0.9);
+}
+
+#sidebar .chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  margin-top: -8px;
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+              opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+#sidebar[data-expanded="false"] .chevron {
+  transition: transform 180ms ease-out, opacity 90ms ease-out 0ms;
+}
+
+#sidebar[data-expanded="false"] .accordion-content {
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   2. Animación Global de Entrada, Revelado de Cards & Interacciones Bento
    ========================================================================== */
 .atlas-card-scroll-pendiente {
   opacity: 0;
-  transform: translate3d(0, 24px, 0) scale(0.97);
+  transform: translate3d(0, 18px, 0) scale(0.98);
 }
 
 .atlas-card-scroll-visible {
   opacity: 1;
-  transform: none;
-  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
-              transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Garantiza que cualquier card o contenedor con un select desplegado quede por encima de sus hermanos */
+/* Elevación hover ágil únicamente en punteros precisos */
+@media (hover: hover) and (pointer: fine) {
+  .atlas-bento-card {
+    transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .atlas-bento-card:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* Formas orgánicas esculpidas (recorte curvo equilibrado para tarjetas rounded-2xl) */
+.atlas-scoop-tr {
+  -webkit-mask-image: radial-gradient(circle 29px at calc(100% - 21px) 21px, transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 29px at calc(100% - 21px) 21px, transparent 97%, #000 100%);
+}
+
+.atlas-scoop-br {
+  -webkit-mask-image: radial-gradient(circle 29px at calc(100% - 21px) calc(100% - 21px), transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 29px at calc(100% - 21px) calc(100% - 21px), transparent 97%, #000 100%);
+}
+
+/* ==========================================================================
+   2B. Docks Esculpidos para Botones Incrustados (Radios equilibrados 16px)
+   ========================================================================== */
+/* Tablas y cards: dock esculpido en esquina superior derecha */
+.atlas-dock-tr {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #eef3fb;
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .atlas-dock-tr {
+    border-radius: 0 16px 0 18px;
+    padding: 0.5rem 0.625rem 0.625rem 0.75rem;
+  }
+
+  .atlas-dock-tr::before,
+  .atlas-dock-tr::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background: radial-gradient(circle 14px at 0 100%, transparent 97%, #eef3fb 100%);
+  }
+
+  .atlas-dock-tr::before {
+    right: 100%;
+    top: 0;
+  }
+
+  .atlas-dock-tr::after {
+    right: 0;
+    top: 100%;
+  }
+}
+
+/* Modales y formularios amplios: dock esculpido en esquina inferior derecha */
+.atlas-dock-br-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 1rem 1rem;
+}
+
+.atlas-dock-br {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  width: 100%;
+  background-color: #eef3fb;
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .atlas-dock-br-wrap {
+    padding: 0;
+  }
+
+  .atlas-dock-br {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    border-radius: 18px 0 16px 0;
+    padding: 0.625rem 0.875rem 0.625rem 1rem;
+  }
+
+  .atlas-dock-br::before,
+  .atlas-dock-br::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background: radial-gradient(circle 14px at 0 0, transparent 97%, #eef3fb 100%);
+  }
+
+  .atlas-dock-br::before {
+    right: 100%;
+    bottom: 0;
+  }
+
+  .atlas-dock-br::after {
+    right: 0;
+    bottom: 100%;
+  }
+}
+
+/* Formularios compactos: dock incrustado alineado a la esquina inferior derecha */
+.atlas-dock-bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  background-color: #eef3fb;
+  border-radius: 18px 0 16px 0;
+  padding: 0.625rem 0.875rem 0.625rem 1rem;
+  margin: 1.25rem -1.5rem -1.5rem auto;
+  width: fit-content;
+  max-width: calc(100% + 3rem);
+}
+
+.atlas-dock-bottom > button,
+.atlas-dock-bottom > a {
+  width: auto;
+}
+
+@media (max-width: 639px) {
+  .atlas-dock-bottom {
+    width: calc(100% + 3rem);
+    margin: 1.25rem -1.5rem -1.5rem;
+    border-radius: 16px 16px 0 0;
+    justify-content: stretch;
+  }
+
+  .atlas-dock-bottom > button,
+  .atlas-dock-bottom > a {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) {
+  .atlas-dock-bottom::before,
+  .atlas-dock-bottom::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background: radial-gradient(circle 14px at 0 0, transparent 97%, #eef3fb 100%);
+  }
+
+  .atlas-dock-bottom::before {
+    right: 100%;
+    bottom: 0;
+  }
+
+  .atlas-dock-bottom::after {
+    right: 0;
+    bottom: 100%;
+  }
+}
+
+/* Alertas: botón de cierre incrustado en esquina superior derecha */
+.atlas-dock-alerta-tr {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 0 0.75rem 0 0.75rem;
+  padding: 0.35rem;
+  margin: -0.875rem -1rem 0 0;
+}
+
+/* Garantiza que cualquier card o contenedor con un select desplegado quede encima de sus hermanos */
 :is(section, article, header, aside, fieldset):has(.custom-select-dropdown:not(.hidden)) {
   position: relative;
   z-index: 60;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .atlas-vista-entrada,
-  .atlas-vista-entrada > *,
-  .cascade-enter,
-  .atlas-card-scroll-pendiente,
-  .atlas-card-scroll-visible,
-  #main-content > .grid,
-  #main-content > form {
-    animation: none !important;
-    transition: none !important;
-    opacity: 1 !important;
-    transform: none !important;
+/* Animación sutil para botón de refrescar tabla */
+@keyframes atlas-spin-soft {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.atlas-refrescar-girando {
+  animation: atlas-spin-soft 680ms cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+/* Animación de shimmer para estado de procesamiento de tablas */
+@keyframes atlas-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
   }
 }
 
 /* ==========================================================================
-   2. Sobrescritura Total de DataTables 3.1.5 (Diseño Atlas / Paleta Marca)
+   3. Sobrescritura Total de DataTables 3.1.5 (Diseño Atlas / Paleta Marca)
    ========================================================================== */
 #main-content .dt-container {
   width: 100%;
@@ -56,7 +491,6 @@
   font-size: 0.875rem;
 }
 
-/* Filas de controles superiores (length + search) e inferiores (info + paging) */
 #main-content .dt-container .dt-layout-row {
   display: flex;
   flex-wrap: wrap;
@@ -70,13 +504,13 @@
 #main-content .dt-container .dt-layout-row:first-child {
   padding-top: 0.25rem;
   padding-bottom: 1rem;
-   border-bottom: none; /*1px solid #f1f5f9 */
+  border-bottom: none;
 }
 
 #main-content .dt-container .dt-layout-row:last-child {
   padding-top: 1rem;
   padding-bottom: 0.25rem;
-  border-top:none ; /*1px solid #f1f5f9*/
+  border-top: none;
 }
 
 #main-content .dt-container .dt-layout-row.dt-layout-table {
@@ -91,7 +525,6 @@
   padding: 0 !important;
 }
 
-/* Selector de registros por página y buscador */
 #main-content .dt-container .dt-length,
 #main-content .dt-container .dt-search {
   display: inline-flex;
@@ -118,13 +551,13 @@
   background-color: #f8fafc !important;
   border: 1px solid #cbd5e1 !important;
   border-radius: 0.625rem !important;
-  padding: 0.5rem 0.75rem !important;
+  padding: 0.45rem 0.85rem !important;
   font-size: 0.8125rem !important;
   line-height: 1.25rem !important;
   font-weight: 500 !important;
   color: #18181b !important;
   outline: none !important;
-  transition: border-color 160ms ease, background-color 160ms ease !important;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease !important;
 }
 
 #main-content .dt-container select.dt-input {
@@ -148,11 +581,10 @@
 
 #main-content .dt-container .dt-input:focus {
   background-color: #ffffff !important;
-  border-color: #0c59d0 !important;
-  box-shadow: 0 0 0 3px rgba(12, 89, 208, 0.15) !important;
+  border-color: var(--color-marca-500, #0c59d0) !important;
+  box-shadow: 0 0 0 3px rgba(12, 89, 208, 0.14) !important;
 }
 
-/* Estructura de la tabla */
 #main-content .dt-container table.dataTable {
   width: 100% !important;
   margin: 0.25rem 0 !important;
@@ -163,44 +595,27 @@
 
 #main-content .dt-container table.dataTable > thead > tr > th,
 #main-content .dt-container table.dataTable > thead > tr > td {
-  /* background-color: #f8fafc !important; */
-  /* color: #71717a !important; */
-  font-size: 0.75rem !important;
+  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
+  font-size: 0.72rem !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
   padding: 0.875rem 1rem !important;
-  /* border-top: 1px solid #e2e8f0 !important;*/
-  border-bottom: 1px solid #cfcfd4!important; 
-
+  border-bottom: 1px solid var(--color-marca-100, #d7e4f9) !important;
   white-space: nowrap;
   vertical-align: middle;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-#main-content .dt-container table.dataTable > thead > tr > th:first-child {
-  /* border-left: 1px solid #e2e8f0;
-  border-top-left-radius: 0.75rem;
-  border-bottom-left-radius: 0.75rem; */
-}
-
-#main-content .dt-container table.dataTable > thead > tr > th:last-child {
-  /* border-right: 1px solid #e2e8f0;
-  border-top-right-radius: 0.75rem;
-  border-bottom-right-radius: 0.75rem; */
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 #main-content .dt-container table.dataTable > thead > tr > th.dt-orderable-asc:hover,
 #main-content .dt-container table.dataTable > thead > tr > th.dt-orderable-desc:hover {
-  /* background-color: #f1f5f9 !important; */
   color: #18181b !important;
   outline: none !important;
 }
 
 #main-content .dt-container table.dataTable > thead > tr > th.dt-ordering-asc,
 #main-content .dt-container table.dataTable > thead > tr > th.dt-ordering-desc {
-  /* background-color: #edf3fd !important; */
-  color: #052659 !important;
+  color: var(--color-marca, #052659) !important;
 }
 
 #main-content .dt-container table.dataTable thead .dt-column-order::before,
@@ -212,26 +627,23 @@
 #main-content .dt-container table.dataTable thead th.dt-ordering-asc .dt-column-order::before,
 #main-content .dt-container table.dataTable thead th.dt-ordering-desc .dt-column-order::after {
   opacity: 1;
-  color: #052659;
+  color: var(--color-marca, #052659);
 }
 
-/* Filas y celdas del cuerpo */
 #main-content .dt-container table.dataTable > tbody > tr {
   background-color: #ffffff !important;
-  transition: background-color 140ms ease;
+  transition: background-color 180ms ease;
 }
 
 #main-content .dt-container table.dataTable > tbody > tr:hover > * {
-  background-color: #f8fafc !important;
+  background-color: rgba(237, 243, 253, 0.55) !important;
   box-shadow: none !important;
 }
 
 #main-content .dt-container table.dataTable > tbody > tr > td {
-  /* padding: 0.875rem 1rem !important; */
   font-size: 0.875rem !important;
   line-height: 1.35rem !important;
   color: #3f3f46 !important;
-  /* border-bottom: 1px solid #f1f5f9 !important; */
   border-top: none !important;
   vertical-align: middle !important;
   box-shadow: none !important;
@@ -241,7 +653,6 @@
   border-bottom: none !important;
 }
 
-/* Alineación limpia en celdas centrales y de acciones */
 #main-content .dt-container table.dataTable th.text-center,
 #main-content .dt-container table.dataTable td.text-center {
   text-align: center !important;
@@ -252,7 +663,6 @@
   text-align: right !important;
 }
 
-/* Estado vacío de DataTables */
 #main-content .dt-container table.dataTable td.dt-empty,
 #main-content .dt-container table.dataTable td.dataTables_empty {
   padding: 2.75rem 1.25rem !important;
@@ -261,11 +671,10 @@
   font-size: 0.875rem !important;
   font-weight: 500 !important;
   background-color: #f8fafc !important;
-  border: 1px dashed #e2e8f0 !important;
-  border-radius: 0.75rem;
+  border: 1px dashed #cbd5e1 !important;
+  border-radius: 0.875rem;
 }
 
-/* Resumen inferior de registros */
 #main-content .dt-container .dt-info {
   color: #71717a !important;
   font-size: 0.8125rem !important;
@@ -273,7 +682,6 @@
   padding: 0 !important;
 }
 
-/* Controles de paginación */
 #main-content .dt-container .dt-paging {
   margin: 0 !important;
 }
@@ -294,34 +702,39 @@
   padding: 0 0.65rem !important;
   margin: 0 !important;
   border-radius: 0.5rem !important;
-  border: 1px solid #e2e8f0 !important;
-  background: #ffffff !important;
+  border: 1px solid transparent !important;
+  background: #f8fafc !important;
   color: #3f3f46 !important;
   font-size: 0.8125rem !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   cursor: pointer !important;
   box-shadow: none !important;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+  transition: background-color 140ms ease,
+              color 140ms ease,
+              transform 110ms ease-out !important;
 }
 
 #main-content .dt-container .dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-  color: #18181b !important;
+  background: var(--color-marca-50, #edf3fd) !important;
+  color: var(--color-marca, #052659) !important;
+}
+
+#main-content .dt-container .dt-paging .dt-paging-button:active:not(.disabled) {
+  transform: scale(0.95);
 }
 
 #main-content .dt-container .dt-paging .dt-paging-button:focus-visible {
-  outline: 2px solid #0c59d0 !important;
+  outline: 2px solid var(--color-marca-500, #0c59d0) !important;
   outline-offset: 2px !important;
 }
 
 #main-content .dt-container .dt-paging .dt-paging-button.current,
 #main-content .dt-container .dt-paging .dt-paging-button.current:hover {
-  background: #052659 !important;
-  border-color: #052659 !important;
+  background: var(--color-marca, #052659) !important;
+  border-color: var(--color-marca, #052659) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(5, 38, 89, 0.18) !important;
+  box-shadow: 0 4px 14px rgba(5, 38, 89, 0.2) !important;
 }
 
 #main-content .dt-container .dt-paging .dt-paging-button.disabled,
@@ -339,24 +752,40 @@
   font-size: 0.8125rem;
 }
 
-/* Indicador de procesamiento (dt-processing) */
+/* Indicador de procesamiento progresivo (shimmer sutil + blur) */
 #main-content .dt-container div.dt-processing {
+  position: relative;
+  overflow: hidden;
   border-radius: 1rem !important;
-  border: 1px solid #e2e8f0 !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08) !important;
-  color: #18181b !important;
+  border: 1px solid var(--color-marca-100, #d7e4f9) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 15px 30px rgba(5, 38, 89, 0.08) !important;
+  color: var(--color-marca, #052659) !important;
   font-size: 0.8125rem !important;
   font-weight: 600 !important;
   padding: 0.875rem 1.25rem !important;
 }
 
-#main-content .dt-container div.dt-processing > div:last-child > div {
-  background: #052659 !important;
+#main-content .dt-container div.dt-processing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(215, 228, 249, 0.38) 50%,
+    transparent 100%
+  );
+  animation: atlas-shimmer 1.35s ease-in-out infinite;
+  pointer-events: none;
 }
 
-/* Responsividad móvil para controles superiores e inferiores */
+#main-content .dt-container div.dt-processing > div:last-child > div {
+  background: var(--color-marca, #052659) !important;
+}
+
 @media (max-width: 640px) {
   #main-content .dt-container .dt-layout-row:first-child,
   #main-content .dt-container .dt-layout-row:last-child {
@@ -376,14 +805,14 @@
 }
 
 /* ==========================================================================
-   3. Personalización Flatpickr (Estética Minimalista Flux / Paleta Atlas #052659)
+   4. Personalización Flatpickr (Estética Minimalista Flux / Paleta Atlas #052659)
    ========================================================================== */
 .flatpickr-calendar {
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-marca-100, #d7e4f9);
   border-radius: 1rem;
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.05) !important;
+  box-shadow: var(--shadow-atlas-modal, 0 24px 60px rgba(5, 27, 61, 0.14)) !important;
   padding: 0.75rem;
   width: 19.5rem;
   z-index: 9996;
@@ -418,6 +847,7 @@
 }
 
 .flatpickr-current-month {
+  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
   font-size: 0.875rem;
   font-weight: 600;
   color: #18181b;
@@ -426,14 +856,14 @@
 
 .flatpickr-current-month .flatpickr-monthDropdown-months,
 .flatpickr-current-month input.cur-year {
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: var(--font-display, "Instrument Sans", "Inter", sans-serif);
   font-weight: 600;
   color: #18181b;
   border-radius: 0.5rem;
 }
 
 .flatpickr-current-month .flatpickr-monthDropdown-months:hover {
-  background: #f8fafc;
+  background: var(--color-marca-50, #edf3fd);
 }
 
 .flatpickr-months .flatpickr-prev-month,
@@ -442,18 +872,18 @@
   fill: #52525b;
   border-radius: 0.5rem;
   padding: 0.35rem;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .flatpickr-months .flatpickr-prev-month:hover,
 .flatpickr-months .flatpickr-next-month:hover {
-  background: #f8fafc;
-  color: #052659;
+  background: var(--color-marca-50, #edf3fd);
+  color: var(--color-marca, #052659);
 }
 
 .flatpickr-months .flatpickr-prev-month:hover svg,
 .flatpickr-months .flatpickr-next-month:hover svg {
-  fill: #052659;
+  fill: var(--color-marca, #052659);
 }
 
 .flatpickr-weekdays {
@@ -485,27 +915,27 @@ span.flatpickr-weekday {
   height: 2.25rem;
   line-height: 2.25rem;
   max-width: 2.4rem;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .flatpickr-day:hover,
 .flatpickr-day:focus {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #052659;
+  background: var(--color-marca-50, #edf3fd);
+  border-color: var(--color-marca-200, #a8c8fa);
+  color: var(--color-marca, #052659);
 }
 
 .flatpickr-day.today {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #052659;
+  background: var(--color-marca-50, #edf3fd);
+  border-color: var(--color-marca-200, #a8c8fa);
+  color: var(--color-marca, #052659);
   font-weight: 600;
 }
 
 .flatpickr-day.today:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
-  color: #052659;
+  background: var(--color-marca-100, #d7e4f9);
+  border-color: var(--color-marca-300, #6ea4f7);
+  color: var(--color-marca, #052659);
 }
 
 .flatpickr-day.selected,
@@ -514,8 +944,8 @@ span.flatpickr-weekday {
 .flatpickr-day.selected:hover,
 .flatpickr-day.startRange:hover,
 .flatpickr-day.endRange:hover {
-  background: #052659;
-  border-color: #052659;
+  background: var(--color-marca, #052659);
+  border-color: var(--color-marca, #052659);
   color: #ffffff;
   font-weight: 600;
 }
@@ -535,34 +965,148 @@ span.flatpickr-weekday {
 /* ==========================================================================
    5. Animación Fluida de Modales (<dialog>) y Backdrop Sincronizado
    ========================================================================== */
-dialog.atlas-modal-animado {
+dialog.atlas-modal-animado[open] {
   will-change: transform, opacity;
 }
 
 dialog.atlas-modal-animado::backdrop {
-  background-color: rgba(24, 24, 27, 0);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: rgba(5, 27, 61, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              -webkit-backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 dialog.atlas-modal-animado[open]:not([data-modal-estado="cerrando"])::backdrop {
-  background-color: rgba(24, 24, 27, 0.45);
+  background-color: rgba(5, 27, 61, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 @starting-style {
   dialog.atlas-modal-animado[open]:not([data-modal-estado="cerrando"])::backdrop {
-    background-color: rgba(24, 24, 27, 0);
+    background-color: rgba(5, 27, 61, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
   }
 }
 
 dialog.atlas-modal-animado[data-modal-estado="cerrando"]::backdrop {
-  background-color: rgba(24, 24, 27, 0);
-  transition-duration: 160ms;
+  background-color: rgba(5, 27, 61, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition-duration: 340ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ==========================================================================
+   6. Toasts Institucionales (Animaciones externas CSP-safe)
+   ========================================================================== */
+@keyframes atlasToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes atlasToastOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.97);
+  }
+}
+
+.atlas-toast-item {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-marca-100, #d7e4f9);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-atlas-modal, 0 18px 40px rgba(5, 27, 61, 0.14));
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  color: #18181b;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.toast-anim-in {
+  animation: atlasToastIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-anim-out {
+  animation: atlasToastOut 220ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+/* ==========================================================================
+   7. Accesibilidad: Movimiento Reducido y Transparencia Reducida
+   ========================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+  dialog.atlas-modal-animado::backdrop,
+  dialog.atlas-modal-animado[open]:not([data-modal-estado="cerrando"])::backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(5, 27, 61, 0.62);
+  }
+
+  .atlas-toast-item,
+  #main-content .dt-container div.dt-processing {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: #ffffff !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .atlas-vista-entrada,
+  .atlas-vista-entrada > *,
+  .cascade-enter,
+  .atlas-card-scroll-pendiente,
+  .atlas-card-scroll-visible,
+  #main-content > .grid,
+  #main-content > form,
+  .atlas-bento-card,
+  #sidebar,
+  #main-content,
+  #sidebar .sidebar-text,
+  #sidebar .chevron,
+  #hamburger-btn svg,
+  .atlas-refrescar-girando {
+    animation: none !important;
+    transition: opacity 180ms ease !important;
+    transform: none !important;
+  }
+
+  .atlas-card-scroll-pendiente,
+  .atlas-card-scroll-visible {
+    opacity: 1 !important;
+  }
+
   dialog.atlas-modal-animado::backdrop {
-    transition: none !important;
+    transition: opacity 180ms ease !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+  }
+
+  #main-content .dt-container div.dt-processing::after {
+    animation: none !important;
   }
 }

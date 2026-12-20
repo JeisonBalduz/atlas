@@ -42,18 +42,16 @@ export const crearConfirmadorDialogo = (selector) => {
       }
     });
 
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      dialogo.addEventListener('click', (evento) => {
-        if (evento.target !== dialogo) return;
-        const rect = dialogo.getBoundingClientRect();
-        const dentro =
-          rect.top <= evento.clientY &&
-          evento.clientY <= rect.top + rect.height &&
-          rect.left <= evento.clientX &&
-          evento.clientX <= rect.left + rect.width;
-        if (!dentro) animarCierreDialogo(dialogo, 'cancelar');
-      });
-    }
+    dialogo.addEventListener('click', (evento) => {
+      if (evento.target !== dialogo) return;
+      const rect = dialogo.getBoundingClientRect();
+      const dentro =
+        rect.top <= evento.clientY &&
+        evento.clientY <= rect.top + rect.height &&
+        rect.left <= evento.clientX &&
+        evento.clientX <= rect.left + rect.width;
+      if (!dentro) animarCierreDialogo(dialogo, 'cancelar');
+    });
 
     btnCancelar?.addEventListener('click', () => animarCierreDialogo(dialogo, 'cancelar'));
     btnAceptar?.addEventListener('click', () => animarCierreDialogo(dialogo, 'aceptar'));

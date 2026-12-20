@@ -98,7 +98,7 @@ const renderItemDropdown = ({
     contador !== null && contador !== undefined
       ? `<span class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${claseBadge}">${contador}</span>`
       : '';
-  const clasesBase = `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${claseVariante}`;
+  const clasesBase = `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors duration-140 ${claseVariante}`;
   const titleAttr = titulo ? `title="${titulo}"` : '';
 
   if (href && !deshabilitado) {
@@ -120,9 +120,9 @@ export const crearDropdownAcciones = ({
   const claseTrigger =
     variante === 'yellow'
       ? 'bg-yellow-600 text-white hover:bg-yellow-700 focus:ring-yellow-600'
-      : 'bg-zinc-900 text-white hover:bg-zinc-800 focus:ring-zinc-900';
+      : 'bg-grafito-950 text-white hover:bg-marca focus:ring-marca-500';
 
-  const claseChevron = variante === 'yellow' ? 'text-zinc-900' : 'text-zinc-300';
+  const claseChevron = variante === 'yellow' ? 'text-yellow-100' : 'text-slate-300';
 
   return `
     <div data-dropdown-acciones class="relative inline-flex justify-end">
@@ -131,7 +131,7 @@ export const crearDropdownAcciones = ({
         data-dropdown-trigger
         aria-haspopup="menu"
         aria-expanded="false"
-        class="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer whitespace-nowrap ${claseTrigger}"
+        class="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-atlas-card transition-[transform,background-color] duration-150 ease-(--ease-atlas-tactile) hover:-translate-y-0.5 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer whitespace-nowrap ${claseTrigger}"
       >
         <i data-lucide="${icono}" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
         <span>${etiqueta}</span>
@@ -142,7 +142,7 @@ export const crearDropdownAcciones = ({
         popover="manual"
         role="menu"
         data-dropdown-menu
-        class="hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_15px_30px_rgba(0,0,0,0.05)]"
+        class="hidden rounded-xl bg-white p-1.5 shadow-atlas-modal"
       >
         <div class="flex flex-col gap-0.5">
           ${listaValida.map(renderItemDropdown).join('')}

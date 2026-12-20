@@ -21,9 +21,7 @@ export const mostrarToast = (type, message, position = 'top-center', duration = 
   const toastEl = document.createElement('div');
   toastEl.id = id;
   toastEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
-  toastEl.style.cssText =
-    'pointer-events: auto; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.05); font-size: 14px; line-height: 1.45; font-weight: 500; font-family: "Inter", system-ui, -apple-system, sans-serif; color: #18181b; box-sizing: border-box; -webkit-font-smoothing: antialiased;';
-  toastEl.className = 'toast-anim-in';
+  toastEl.className = 'atlas-toast-item toast-anim-in';
 
   toastEl.innerHTML = `
     <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">

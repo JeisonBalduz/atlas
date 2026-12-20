@@ -20,16 +20,25 @@
     <link rel="stylesheet" href="/css/output.css">
     {{-- FAVICON --}}
     <link rel="shortcut icon" href="/assets/icons/favicon.webp" type="image/x-icon">
-    
+
     @stack('styles')
     {{-- Inyección de css de las vistas --}}
 </head>
-<body class="">
+<body class="bg-atlas-canvas text-zinc-900 antialiased">
     @yield('menu_lateral')
-    <main id="main-content" class="@yield('main_class')">
-        @yield('header')
-        @yield('contenido')
-    </main>
+    @hasSection('header')
+        <main id="main-content" class="@yield('main_class', 'flex-1 h-screen overflow-y-auto') bg-transparent! flex flex-col px-4! sm:px-5! md:px-6! pt-4! pb-4!">
+            @yield('header')
+            <div data-bento-shell class="flex-1 w-full">
+                @yield('contenido')
+            </div>
+            @include('layouts.footer')
+        </main>
+    @else
+        <main id="main-content" class="@yield('main_class') bg-transparent!">
+            @yield('contenido')
+        </main>
+    @endif
     @include('components.templates.estados_modal')
     {{-- Motor global de animaciones y rastreo de disparadores --}}
     <script type="module" src="/js/utils/animaciones.js"></script>
@@ -37,7 +46,7 @@
     <script type="module" src="/js/components/dropdown/dropdownOpciones.js"></script>
     {{-- Inyección de scripts --}}
     @stack('scripts')
-    <script>
+    <script nonce="{{ $csp_nonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
@@ -45,5 +54,4 @@
         });
     </script>
 </body>
-
 </html>

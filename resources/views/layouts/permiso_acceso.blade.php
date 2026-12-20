@@ -2,7 +2,7 @@
 
 @section('titulo', 'Acceso Restringido')
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 pb-12 pt-6')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -17,7 +17,7 @@
 <div class=" flex  justify-center bg-slate-50 p-4 sm:p-6 md:p-8">
 
     {{-- TARJETA DE ACCESO RESTRINGIDO --}}
-    <div class="w-full max-w-2xl bg-white rounded-3xl border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] overflow-hidden">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-atlas-card overflow-hidden">
         
         <!-- Cabecera de la Tarjeta -->
         <div class="flex items-center gap-3 px-6 py-5 border-b border-zinc-100 bg-zinc-50/30">
@@ -46,7 +46,7 @@
                     <div class="flex items-center justify-between py-3 border-b border-zinc-50">
                         <span class="text-sm font-medium text-zinc-500">Usuario autenticado</span>
                         <div class="flex items-center gap-2 sm:gap-3 text-right">
-                            <img class="w-6 h-6 rounded-full shrink-0 hidden sm:block object-cover" src="/assets/icons/usuarioPrueba.webp" alt="Avatar de usuario">
+                            <img class="w-6 h-6 rounded-full shrink-0 hidden sm:block object-cover" src="/assets/icons/avatar_default.svg" alt="Avatar de usuario">
                             <span class="text-sm font-medium text-zinc-900">{{ $usuario->username ?? 'Usuario' }}</span>
                         </div>
                     </div>
@@ -73,11 +73,11 @@
 
             <!-- Botones de Acción Directa -->
             <div class="flex flex-col-reverse sm:flex-row items-center gap-3 w-full mt-auto">
-                <a href="/inicio" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 border border-transparent hover:border-zinc-200 rounded-xl transition-all text-center">
+                <a href="/inicio" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 border border-transparent hover:border-zinc-200 rounded-xl transition-[transform,background-color,border-color,color,opacity] text-center">
                     Ir al Inicio
                 </a>
                 <button type="button" onclick="window.history.back()" 
-                class="cursor-pointer w-full sm:w-auto sm:ml-auto px-5 py-2.5 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 hover:-translate-y-0.5 rounded-xl transition-all duration-200 shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 text-center">
+                class="cursor-pointer w-full sm:w-auto sm:ml-auto px-5 py-2.5 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 hover:-translate-y-0.5 rounded-xl transition-[transform,background-color,border-color,color,opacity] duration-200 shadow-[0_15px_30px_rgba(0,0,0,0.05)] focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 text-center">
                     Regresar
                 </button>
             </div>

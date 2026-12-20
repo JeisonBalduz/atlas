@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('titulo', 'Home')
+@section('titulo', 'Panel Principal')
 
 @push('styles')
     {{-- ApexCharts --}}
     <script defer src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 @endpush
 
-@section('main_class', 'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-4 sm:px-6 md:px-10 pb-12 pt-6 bg-slate-50')
+@section('main_class', 'flex-1 h-screen overflow-y-auto')
 
 @section('menu_lateral')
     @include('layouts.menu_lateral')
@@ -18,199 +18,286 @@
 @endsection
 
 @section('contenido')
+@php
+    $metricasInicio = $metricas ?? [];
+    $activosLista = array_values(array_filter($usuarios_activos ?? [], static fn ($item) => !empty($item['activo'])));
+@endphp
 
-{{-- BENTO GRID 12 COLUMNAS (ATLAS PATTERN) --}}
-<div class="w-full max-w-none grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
-    {{-- CABECERA --}}
-    <header class="col-span-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6 mb-2 sm:mb-4">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">Panel Principal</h1>
-            <p class="mt-1 text-sm font-medium text-zinc-500">
-                Bienvenido, {{ $usuario->username ?? 'Usuario' }} · Resumen de Gestión Atlas INCES
-            </p>
-        </div>
+{{-- BENTO GRID EDITORIAL 12 COLUMNAS (RADIOS EQUILIBRADOS + ICONOS EN TODAS LAS CARDS) --}}
+<div class="w-full max-w-none grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+    {{-- CABECERA LIMPIA Y FORMAL --}}
+    <header class="col-span-full pt-1 pb-1">
+        <h1 data-animar-texto class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Panel Principal</h1>
+        <p data-animar-texto class="mt-1 text-sm font-medium text-zinc-500">
+            Bienvenido, {{ $usuario->username ?? 'Usuario' }} · Resumen ejecutivo de gestión institucional
+        </p>
     </header>
 
-    {{-- SUB-GRID DE MÉTRICAS REALES DESDE POSTGRESQL (6 COLUMNAS) --}}
-    @php
-        $metricasInicio = $metricas ?? [];
-        $activosLista = array_values(array_filter($usuarios_activos ?? [], static fn ($item) => !empty($item['activo'])));
-    @endphp
-    <div class="col-span-full lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="palmtree" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
-            <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Vacaciones</p>
-                <h4 id="metrica-vacaciones" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['vacaciones'] ?? 0 }}</h4>
-            </div>
+    {{-- FILA 1: BIENVENIDA ESCULPIDA (8 cols) + NÓMINA ACTIVA ESCULPIDA (4 cols) --}}
+    <div id="welcome-card" class="atlas-bento-card col-span-full lg:col-span-8 relative min-h-56">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-grafito-950 shadow-atlas overflow-hidden">
+            <div id="welcome-gradient" class="absolute inset-0 bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950"></div>
+            <img id="welcome-img"
+                src="/assets/img/inicio__inces.webp"
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                class="hidden sm:block absolute right-0 top-0 w-[46%] h-full object-cover opacity-[0.18] pointer-events-none" />
+            <div class="hidden sm:block absolute right-0 top-0 w-[50%] h-full bg-linear-to-r from-grafito-950 via-grafito-950/75 to-transparent pointer-events-none"></div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="clock" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
-            <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Permisos</p>
-                <h4 id="metrica-permisos" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['permisos'] ?? 0 }}</h4>
-            </div>
-        </div>
+        <a href="/empleado/registros"
+            title="Ver empleados"
+            aria-label="Ir a empleados"
+            class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card transition-[transform,background-color,color] duration-150 hover:bg-marca hover:text-white active:scale-95 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+            <i data-lucide="arrow-up-right" class="w-5 h-5" aria-hidden="true"></i>
+        </a>
 
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="stethoscope" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
+        <div class="relative z-10 flex flex-col justify-between h-full p-6 sm:p-8 pr-14 sm:pr-16 max-w-2xl">
             <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Reposos</p>
-                <h4 id="metrica-reposos" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['reposos'] ?? 0 }}</h4>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="gift" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
-            <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Beneficios</p>
-                <h4 id="metrica-beneficios" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['beneficios'] ?? 0 }}</h4>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="folder-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
-            <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Expedientes</p>
-                <h4 id="metrica-expedientes" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['expedientes'] ?? 0 }}</h4>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300">
-            <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 mb-3 rounded-full bg-slate-100 text-marca-800">
-                <i data-lucide="heart-handshake" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-            </div>
-            <div>
-                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-zinc-500">Familiares</p>
-                <h4 id="metrica-familiares" class="text-2xl sm:text-3xl font-bold text-zinc-900">{{ $metricasInicio['familiares'] ?? 0 }}</h4>
+                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 mb-4 text-xs font-semibold uppercase tracking-wider text-white">
+                    <span>Talento Humano&nbsp;<span class="text-red-400 font-bold">INCES</span></span>
+                </span>
+                <h2 id="welcome-title" data-animar-texto class="font-display mb-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                    Bienvenido al entorno Atlas, {{ $usuario->username ?? 'Usuario' }}
+                </h2>
+                <p id="welcome-text" class="text-sm font-normal leading-relaxed text-slate-300 max-w-xl">
+                    Es un excelente día para impulsar, cuidar y acompañar a tu equipo, construyendo un entorno de bienestar
+                    donde cada persona se sienta valorada y tenga el apoyo necesario para crecer.
+                </p>
             </div>
         </div>
     </div>
 
-    {{-- GRÁFICO DE ARCHIVOS CARGADOS (6 COLUMNAS — HISTÓRICO REAL DE DOCUMENTOS) --}}
-    <div class="col-span-full lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_30px_rgba(0,0,0,0.05)] border border-zinc-100 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden min-h-75">
-        <div class="flex items-center justify-between w-full mb-4">
-            <h3 class="text-base sm:text-lg font-bold tracking-tight text-zinc-900">Archivos Cargados</h3>
-            <span class="text-xs font-medium text-zinc-500">Últimos 6 meses</span>
+    {{-- NÓMINA ACTIVA TOTAL (4 cols — Color Marca #052659 con icono en recorte) --}}
+    <div class="atlas-bento-card col-span-full sm:col-span-6 lg:col-span-4 relative min-h-56">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas overflow-hidden">
+            <div class="absolute bottom-0 right-0 w-40 h-40 translate-y-1/3 translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.16),transparent_70%)] pointer-events-none"></div>
+        </div>
+
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="users" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+
+        <div class="relative z-10 flex flex-col justify-between h-full p-6 sm:p-7 text-white">
+            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+                Personal activo
+            </span>
+            <div class="mt-6">
+                <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-marca-200">Nómina Activa Total</p>
+                <h3 id="metrica-nomina-activa" data-kpi-animado class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">{{ $metricasInicio['nomina_activa'] ?? 0 }}</h3>
+            </div>
+        </div>
+    </div>
+
+    {{-- FILA 2: CARD UNIFICADA DE 6 INDICADORES OPERATIVOS (6 cols) + GRÁFICO ARCHIVOS (6 cols) --}}
+    <section class="atlas-bento-card col-span-full lg:col-span-6 rounded-2xl bg-white p-5 sm:p-6 shadow-atlas-card flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Resumen Operativo</h3>
+                    <p class="text-xs text-zinc-500">Indicadores clave de gestión de personal</p>
+                </div>
+            </div>
+            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white">6 módulos</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="palmtree" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Vacaciones</p>
+                    <h4 id="metrica-vacaciones" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['vacaciones'] ?? 0 }}</h4>
+                </div>
+            </div>
+
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Permisos</p>
+                    <h4 id="metrica-permisos" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['permisos'] ?? 0 }}</h4>
+                </div>
+            </div>
+
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Reposos</p>
+                    <h4 id="metrica-reposos" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['reposos'] ?? 0 }}</h4>
+                </div>
+            </div>
+
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="gift" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Beneficios</p>
+                    <h4 id="metrica-beneficios" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['beneficios'] ?? 0 }}</h4>
+                </div>
+            </div>
+
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="folder-check" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Expedientes</p>
+                    <h4 id="metrica-expedientes" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['expedientes'] ?? 0 }}</h4>
+                </div>
+            </div>
+
+            <div class="group rounded-xl bg-slate-50/80 p-4 transition-colors duration-150 hover:bg-marca-50/70 flex flex-col justify-between min-h-28">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-marca shadow-xs">
+                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    </span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-300 transition-colors duration-150 group-hover:text-marca"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">Familiares</p>
+                    <h4 id="metrica-familiares" data-kpi-animado class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tabular-nums mt-0.5">{{ $metricasInicio['familiares'] ?? 0 }}</h4>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- GRÁFICO DE ARCHIVOS CARGADOS (6 cols — con icono) --}}
+    <div class="atlas-bento-card col-span-full lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 shadow-atlas-card flex flex-col justify-between relative overflow-hidden min-h-72">
+        <div class="flex items-center justify-between w-full mb-3 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
+                    <i data-lucide="file-bar-chart-2" class="w-4 h-4" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Archivos Cargados</h3>
+                    <p class="text-xs text-zinc-500">Histórico de documentos registrados</p>
+                </div>
+            </div>
+            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white">
+                Últimos 6 meses
+            </span>
         </div>
         <div id="chart" data-serie="{{ htmlspecialchars(json_encode($serie_archivos ?? ['etiquetas' => [], 'valores' => []], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') }}" class="w-full z-10 overflow-hidden"></div>
     </div>
 
-    {{-- BIENVENIDA (8 COLUMNAS) --}}
-    <div id="welcome-card" class="col-span-full lg:col-span-8 bg-zinc-950 rounded-3xl border border-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] relative overflow-hidden flex flex-col justify-center p-6 sm:p-8 lg:p-10 hover:-translate-y-1 transition-transform duration-300 min-h-55">
-        <div id="welcome-gradient" class="absolute inset-0 z-0 transition-colors duration-500 bg-linear-to-br from-black to-zinc-950"></div>
-        <div id="welcome-img"
-            class="hidden sm:block absolute right-0 top-0 w-[40%] h-full opacity-[0.15] z-0 pointer-events-none transition-opacity duration-500 bg-cover bg-center"
-            style="background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop'); mask-image: linear-gradient(to left, black, transparent); -webkit-mask-image: linear-gradient(to left, black, transparent);">
+    {{-- FILA 3: CARD UNIFICADA DE ASISTENCIA + CUENTAS ACTIVAS (6 cols) + ACTIVIDAD RECIENTE (6 cols) --}}
+    <section class="atlas-bento-card col-span-full lg:col-span-6 relative min-h-56">
+        <div class="atlas-scoop-tr absolute inset-0 rounded-2xl bg-linear-to-br from-marca via-marca-800 to-marca-700 shadow-atlas-card overflow-hidden">
+            <div class="absolute bottom-0 left-0 w-44 h-44 translate-y-1/2 -translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.14),transparent_70%)] pointer-events-none"></div>
         </div>
-        <div class="relative z-10 max-w-2xl">
-            <span class="inline-flex w-fit items-center rounded-full bg-zinc-800 px-3 py-1 mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                <span>Talento Humano <span class="text-red-600 font-bold">INCES</span></span>
-            </span>
-            <h2 id="welcome-title" class="mb-3 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white transition-colors duration-300">
-                Bienvenido al entorno Atlas, {{ $usuario->username ?? 'Usuario' }}
-            </h2>
-            <p id="welcome-text" class="text-sm md:text-base font-normal leading-relaxed text-zinc-400 transition-colors duration-300">
-                Es un excelente día para impulsar, cuidar y acompañar a tu equipo, construyendo un entorno de bienestar
-                donde cada persona se sienta valorada y tenga el apoyo necesario para crecer y dar lo mejor de sí
-            </p>
-        </div>
-    </div>
 
-    {{-- NÓMINA ACTIVA TOTAL (4 COLUMNAS — DATO REAL DE BD) --}}
-    <div class="col-span-full sm:col-span-6 lg:col-span-4 rounded-3xl bg-marca text-white p-6 sm:p-8 border border-marca shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-36 h-36 -translate-y-1/2 translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.16),transparent_70%)] pointer-events-none"></div>
-        <div class="relative z-10">
-            <div class="flex items-center justify-center w-12 h-12 mb-6 rounded-2xl bg-marca-700 text-white">
-                <i data-lucide="users" class="w-6 h-6"></i>
-            </div>
-            <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-marca-200">Nómina Activa Total</p>
-            <h3 id="metrica-nomina-activa" class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white">{{ $metricasInicio['nomina_activa'] ?? 0 }}</h3>
+        <div class="absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-marca shadow-atlas-card">
+            <i data-lucide="calendar-check-2" class="w-5 h-5" aria-hidden="true"></i>
         </div>
-    </div>
 
-    {{-- CUENTAS ACTIVAS (3 COLUMNAS — DATO REAL DE BD) --}}
-    <div class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl bg-white border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] p-6 flex flex-col items-center justify-center text-center hover:-translate-y-1 transition-transform duration-300 cascade-enter">
-        <p class="mb-2 text-xs font-semibold tracking-wider uppercase text-zinc-500">Cuentas Activas</p>
-        <h3 id="metrica-usuarios-activos" class="mb-4 text-4xl sm:text-5xl font-bold tracking-tight text-zinc-900">{{ $metricasInicio['usuarios_activos'] ?? 0 }}</h3>
-        <div id="inicio-avatares-usuarios" class="flex -space-x-2 sm:-space-x-3">
-            @foreach (array_slice($activosLista, 0, 3) as $indiceUsuario => $usuarioActivo)
-                @php
-                    $coloresAvatar = ['bg-marca-50 text-marca', 'bg-sky-50 text-sky-800', 'bg-green-50 text-green-800'];
-                @endphp
-                <span class="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xs font-bold border-2 border-white rounded-full {{ $coloresAvatar[$indiceUsuario % 3] }}">
-                    {{ strtoupper(substr($usuarioActivo['nombre_mostrar'] ?? 'U', 0, 2)) }}
-                </span>
-            @endforeach
-            @if (($metricasInicio['usuarios_activos'] ?? 0) > 3)
-                <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xs font-bold border-2 border-white rounded-full bg-zinc-100 text-zinc-600">
-                    +{{ ($metricasInicio['usuarios_activos'] ?? 0) - 3 }}
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-5 h-full p-6 sm:p-7 text-white items-center">
+            <div class="sm:col-span-7 flex flex-col justify-between h-full">
+                <p class="text-xs font-semibold tracking-wider uppercase text-marca-200">Asistencia de Hoy</p>
+                <div class="my-3">
+                    <h3 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">
+                        <span id="metrica-asistencia-porcentaje" data-kpi-animado>{{ $metricasInicio['porcentaje_asistencia_hoy'] ?? 0 }}</span><span class="text-2xl text-marca-200">%</span>
+                    </h3>
                 </div>
-            @endif
-        </div>
-    </div>
-
-    {{-- ASISTENCIA DE HOY (3 COLUMNAS — DATO REAL DE BD) --}}
-    <div class="col-span-full sm:col-span-6 lg:col-span-3 rounded-3xl bg-marca text-white p-6 sm:p-8 border border-marca shadow-[0_15px_30px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 cascade-enter relative overflow-hidden"
-        style="animation-delay: 0.8s;">
-        <div class="relative z-10">
-            <div class="flex items-center justify-center w-12 h-12 mb-6 rounded-2xl bg-marca-700 text-white">
-                <i data-lucide="calendar-check-2" class="w-6 h-6"></i>
+                <div class="pt-3 border-t border-white/15 space-y-0.5">
+                    <p id="metrica-asistencia-detalle" class="text-sm font-medium text-marca-100 tabular-nums">{{ $metricasInicio['presentes_hoy'] ?? 0 }} / {{ $metricasInicio['nomina_activa'] ?? 0 }} presentes</p>
+                    <p id="metrica-ausencias-hoy" class="text-xs text-marca-200 tabular-nums">{{ $metricasInicio['ausencias_hoy'] ?? 0 }} ausencias activas hoy</p>
+                </div>
             </div>
-            <p class="mb-1 text-xs font-semibold tracking-wider uppercase text-marca-200">Asistencia de Hoy</p>
-            <h3 class="text-4xl sm:text-5xl font-bold tracking-tight text-white">
-                <span id="metrica-asistencia-porcentaje">{{ $metricasInicio['porcentaje_asistencia_hoy'] ?? 0 }}</span><span class="text-2xl sm:text-3xl text-marca-200">%</span>
-            </h3>
-            <div class="pt-4 mt-4 border-t border-white/10">
-                <p id="metrica-asistencia-detalle" class="mb-1 text-sm font-medium text-marca-100">{{ $metricasInicio['presentes_hoy'] ?? 0 }} / {{ $metricasInicio['nomina_activa'] ?? 0 }} presentes</p>
-                <p id="metrica-ausencias-hoy" class="text-xs text-marca-200">{{ $metricasInicio['ausencias_hoy'] ?? 0 }} ausencias activas hoy</p>
+
+            <div class="sm:col-span-5 rounded-xl bg-white/12 p-4 flex flex-col items-center justify-center text-center">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white mb-2">
+                    <i data-lucide="user-check" class="w-4 h-4" aria-hidden="true"></i>
+                </span>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-marca-200 mb-1">Cuentas Activas</p>
+                <h3 id="metrica-usuarios-activos" data-kpi-animado class="font-display mb-3 text-3xl sm:text-4xl font-bold tracking-tight text-white tabular-nums">{{ $metricasInicio['usuarios_activos'] ?? 0 }}</h3>
+                <div id="inicio-avatares-usuarios" class="flex -space-x-2">
+                    @foreach (array_slice($activosLista, 0, 3) as $indiceUsuario => $usuarioActivo)
+                        @php
+                            $coloresAvatar = ['bg-white text-marca', 'bg-sky-100 text-sky-900', 'bg-green-100 text-green-900'];
+                        @endphp
+                        <span class="inline-flex items-center justify-center w-8 h-8 text-[11px] font-bold border-2 border-marca-700 rounded-full {{ $coloresAvatar[$indiceUsuario % 3] }}">
+                            {{ strtoupper(substr($usuarioActivo['nombre_mostrar'] ?? 'U', 0, 2)) }}
+                        </span>
+                    @endforeach
+                    @if (($metricasInicio['usuarios_activos'] ?? 0) > 3)
+                        <div class="flex items-center justify-center w-8 h-8 text-[11px] font-bold border-2 border-marca-700 rounded-full bg-marca-900 text-white">
+                            +{{ ($metricasInicio['usuarios_activos'] ?? 0) - 3 }}
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    {{-- ACTIVIDADES RECIENTES (6 COLUMNAS — CONECTADA A TABLAS REALES DE LA BD) --}}
-    <div class="col-span-full lg:col-span-6 rounded-3xl bg-white border border-zinc-100 shadow-[0_15px_30px_rgba(0,0,0,0.05)] p-6 sm:p-8 hover:-translate-y-1 transition-transform duration-300 cascade-enter"
-        style="animation-delay: 0.9s;">
-        <div class="flex items-center justify-between mb-6">
-            <h3 class="text-base sm:text-lg font-bold tracking-tight text-zinc-900">Actividad Reciente</h3>
-            <button type="button" id="btn-ver-bitacora" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
-                Ver bitácora
-            </button>
+    {{-- ACTIVIDADES RECIENTES (6 cols — con icono + dock incrustado) --}}
+    <div class="atlas-bento-card col-span-full lg:col-span-6 rounded-2xl bg-white shadow-atlas-card overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 px-5 sm:pl-6 sm:pr-0 pt-5 sm:pt-0 pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-3 sm:pt-5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca">
+                    <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h3 class="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-900">Actividad Reciente</h3>
+                    <p class="text-xs text-zinc-500">Últimos movimientos registrados</p>
+                </div>
+            </div>
+            <div class="atlas-dock-tr shrink-0">
+                <button type="button" id="btn-ver-bitacora" class="inline-flex items-center gap-1.5 rounded-lg bg-grafito-950 px-3.5 py-2 text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-marca active:scale-[0.97] cursor-pointer focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
+                    <span>Ver bitácora</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
-        <div id="inicio-lista-actividad" class="space-y-5">
-            @forelse ($actividades_recientes ?? [] as $act)
-                <div class="flex items-start gap-4">
-                    <div class="w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center shrink-0 mt-0.5 text-zinc-700">
+        <div id="inicio-lista-actividad" class="divide-y divide-slate-100 px-5 sm:px-6 py-4">
+            @forelse ($actividades_recientes ?? [] as $idxAct => $act)
+                <div class="flex items-center gap-3.5 py-3 first:pt-1 last:pb-0">
+                    <span class="font-display text-xs font-bold text-marca/60 tabular-nums w-6 shrink-0">
+                        {{ str_pad((string) ($idxAct + 1), 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                    <div class="w-9 h-9 rounded-xl bg-marca-50 flex items-center justify-center shrink-0 text-marca">
                         <i data-lucide="{{ $act['icono'] ?? 'activity' }}" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-bold text-zinc-900">{{ $act['titulo'] }}</p>
-                        <p class="text-xs text-zinc-500 font-medium mt-0.5">{{ $act['descripcion'] }}</p>
-                        <span class="text-[11px] font-semibold text-zinc-400 mt-1 block">{{ $act['fecha'] ?: 'Reciente' }}</span>
+                        <p class="text-sm font-semibold text-zinc-900 truncate">{{ $act['titulo'] }}</p>
+                        <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed line-clamp-1">{{ $act['descripcion'] }}</p>
                     </div>
+                    <span class="text-[11px] font-medium text-zinc-400 shrink-0 hidden sm:inline">{{ $act['fecha'] ?: 'Reciente' }}</span>
                 </div>
             @empty
-                <p class="text-sm text-zinc-400">Consultando movimientos recientes en la base de datos...</p>
+                <p class="py-4 text-sm text-zinc-400">Consultando movimientos recientes en la base de datos...</p>
             @endforelse
         </div>
     </div>
 
-    {{-- TABLA GUÍA DE USUARIOS ACTIVOS (12 COLUMNAS — CONECTADA A public.vw_usuarios) --}}
+    {{-- TABLA GUÍA DE USUARIOS ACTIVOS (12 cols) --}}
     @component('components.contenedor_tabla', [
         'contenedorClase' => 'col-span-full',
         'icono' => 'users',
-        'iconoClase' => 'rounded-xl bg-marca-100 text-marca-800',
         'titulo' => 'Guía de Usuarios Activos <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Cuentas consultadas directamente desde la base de datos',
         'mostrarRefrescar' => false,
@@ -224,7 +311,7 @@
                     type="button"
                     id="btn-ver-usuarios"
                     role="menuitem"
-                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-zinc-900 hover:bg-marca-50/70 rounded-lg transition-colors duration-140 cursor-pointer"
                 >
                     <i data-lucide="users" class="h-4 w-4 text-marca shrink-0" aria-hidden="true"></i>
                     <span>Ver todos</span>
@@ -232,42 +319,43 @@
             @endcomponent
         @endslot
         <table class="w-full text-sm text-left">
-            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+            <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-600">
                 <tr>
-                    <th class="px-5 sm:px-6 py-3.5 sm:py-4">Usuario</th>
-                    <th class="px-5 sm:px-6 py-3.5 sm:py-4">Rol</th>
-                    <th class="px-5 sm:px-6 py-3.5 sm:py-4">Departamento</th>
-                    <th class="px-5 sm:px-6 py-3.5 sm:py-4">Estado</th>
+                    <th class="px-5 sm:px-6 py-3.5 border-b border-marca-100">Usuario</th>
+                    <th class="px-5 sm:px-6 py-3.5 border-b border-marca-100">Rol</th>
+                    <th class="px-5 sm:px-6 py-3.5 border-b border-marca-100">Departamento</th>
+                    <th class="px-5 sm:px-6 py-3.5 border-b border-marca-100">Estado</th>
                 </tr>
             </thead>
             <tbody id="inicio-tabla-usuarios" class="divide-y divide-slate-100 text-zinc-700">
                 @forelse ($usuarios_activos ?? [] as $usuarioItem)
-                    <tr class="transition-colors hover:bg-slate-50">
-                        <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
+                    <tr class="transition-colors duration-140 hover:bg-marca-50/45">
+                        <td class="px-5 sm:px-6 py-3.5 whitespace-nowrap">
                             <div class="flex items-start gap-3 min-w-56">
                                 <img
-                                    src="{{ $usuarioItem['foto_url'] ?? '/assets/icons/usuarioPrueba.webp' }}"
+                                    src="{{ $usuarioItem['foto_url'] ?? '/assets/icons/avatar_default.svg' }}"
                                     alt="Foto de {{ $usuarioItem['nombre_mostrar'] }}"
                                     loading="lazy"
-                                    onerror="this.onerror=null;this.src='/assets/icons/usuarioPrueba.webp';"
-                                    class="h-9 w-9 rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
+                                    decoding="async"
+                                    onerror="this.onerror=null;this.src='/assets/icons/avatar_default.svg';"
+                                    class="h-9 w-9 rounded-full object-cover object-top bg-marca-50 shrink-0"
                                 />
                                 <div class="min-w-0">
                                     <span class="block font-semibold text-zinc-900">{{ $usuarioItem['nombre_mostrar'] }}</span>
                                     @if (!empty($usuarioItem['cedula']))
-                                        <span class="block text-sm text-zinc-700 whitespace-nowrap">{{ $usuarioItem['cedula'] }}</span>
+                                        <span class="block text-xs text-zinc-500 whitespace-nowrap tabular-nums">{{ $usuarioItem['cedula'] }}</span>
                                     @endif
                                     @if (!empty($usuarioItem['nivel_academico']))
                                         <div class="mt-1">
-                                            <span class="inline-flex items-center rounded-full bg-marca px-2.5 py-0.5 text-xs font-semibold text-white">{{ $usuarioItem['nivel_academico'] }}</span>
+                                            <span class="inline-flex items-center rounded-md bg-marca px-2.5 py-0.5 text-[11px] font-semibold text-white">{{ $usuarioItem['nivel_academico'] }}</span>
                                         </div>
                                     @endif
                                 </div>
                             </div>
                         </td>
-                        <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">{{ $usuarioItem['rol'] }}</td>
-                        <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-zinc-600">{{ $usuarioItem['departamento'] }}</td>
-                        <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
+                        <td class="px-5 sm:px-6 py-3.5 whitespace-nowrap">{{ $usuarioItem['rol'] }}</td>
+                        <td class="px-5 sm:px-6 py-3.5 whitespace-nowrap text-zinc-600">{{ $usuarioItem['departamento'] }}</td>
+                        <td class="px-5 sm:px-6 py-3.5 whitespace-nowrap">
                             @component('components.badge_estatus', [
                                 'estatus' => !empty($usuarioItem['activo']) ? 'Activo' : 'Inactivo',
                                 'estatusActual' => !empty($usuarioItem['activo']) ? 1 : 0,

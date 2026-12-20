@@ -14,6 +14,13 @@
       "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
       "sourceType": "github"
     },
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
     "eloquent-best-practices": {
       "commit": "8868214ee3fe0eee4e865dd07dbb9832a05b6ddc",
       "computedHash": "a6a7170082bdc9ade22ff0942a217cd38f76fedd928912efe9736f0a1779088f",
@@ -47,6 +54,13 @@
       "computedHash": "b8ccdb95dc3b22c566cc13b765d38b40a802bfed605c5fa07c8566ef7c3c9d27",
       "skillPath": "skills/laravel-database-optimization/SKILL.md",
       "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
+    "playwright-skill": {
+      "commit": "dd47a6a023e249eb1b36e9e943eab89d0900865d",
+      "computedHash": "11a5e9fbfdb24afdd7f7a682711f68a9caa6be91b70d8531e578fdce438e0fad",
+      "skillPath": "skills/playwright-skill/SKILL.md",
+      "source": "lackeyjb/playwright-skill",
       "sourceType": "github"
     },
     "token-efficiency": {

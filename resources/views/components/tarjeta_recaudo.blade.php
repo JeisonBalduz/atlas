@@ -56,13 +56,13 @@
                     data-tipo-documento="{{ $tipoId }}"
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    class="{{ $claseInput ?? 'atlas-doc-input' }} w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 outline-none transition duration-200 focus:border-black focus:ring-2 focus:ring-black focus:ring-offset-2 file:mr-2.5 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800 cursor-pointer" />
+                    class="{{ $claseInput ?? 'atlas-doc-input' }} w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-2.5 py-1.5 text-xs text-zinc-700 outline-none transition-[background-color,border-color,box-shadow] duration-240 ease-(--ease-atlas-tactile) hover:border-slate-300 focus:bg-white focus:border-marca-500 focus:ring-2 focus:ring-marca-500/20 file:mr-2.5 file:rounded-lg file:border-0 file:bg-grafito-950 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white file:transition-colors file:duration-200 hover:file:bg-marca cursor-pointer" />
             </div>
 
             @if ($permitirSubidaDirecta)
                 <button type="button"
                     data-subir-documento-directo="{{ $tipoId }}"
-                    class="hidden w-full items-center justify-center gap-1.5 rounded-lg bg-marca px-3 py-1.5 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    class="hidden w-full items-center justify-center gap-1.5 rounded-xl bg-marca px-3 py-1.5 text-xs font-semibold text-white shadow-atlas-card transition-[transform,background-color] duration-200 ease-(--ease-atlas-tactile) hover:bg-marca-700 hover:-translate-y-0.5 active:scale-[0.975] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                     <i data-lucide="upload-cloud" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     <span>{{ $cargado ? 'Actualizar vigencia ahora' : 'Cargar documento ahora' }}</span>
                 </button>

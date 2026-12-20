@@ -4,7 +4,7 @@
 
 @section('main_class',
     'ml-64 transition-[margin] duration-300 flex-1 h-screen overflow-y-auto px-6 md:px-10 pb-12 pt-6
-    bg-slate-50') {{-- CSS DE LA ETIQUETA MAIN --}}
+   ') {{-- CSS DE LA ETIQUETA MAIN --}}
 
 @section('menu_lateral'){{-- CARGAR HTML EN ESTE APARTADO --}}
     @include('layouts.menu_lateral'){{-- CARGAR SIDERBAR --}}
@@ -155,7 +155,7 @@
                         </div>
                         <p id="edad-ayuda" class="text-xs text-zinc-500 mt-1">La edad se calcula con la fecha de nacimiento</p>
                         <p id="edad-error"
-                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                            role="alert">
                         </p>
                     </div>
@@ -281,7 +281,7 @@
                             />
                         </div>
                         <p id="fechaing3-error"
-                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-all duration-200"
+                           class="input-error-msg hidden text-xs font-medium text-red-600 mt-1 transition-[transform,background-color,border-color,color,opacity] duration-200"
                            role="alert">
                         </p>
                     </div>
@@ -379,14 +379,14 @@
         {{-- Navegación entre pasos --}}
         <footer class="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
             <button type="button" data-step-prev
-                class="flex w-full items-center justify-center rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
+                class="flex w-full items-center justify-center rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
                 Anterior
             </button>
 
             <span data-step-counter class="text-sm text-zinc-500" aria-live="polite"></span>
 
             <button type="button" data-step-next
-                class="flex w-full items-center justify-center rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-all duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
+                class="flex w-full items-center justify-center rounded-lg bg-marca px-4 py-2.5 text-sm font-medium text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 sm:w-auto cursor-pointer">
                 <span data-step-next-label>Siguiente</span>
             </button>
         </footer>

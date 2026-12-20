@@ -111,16 +111,19 @@ const renderFilaUsuario = (usuario) => {
   `;
 };
 
-const renderItemActividad = (item) => `
-  <div class="flex items-start gap-4">
-    <div class="w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center shrink-0 mt-0.5 text-zinc-700">
+const renderItemActividad = (item, indice = 0) => `
+  <div class="flex items-center gap-3.5 py-3 first:pt-1 last:pb-0">
+    <span class="font-display text-xs font-bold text-marca/60 tabular-nums w-6 shrink-0">
+      ${String(indice + 1).padStart(2, '0')}
+    </span>
+    <div class="w-9 h-9 rounded-full bg-marca-50 flex items-center justify-center shrink-0 text-marca">
       <i data-lucide="${item.icono || 'activity'}" class="w-4 h-4"></i>
     </div>
     <div class="min-w-0 flex-1">
-      <p class="text-sm font-bold text-zinc-900">${item.titulo}</p>
-      <p class="text-xs text-zinc-500 font-medium mt-0.5">${item.descripcion}</p>
-      <span class="text-[11px] font-semibold text-zinc-400 mt-1 block">${item.fecha ? formatearFecha(item.fecha) : 'Reciente'}</span>
+      <p class="text-sm font-semibold text-zinc-900 truncate">${item.titulo}</p>
+      <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed line-clamp-1">${item.descripcion}</p>
     </div>
+    <span class="text-[11px] font-medium text-zinc-400 shrink-0 hidden sm:inline">${item.fecha ? formatearFecha(item.fecha) : 'Reciente'}</span>
   </div>
 `;
 
