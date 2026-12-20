@@ -14,6 +14,13 @@
       "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
       "sourceType": "github"
     },
+    "eloquent-best-practices": {
+      "commit": "8868214ee3fe0eee4e865dd07dbb9832a05b6ddc",
+      "computedHash": "a6a7170082bdc9ade22ff0942a217cd38f76fedd928912efe9736f0a1779088f",
+      "skillPath": "skills/eloquent-best-practices/SKILL.md",
+      "source": "iSerter/laravel-claude-agents",
+      "sourceType": "github"
+    },
     "emil-design-eng": {
       "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
       "computedHash": "04a0079d8c7ffa2223872da7ec4422608ceefa5e07b714355ed9b7000c028b3d",
@@ -33,6 +40,13 @@
       "computedHash": "3a6263db7692f53f1718bc95e68cedbcd11dabf0f74aca07da1031d5ea204a93",
       "skillPath": "skills/improve-animations/SKILL.md",
       "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "laravel-database-optimization": {
+      "commit": "32be4a4af7dffd7d72fca365578d44a0d6b4e5f5",
+      "computedHash": "b8ccdb95dc3b22c566cc13b765d38b40a802bfed605c5fa07c8566ef7c3c9d27",
+      "skillPath": "skills/laravel-database-optimization/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
       "sourceType": "github"
     },
     "token-efficiency": {

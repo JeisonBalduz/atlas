@@ -2,7 +2,7 @@
 
 Este documento describe qué hace y para qué sirve cada **skill** instalada en este proyecto (`.agents/skills/`) y a nivel global (`~/.agents/skills/`).
 
-**Total:** 23 skills en el proyecto + 1 skill global = **24 skills**.
+**Total:** 25 skills en el proyecto + 1 skill global = **26 skills**.
 
 ---
 
@@ -38,6 +38,8 @@ Este documento describe qué hace y para qué sirve cada **skill** instalada en 
 |---|---|---|
 | **`php-pro`** | Proyecto | Buenas prácticas de PHP moderno (8.3+): tipado estricto, PHPStan nivel 9, estándares PSR, controladores, middleware, migraciones, pruebas PHPUnit/Pest, DTOs, Value Objects, inyección de dependencias y APIs REST/GraphQL. |
 | **`postgres`** | Proyecto | Optimización y funciones avanzadas de PostgreSQL: análisis con `EXPLAIN`, operaciones `JSONB`, extensiones, replicación, ajuste de `VACUUM` y monitoreo de rendimiento. |
+| **`eloquent-best-practices`** | Proyecto | Buenas prácticas para **Eloquent ORM** (`illuminate/database`): carga ansiosa (*eager loading*) para evitar N+1, selección mínima de columnas, manejo de relaciones y optimización de consultas. *Fuente: `iserter/laravel-claude-agents` (1.3K installs, Safe / Low Risk).* |
+| **`laravel-database-optimization`** | Proyecto | Guía completa (33 reglas en 9 categorías, Laravel 13 / `illuminate/database` 13.x) para optimización de base de datos: indexado, paginación eficiente, caché, transacciones, migraciones y depuración de consultas lentas. *Fuente: `asyrafhussin/agent-skills` (1.3K installs, Safe / Low Risk).* |
 | **`programador-full-stack`** | Proyecto | Actúa como ingeniero/arquitecto Full Stack senior para arquitectura de software, diagramas UML, diseño SQL, frontend, backend, DevOps/CI-CD y pruebas, aplicando **SOLID**, **DRY** y Arquitectura Limpia. |
 
 ---
