@@ -17,10 +17,6 @@
     {{-- Cabecera --}}
     <header class="col-span-full flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
         <div>
-            <span class="inline-flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1 text-xs font-semibold text-white mb-2.5">
-                <i data-lucide="palette" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                Apariencia del entorno
-            </span>
             <h1 data-animar-texto class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
                 Configuración de Apariencia
             </h1>
@@ -34,13 +30,10 @@
     <section class="col-span-full lg:col-span-8 rounded-2xl bg-white p-5 sm:p-6 shadow-atlas-card">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
             <div>
-                <h2 class="font-display text-base sm:text-lg font-bold text-zinc-900">Tema del Menú Lateral (Sidebar)</h2>
-                <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">Selecciona cómo prefieres visualizar la barra de navegación izquierda.</p>
+                <h2 class="text-base sm:text-lg font-semibold leading-snug text-zinc-900">Tema del Menú Lateral</h2>
+                <p class="text-xs sm:text-sm text-zinc-500 mt-1">Selecciona cómo prefieres visualizar la barra de navegación izquierda.</p>
             </div>
-            <span class="inline-flex items-center gap-1.5 rounded-md bg-grafito-800 px-2.5 py-1 text-xs font-semibold text-white">
-                <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-white" aria-hidden="true"></i>
-                Guardado en este navegador
-            </span>
+            <span class="text-xs font-medium text-zinc-500">Guardado en este navegador</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -46,7 +46,12 @@
                     <div class="flex items-center justify-between py-3 border-b border-zinc-50">
                         <span class="text-sm font-medium text-zinc-500">Usuario autenticado</span>
                         <div class="flex items-center gap-2 sm:gap-3 text-right">
-                            <img class="w-6 h-6 rounded-full shrink-0 hidden sm:block object-cover" src="/assets/icons/avatar_default.svg" alt="Avatar de usuario">
+                            @php
+                                $nombrePerm = trim((string) ($usuario->username ?? $usuario->nombre_usuario ?? 'U'));
+                                $partesPerm = preg_split('/\s+/', $nombrePerm, -1, PREG_SPLIT_NO_EMPTY) ?: ['U'];
+                                $inicialesPerm = strtoupper(mb_substr($partesPerm[0], 0, 1) . (isset($partesPerm[1]) ? mb_substr($partesPerm[1], 0, 1) : mb_substr($partesPerm[0], 1, 1)));
+                            @endphp
+                            <span class="hidden sm:inline-flex w-6 h-6 rounded-full shrink-0 items-center justify-center bg-marca text-[10px] font-bold text-white" aria-hidden="true">{{ $inicialesPerm !== '' ? $inicialesPerm : 'U' }}</span>
                             <span class="text-sm font-medium text-zinc-900">{{ $usuario->username ?? 'Usuario' }}</span>
                         </div>
                     </div>

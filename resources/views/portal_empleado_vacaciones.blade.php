@@ -22,14 +22,14 @@
 
     {{-- Card 1 Negra (Bento Hero) --}}
     <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="palmtree" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Mi Portal <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Mi Portal <span class="font-bold text-red-500">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Mis Vacaciones</h1>
             <p class="text-sm text-slate-300">Consulta tu saldo de días hábiles, revisa tus períodos acumulados y solicita tus vacaciones.</p>

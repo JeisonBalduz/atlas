@@ -23,23 +23,17 @@
 
     {{-- Card 1 Negra: Ficha Institucional (solo lectura) --}}
     <header class="atlas-bento-card col-span-full lg:col-span-8 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="user-circle" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Expediente Personal <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Expediente Personal <span class="font-bold text-red-500">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">{{ $val($p['nombre_completo'] ?? ($usuario->username ?? 'Empleado')) }}</h1>
             <p class="text-sm text-slate-300">{{ $val($p['cedula'] ?? '') }} · Código: {{ $val($p['codigo_empleado'] ?? '') }}</p>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-zinc-800">
-            <div><p class="text-zinc-500">Cargo</p><p class="font-semibold text-white">{{ $val($p['cargo'] ?? '') }}</p></div>
-            <div><p class="text-zinc-500">Estatus Laboral</p><p class="font-semibold text-white">{{ $val($p['estatus'] ?? '') }}</p></div>
-            <div><p class="text-zinc-500">Departamento</p><p class="font-semibold text-white">{{ $val($p['departamento'] ?? '') }}</p></div>
-            <div><p class="text-zinc-500">Sede / Centro</p><p class="font-semibold text-white">{{ $val($p['dependencia'] ?? '') }}</p></div>
         </div>
     </div>
     </header>

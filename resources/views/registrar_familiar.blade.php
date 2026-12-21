@@ -21,14 +21,14 @@
 
     {{-- Cabecera con enlace de retorno --}}
     <header class="atlas-bento-card col-span-full relative z-30">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="user-plus" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between h-full">
             <div class="space-y-1.5">
-                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                    <span>Carga Familiar <span class="text-red-400 font-bold">INCES</span></span>
+                <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                    <span>Carga Familiar <span class="font-bold text-red-500">INCES</span></span>
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registrar Familiar</h1>
                 <p class="text-sm text-slate-300">Asocia una nueva carga familiar a un empleado titular con sus datos de filiación.</p>

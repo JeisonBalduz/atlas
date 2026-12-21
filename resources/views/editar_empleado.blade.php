@@ -45,14 +45,14 @@
 
         {{-- Card 1 (Bento Hero Oscura): Cabecera con retorno al listado de empleados --}}
         <header class="atlas-bento-card col-span-full lg:col-span-8 relative z-30">
-            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+            <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
             <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
                 <i data-lucide="user-pen" class="w-5 h-5" aria-hidden="true"></i>
             </div>
             <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 sm:flex-row sm:items-center h-full">
                 <div class="space-y-1.5">
-                    <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                        <span>Actualización de Expediente <span class="text-red-400 font-bold">INCES</span></span>
+                    <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                        <span>Actualización de Expediente <span class="font-bold text-red-500">INCES</span></span>
                     </span>
                     <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Editar Empleado</h1>
                     <p id="subtitulo-editar-empleado" class="text-sm text-slate-300">
@@ -466,21 +466,24 @@
 </section>
 
         {{-- Sección 4: Múltiples Teléfonos de Contacto + Único Teléfono de Emergencia --}}
-        <section class="col-span-full md:col-span-5 rounded-2xl bg-white shadow-atlas-card p-6 flex flex-col justify-between gap-5">
-            <div class="space-y-4">
-                <header class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg font-semibold text-zinc-900">Teléfonos de Contacto</h2>
-                        <p class="text-sm text-zinc-500">Agrega uno o varios números; solo uno puede ser de emergencia.</p>
+        <section class="col-span-full md:col-span-5 rounded-2xl bg-white shadow-atlas-card flex flex-col justify-between gap-5">
+            <div>
+                <header class="relative z-40 flex flex-col gap-3 rounded-t-2xl border-b border-slate-100 px-5 sm:px-6 pt-5 pb-4 sm:flex-row sm:items-start sm:justify-between sm:pr-0 sm:pt-0">
+                    <div class="sm:pt-5">
+                        <h2 class="text-base sm:text-lg font-semibold leading-snug text-zinc-900">Teléfonos de Contacto</h2>
+                        <p class="text-xs sm:text-[13px] leading-relaxed text-zinc-500 mt-1">Agrega uno o varios números; solo uno puede ser de emergencia.</p>
                     </div>
-                    <button type="button"
-                        id="btn-agregar-telefono"
-                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-marca-700 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
-                        Agregar teléfono
-                    </button>
+                    <div class="atlas-dock-tr shrink-0">
+                        <button type="button"
+                            id="btn-agregar-telefono"
+                            class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-marca px-3.5 py-2 text-xs font-semibold text-white shadow-atlas-card transition-[transform,background-color] duration-150 hover:bg-marca-700 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                            <i data-lucide="plus" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            <span>Agregar</span>
+                        </button>
+                    </div>
                 </header>
 
-                <div id="lista-telefonos-empleado" class="space-y-3">
+                <div id="lista-telefonos-empleado" class="p-5 sm:p-6 space-y-3">
                     @foreach ($listaTelefonos as $idx => $tel)
                         @php
                             $esEmergencia = !empty($tel['emergencia']);
@@ -533,7 +536,7 @@
                 </div>
             </div>
 
-            <p class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-zinc-500">
+            <p class="mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-zinc-500">
                 Selecciona la operadora e ingresa 7 dígitos. Solo un teléfono puede quedar como contacto de emergencia.
             </p>
 </section>

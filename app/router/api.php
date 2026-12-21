@@ -284,6 +284,16 @@ $router->group('/api', function (Router $router): void {
         ->addMiddleware(PermisosMidleware::alguno(['archivos.ver', 'archivos.crear']));
     $router->get('/archivos/empleado/@id:[0-9]+', [ArchivosController::class, 'empleado'])
         ->addMiddleware(PermisosMidleware::permiso('archivos.ver'));
+    $router->post('/archivos/carpetas', [ArchivosController::class, 'crearCarpeta'])
+        ->addMiddleware(PermisosMidleware::alguno(['archivos.crear', 'archivos.editar']));
+    $router->patch('/archivos/carpetas/@id:[0-9]+', [ArchivosController::class, 'actualizarCarpeta'])
+        ->addMiddleware(PermisosMidleware::permiso('archivos.editar'));
+    $router->delete('/archivos/carpetas/@id:[0-9]+', [ArchivosController::class, 'eliminarCarpeta'])
+        ->addMiddleware(PermisosMidleware::permiso('archivos.editar'));
+    $router->post('/archivos/agrupar', [ArchivosController::class, 'agruparEmpleados'])
+        ->addMiddleware(PermisosMidleware::alguno(['archivos.crear', 'archivos.editar']));
+    $router->patch('/archivos/documentos/@id:[0-9]+/mover', [ArchivosController::class, 'moverDocumento'])
+        ->addMiddleware(PermisosMidleware::permiso('archivos.editar'));
     $router->post('/documentos', [DocumentosController::class, 'subirDocumento'])
         ->addMiddleware(PermisosMidleware::alguno(['archivos.crear', 'registroEmpleado.editar', 'registroFamiliar.editar']));
     $router->post('/documentos/reemplazar/@id:[0-9]+', [DocumentosController::class, 'reemplazarDocumento'])

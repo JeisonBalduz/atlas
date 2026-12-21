@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Model\Personas;
 
 use App\Model\Catalogos\TipoDocumentosModel;
+use App\Model\Seguridad\UsuariosModel;
 use App\Model\Tramites\TramiteModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $tamano
  * @property string $formato
  * @property \Carbon\CarbonImmutable|null $fecha_subida
+ * @property int|null $carpeta_id
+ * @property int|null $subido_por_usuario_id
+ * @property int|null $actualizado_por_usuario_id
+ * @property \Carbon\CarbonImmutable|null $fecha_actualizacion
  */
 class DocumentosModel extends Model
 {
@@ -52,6 +57,10 @@ class DocumentosModel extends Model
         'tamano',
         'formato',
         'fecha_subida',
+        'carpeta_id',
+        'subido_por_usuario_id',
+        'actualizado_por_usuario_id',
+        'fecha_actualizacion',
     ];
 
     /** @var array<string, string> */
@@ -66,6 +75,10 @@ class DocumentosModel extends Model
         'tamano' => 'integer',
         'formato' => 'string',
         'fecha_subida' => 'immutable_datetime',
+        'carpeta_id' => 'integer',
+        'subido_por_usuario_id' => 'integer',
+        'actualizado_por_usuario_id' => 'integer',
+        'fecha_actualizacion' => 'immutable_datetime',
     ];
 
     /**
@@ -82,6 +95,30 @@ class DocumentosModel extends Model
     public function persona(): BelongsTo
     {
         return $this->belongsTo(PersonasModel::class, 'persona_id', 'persona_id');
+    }
+
+    /**
+     * @return BelongsTo<CarpetaArchivoModel, $this>
+     */
+    public function carpeta(): BelongsTo
+    {
+        return $this->belongsTo(CarpetaArchivoModel::class, 'carpeta_id', 'carpeta_id');
+    }
+
+    /**
+     * @return BelongsTo<UsuariosModel, $this>
+     */
+    public function subidoPor(): BelongsTo
+    {
+        return $this->belongsTo(UsuariosModel::class, 'subido_por_usuario_id', 'usuario_id');
+    }
+
+    /**
+     * @return BelongsTo<UsuariosModel, $this>
+     */
+    public function actualizadoPor(): BelongsTo
+    {
+        return $this->belongsTo(UsuariosModel::class, 'actualizado_por_usuario_id', 'usuario_id');
     }
 
     /**

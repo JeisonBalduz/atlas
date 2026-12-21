@@ -114,6 +114,7 @@ const aplicarTemaSidebar = (tema) => {
   const esOscuro = tema !== 'light';
   const valorTema = esOscuro ? 'dark' : 'light';
 
+  document.documentElement.setAttribute('data-sidebar-theme', valorTema);
   sidebar?.setAttribute('data-theme', valorTema);
   sidebarBubble?.setAttribute('data-theme', valorTema);
 
@@ -239,6 +240,7 @@ let timerTransicionSidebar = null;
 
 const aplicarEstadoSidebar = (expandido) => {
   const estaExpandido = Boolean(expandido);
+  document.documentElement.setAttribute('data-sidebar-expanded', String(estaExpandido));
   sidebar?.setAttribute('data-expanded', String(estaExpandido));
   mainContent?.classList.toggle('ml-64', estaExpandido);
   mainContent?.classList.toggle('ml-20', !estaExpandido);
@@ -348,6 +350,14 @@ if (sidebar && mainContent && hamburgerBtn) {
   inicializarEstadoSidebar();
   inicializarTemaSidebar();
   resaltarRutaActiva();
+
+  // Reactivar transiciones solo después del primer pintado para eliminar flashes al cargar
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      document.documentElement.removeAttribute('data-sidebar-boot');
+    });
+  });
+
   hamburgerBtn.addEventListener('click', alternarSidebar);
 
   document.querySelectorAll('.menu-item-container').forEach((container) => {

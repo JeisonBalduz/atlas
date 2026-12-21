@@ -1,6 +1,6 @@
 <!-- SIDEBAR FLOTANTE TIPO CARD (Scroll contenido en <nav>, sin recorte en esquinas) -->
 <aside id="sidebar" data-expanded="true" data-theme="dark"
-    class="w-20 data-[expanded=true]:w-64 bg-white h-[calc(100vh-2rem)] fixed left-4 top-4 bottom-4 rounded-2xl flex flex-col py-5 z-50 overflow-hidden shadow-atlas">
+    class="w-20 data-[expanded=true]:w-64 h-[calc(100vh-2rem)] fixed left-4 top-4 bottom-4 rounded-2xl flex flex-col py-5 z-50 overflow-hidden shadow-atlas">
 
     <!-- Logo Header -->
     <div class="flex items-center h-10 px-5 mb-6 shrink-0">
@@ -393,8 +393,13 @@
     <!-- Avatar Usuario Abajo Expandible -->
     <div class="sidebar-footer w-full px-5 mt-4 pt-4 border-t border-slate-100 shrink-0">
         <div class="flex items-center w-full h-11 text-left group">
-            <div class="sidebar-avatar-ring w-10 h-10 overflow-hidden rounded-full shrink-0 bg-marca-50">
-                <img src="/assets/icons/avatar_default.svg" width="40" height="40" class="object-cover w-full h-full shrink-0" alt="Avatar de usuario">
+            @php
+                $nombreSidebar = trim((string) ($usuario->username ?? $usuario->empleado_nombre ?? $usuario->nombre_usuario ?? 'U'));
+                $partesSidebar = preg_split('/\s+/', $nombreSidebar, -1, PREG_SPLIT_NO_EMPTY) ?: ['U'];
+                $inicialesSidebar = strtoupper(mb_substr($partesSidebar[0], 0, 1) . (isset($partesSidebar[1]) ? mb_substr($partesSidebar[1], 0, 1) : mb_substr($partesSidebar[0], 1, 1)));
+            @endphp
+            <div class="sidebar-avatar-ring inline-flex w-10 h-10 shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white" aria-hidden="true">
+                {{ $inicialesSidebar !== '' ? $inicialesSidebar : 'U' }}
             </div>
             <div class="flex flex-col justify-center flex-1 ml-3 truncate sidebar-text">
                 <p class="sidebar-user-name text-sm font-semibold leading-tight text-slate-800 truncate">{{ $usuario->username ?? $usuario->empleado_nombre ?? $usuario->nombre_usuario ?? 'Usuario' }}</p>
@@ -417,24 +422,16 @@
 
 <script nonce="{{ $csp_nonce ?? '' }}">
     (function () {
-        try {
-            var tema = window.localStorage.getItem('atlas_sidebar_theme');
-            var valor = tema === 'light' ? 'light' : 'dark';
-            var sb = document.getElementById('sidebar');
-            var bb = document.getElementById('sidebar-bubble');
-            var main = document.getElementById('main-content');
-            if (sb) sb.setAttribute('data-theme', valor);
-            if (bb) bb.setAttribute('data-theme', valor);
-
-            var expandido = window.localStorage.getItem('atlas_sidebar_expanded');
-            if (expandido === 'false' && sb) {
-                sb.setAttribute('data-expanded', 'false');
-                if (main) {
-                    main.classList.remove('ml-64');
-                    main.classList.add('ml-20');
-                }
-            }
-        } catch (e) {}
+        var root = document.documentElement;
+        var tema = root.getAttribute('data-sidebar-theme') === 'light' ? 'light' : 'dark';
+        var expandido = root.getAttribute('data-sidebar-expanded') === 'false' ? 'false' : 'true';
+        var sb = document.getElementById('sidebar');
+        var bb = document.getElementById('sidebar-bubble');
+        if (sb) {
+            sb.setAttribute('data-theme', tema);
+            sb.setAttribute('data-expanded', expandido);
+        }
+        if (bb) bb.setAttribute('data-theme', tema);
     })();
 </script>
 

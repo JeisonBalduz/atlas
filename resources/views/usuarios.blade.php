@@ -21,14 +21,14 @@
 
     {{-- Card 1 (Hero Oscura): Bienvenida al módulo --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="user-cog" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Seguridad del Sistema <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Seguridad del Sistema <span class="font-bold text-red-500">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Gestión de Usuarios</h1>
             <p class="text-sm text-slate-300">Administra las cuentas de acceso del personal, asigna roles institucionales y personaliza los permisos por usuario</p>
@@ -77,6 +77,12 @@
         'subtitulo' => 'Busca por trabajador, cédula o usuario y filtra por estado.',
     ])
         @slot('acciones')
+            <div class="inline-flex items-center gap-1 rounded-lg bg-white p-0.5 shadow-atlas-card" role="group" aria-label="Filtrar por estado">
+                <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-md bg-marca px-2.5 py-1.5 text-xs font-semibold text-white transition-[transform,background-color,color] duration-150 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Todos</button>
+                <button type="button" data-filtro-estado="Activo" class="btn-filtro-usuario rounded-md px-2.5 py-1.5 text-xs font-semibold text-zinc-500 transition-[transform,background-color,color] duration-150 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Activos</button>
+                <button type="button" data-filtro-estado="Desactivado" class="btn-filtro-usuario rounded-md px-2.5 py-1.5 text-xs font-semibold text-zinc-500 transition-[transform,background-color,color] duration-150 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Desactivados</button>
+            </div>
+
             @component('components.dropdown_opciones', [
                 'id' => 'opciones-usuarios',
             ])
@@ -99,13 +105,6 @@
                 </button>
             @endcomponent
         @endslot
-        <div class="flex flex-wrap items-center justify-end gap-2.5 mb-4">
-            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por estado">
-                <button type="button" data-filtro-estado="todos" class="btn-filtro-usuario rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-[transform,background-color,border-color,color,opacity] duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
-                <button type="button" data-filtro-estado="Activo" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Activos</button>
-                <button type="button" data-filtro-estado="Desactivado" class="btn-filtro-usuario rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Desactivados</button>
-            </div>
-        </div>
 
         <table id="tabla-usuarios" class="w-full text-sm text-left">
             <thead class="text-xs font-semibold uppercase tracking-wider text-zinc-700">

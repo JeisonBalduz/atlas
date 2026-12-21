@@ -29,16 +29,16 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo HCM --}}
     <header class="atlas-bento-card col-span-full xl:col-span-4 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="heart-pulse" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Salud y Bienestar <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Salud y Bienestar <span class="font-bold text-red-500">INCES</span></span>
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Póliza HCM <span class="text-red-600">INCES</span></h1>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Póliza HCM <span class="text-red-500">INCES</span></h1>
             <p class="text-sm text-slate-300">Gestión integral de incorporaciones por lote, confirmaciones de Caracas, exclusiones y trazabilidad documental</p>
         </div>
     </div>
@@ -227,19 +227,6 @@
         'titulo' => 'Afiliados en Póliza HCM <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Consulta empleados titulares, carga familiar afiliada, estatus actual y trazabilidad de Caracas.',
     ])
-        @slot('acciones')
-            <div class="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    data-refrescar-tabla
-                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-50 hover:text-zinc-900 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer"
-                >
-                    <i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                    <span>Refrescar</span>
-                </button>
-            </div>
-        @endslot
-
         {{-- Filtros: Empleado, Parentesco/Tipo y Estatus --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
             <div>

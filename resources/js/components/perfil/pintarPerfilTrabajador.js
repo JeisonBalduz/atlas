@@ -1,5 +1,5 @@
 import { crearBadgeEstatus } from '/js/components/badge/crearBadgeEstatus.js';
-import { FOTO_TRABAJADOR_FALLBACK } from '/js/utils/html.js';
+import { obtenerIniciales } from '/js/utils/html.js';
 
 /**
  * Rellena cualquier instancia de `components/perfil_trabajador_card.blade.php`
@@ -14,6 +14,7 @@ export const pintarPerfilTrabajador = (perfil, opciones = {}) => {
   if (!perfil || !tarjeta) return;
 
   const nodoFoto = document.getElementById(`${prefijo}-foto`);
+  const nodoIniciales = document.getElementById(`${prefijo}-iniciales`);
   const nodoNombre = document.getElementById(`${prefijo}-nombre`);
   const nodoCedula = document.getElementById(`${prefijo}-cedula`);
   const nodoCargo = document.getElementById(`${prefijo}-cargo`);
@@ -26,14 +27,30 @@ export const pintarPerfilTrabajador = (perfil, opciones = {}) => {
     `${perfil.nombres || ''} ${perfil.apellidos || ''}`.trim() ||
     'Trabajador';
 
+  if (nodoIniciales) {
+    nodoIniciales.textContent = obtenerIniciales(
+      perfil.nombres || nombreCompleto,
+      perfil.apellidos || '',
+      'TR',
+    );
+  }
+
   if (nodoFoto) {
-    nodoFoto.onerror = () => {
+    const fotoUrl = String(perfil.foto_url || '').trim();
+    if (fotoUrl !== '') {
+      nodoFoto.onerror = () => {
+        nodoFoto.onerror = null;
+        nodoFoto.removeAttribute('src');
+        nodoFoto.classList.add('hidden');
+      };
+      nodoFoto.src = fotoUrl;
+      nodoFoto.alt = `Foto de ${nombreCompleto}`;
+      nodoFoto.classList.remove('hidden');
+    } else {
       nodoFoto.onerror = null;
-      nodoFoto.src = FOTO_TRABAJADOR_FALLBACK;
-    };
-    nodoFoto.src = perfil.foto_url || FOTO_TRABAJADOR_FALLBACK;
-    nodoFoto.alt = `Foto de ${nombreCompleto}`;
-    nodoFoto.classList.remove('hidden');
+      nodoFoto.removeAttribute('src');
+      nodoFoto.classList.add('hidden');
+    }
   }
 
   if (nodoNombre) nodoNombre.textContent = nombreCompleto;

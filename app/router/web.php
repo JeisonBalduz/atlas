@@ -182,6 +182,12 @@ $router->get('/ficha-tecnica', [FichaTecnicaController::class, 'render'])
 $router->get('/archivos', [ArchivosController::class, 'render'])
     ->addMiddleware(SesionMiddleware::class)
     ->addMiddleware(PermisosMidleware::permiso('archivos.ver'));
+$router->get('/archivos/empleado/@id:[0-9]+', [ArchivosController::class, 'renderEmpleado'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('archivos.ver'));
+$router->get('/archivos/empleado/@id:[0-9]+/zip', [ArchivosController::class, 'descargarZipEmpleado'])
+    ->addMiddleware(SesionMiddleware::class)
+    ->addMiddleware(PermisosMidleware::permiso('archivos.ver'));
 
 $router->get('/documentos/@id:[0-9]+', [DocumentosController::class, 'descargarDocumento'])
     ->addMiddleware(SesionMiddleware::class)

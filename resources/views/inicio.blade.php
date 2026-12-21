@@ -36,7 +36,7 @@
     {{-- FILA 1: BIENVENIDA ESCULPIDA (8 cols) + NÓMINA ACTIVA ESCULPIDA (4 cols) --}}
     <div id="welcome-card" class="atlas-bento-card col-span-full lg:col-span-8 relative min-h-56">
         <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden">
-            <div id="welcome-gradient" class="absolute inset-0 bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950"></div>
+            <div id="welcome-gradient" class="absolute inset-0 bg-grafito-950"></div>
             <img id="welcome-img"
                 src="/assets/img/inicio__inces.webp"
                 alt=""
@@ -55,8 +55,8 @@
 
         <div class="relative z-10 flex flex-col justify-between h-full p-6 sm:p-8 pr-14 sm:pr-16 max-w-2xl">
             <div>
-                <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 mb-4 text-xs font-semibold uppercase tracking-wider text-white">
-                    <span>Talento Humano&nbsp;<span class="text-red-400 font-bold">INCES</span></span>
+                <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 mb-4 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                    <span>Talento Humano <span class="font-bold text-red-500">INCES</span></span>
                 </span>
                 <h2 id="welcome-title" data-animar-texto class="font-display mb-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-white">
                     Bienvenido al entorno Atlas, {{ $usuario->username ?? 'Usuario' }}
@@ -80,7 +80,7 @@
         </div>
 
         <div class="relative z-10 flex flex-col justify-between h-full p-6 sm:p-7 text-white">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
                 Personal activo
             </span>
             <div class="mt-6">
@@ -317,14 +317,24 @@
                     <tr class="transition-colors duration-140 hover:bg-marca-50/45">
                         <td class="px-5 sm:px-6 py-3.5 whitespace-nowrap">
                             <div class="flex items-start gap-3 min-w-56">
-                                <img
-                                    src="{{ $usuarioItem['foto_url'] ?? '/assets/icons/avatar_default.svg' }}"
-                                    alt="Foto de {{ $usuarioItem['nombre_mostrar'] }}"
-                                    loading="lazy"
-                                    decoding="async"
-                                    onerror="this.onerror=null;this.src='/assets/icons/avatar_default.svg';"
-                                    class="h-9 w-9 rounded-full object-cover object-top bg-marca-50 shrink-0"
-                                />
+                                @php
+                                    $nombreUsr = trim((string) ($usuarioItem['nombre_mostrar'] ?? 'U'));
+                                    $partesUsr = preg_split('/\s+/', $nombreUsr, -1, PREG_SPLIT_NO_EMPTY) ?: ['U'];
+                                    $inicialesUsr = strtoupper(mb_substr($partesUsr[0], 0, 1) . (isset($partesUsr[1]) ? mb_substr($partesUsr[1], 0, 1) : mb_substr($partesUsr[0], 1, 1)));
+                                @endphp
+                                <span class="relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-marca text-xs font-bold text-white shadow-atlas-card">
+                                    <span aria-hidden="true">{{ $inicialesUsr !== '' ? $inicialesUsr : 'U' }}</span>
+                                    @if (!empty($usuarioItem['foto_url']))
+                                        <img
+                                            src="{{ $usuarioItem['foto_url'] }}"
+                                            alt="Foto de {{ $usuarioItem['nombre_mostrar'] }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.remove();"
+                                            class="absolute inset-0 h-full w-full rounded-full object-cover object-top"
+                                        />
+                                    @endif
+                                </span>
                                 <div class="min-w-0">
                                     <span class="block font-semibold text-zinc-900">{{ $usuarioItem['nombre_mostrar'] }}</span>
                                     @if (!empty($usuarioItem['cedula']))

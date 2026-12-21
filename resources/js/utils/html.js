@@ -1,4 +1,4 @@
-export const FOTO_TRABAJADOR_FALLBACK = '/assets/icons/avatar_default.svg';
+export const FOTO_TRABAJADOR_FALLBACK = '';
 
 /**
  * Escapa caracteres especiales para inserción segura en HTML dinámico.
@@ -20,7 +20,7 @@ export const escaparHtml = (texto) =>
  */
 export const construirUrlFotoCedula = (cedula) => {
   const digitos = String(cedula ?? '').replace(/\D+/g, '');
-  return digitos ? `/photo/${digitos}.webp` : FOTO_TRABAJADOR_FALLBACK;
+  return digitos ? `/photo/${digitos}.webp` : '';
 };
 
 /**
@@ -46,29 +46,39 @@ export const obtenerIniciales = (nombres, apellidos = '', fallback = 'TR') => {
 };
 
 /**
- * Renderiza una foto circular de trabajador con fallback automático si falla la carga.
- * @param {{ src?: string|null, cedula?: string|number|null, nombre?: string, claseTamano?: string }} [opciones]
+ * Renderiza una foto circular de trabajador con fallback a círculo azul color marca e iniciales.
+ * @param {{ src?: string|null, cedula?: string|number|null, nombre?: string, apellido?: string, claseTamano?: string }} [opciones]
  * @returns {string}
  */
 export const renderAvatarCircular = ({
   src = null,
   cedula = null,
   nombre = 'Trabajador',
+  apellido = '',
   claseTamano = 'h-10 w-10',
 } = {}) => {
-  const rutaResuelta = src || (cedula ? construirUrlFotoCedula(cedula) : FOTO_TRABAJADOR_FALLBACK);
-  const urlSegura = escaparHtml(rutaResuelta);
+  const rutaResuelta = src || (cedula ? construirUrlFotoCedula(cedula) : '');
+  const iniciales = escaparHtml(obtenerIniciales(nombre, apellido, 'TR'));
   const nombreSeguro = escaparHtml(nombre || 'Trabajador');
 
+  if (!rutaResuelta) {
+    return `<span class="inline-flex ${claseTamano} shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white shadow-atlas-card" aria-hidden="true">${iniciales}</span>`;
+  }
+
+  const urlSegura = escaparHtml(rutaResuelta);
+
   return `
-    <img
-      src="${urlSegura}"
-      alt="Foto de ${nombreSeguro}"
-      loading="lazy"
-      decoding="async"
-      onerror="this.onerror=null;this.src='${FOTO_TRABAJADOR_FALLBACK}';"
-      class="${claseTamano} rounded-full object-cover object-top bg-marca-50 shrink-0"
-    />
+    <span class="relative inline-flex ${claseTamano} shrink-0 items-center justify-center overflow-hidden rounded-full bg-marca text-xs font-bold text-white shadow-atlas-card">
+      <span aria-hidden="true">${iniciales}</span>
+      <img
+        src="${urlSegura}"
+        alt="Foto de ${nombreSeguro}"
+        loading="lazy"
+        decoding="async"
+        onerror="this.remove();"
+        class="absolute inset-0 h-full w-full rounded-full object-cover object-top"
+      />
+    </span>
   `;
 };
 
@@ -84,11 +94,11 @@ export const renderAvatarInicialesFamiliar = ({
   fallback = 'FM',
 } = {}) => {
   const iniciales = escaparHtml(obtenerIniciales(nombre, apellido, fallback));
-  return `<span class="inline-flex ${claseTamano} shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white shadow-[0_15px_30px_rgba(0,0,0,0.05)]" aria-hidden="true">${iniciales}</span>`;
+  return `<span class="inline-flex ${claseTamano} shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white shadow-atlas-card" aria-hidden="true">${iniciales}</span>`;
 };
 
 /**
- * Renderiza avatar circular de trabajador (`/photo/{cedula}.webp` con fallback) o círculo de iniciales si es familiar.
+ * Renderiza avatar circular de trabajador (`/photo/{cedula}.webp` con fallback a iniciales en círculo marca) o círculo de iniciales si es familiar.
  * @param {{ esFamiliar?: boolean, src?: string|null, tieneFotoUrlExplicita?: boolean, cedula?: string|number|null, nombre?: string, apellido?: string, claseTamano?: string }} [opciones]
  * @returns {string}
  */
@@ -104,11 +114,12 @@ export const renderAvatarPersona = ({
   if (esFamiliar) {
     return renderAvatarInicialesFamiliar({ nombre, apellido, claseTamano });
   }
-  const srcEfectivo = tieneFotoUrlExplicita ? (src || FOTO_TRABAJADOR_FALLBACK) : src;
+  const srcEfectivo = tieneFotoUrlExplicita ? (src || '') : src;
   return renderAvatarCircular({
     src: srcEfectivo,
     cedula: tieneFotoUrlExplicita ? null : cedula,
     nombre,
+    apellido,
     claseTamano,
   });
 };

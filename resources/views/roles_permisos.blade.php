@@ -21,14 +21,14 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera de Roles y Permisos --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="key-round" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Matriz RBAC <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Matriz RBAC <span class="font-bold text-red-500">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Roles y Permisos</h1>
             <p class="text-sm text-slate-300">Administra los roles institucionales y define qué permisos puede ejecutar cada perfil</p>
@@ -114,27 +114,28 @@
     @endcomponent
 
     {{-- Bloque 2: Matriz de permisos del rol seleccionado (7 columnas) --}}
-    <section class="col-span-full lg:col-span-7 rounded-2xl bg-white shadow-atlas-card p-6 flex flex-col justify-between gap-5">
+    <section class="col-span-full lg:col-span-7 rounded-2xl bg-white shadow-atlas-card flex flex-col justify-between">
         <form id="formulario-permisos-rol"
             data-catalogo-permisos="{{ htmlspecialchars(json_encode($catalogo_permisos ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') }}"
-            class="space-y-5"
+            class="flex flex-col h-full justify-between"
             novalidate>
-            <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div>
-                    <h2 id="titulo-matriz-rol" class="text-lg font-semibold text-zinc-900">Permisos del Rol</h2>
-                    <p id="subtitulo-matriz-rol" class="text-sm text-zinc-500">Selecciona un rol en la tabla izquierda para editar sus permisos ejecutables.</p>
+            <header class="relative z-40 flex flex-col gap-3 rounded-t-2xl border-b border-slate-100 px-5 sm:px-6 pt-5 pb-4 sm:flex-row sm:items-start sm:justify-between sm:pr-0 sm:pt-0">
+                <div class="sm:pt-5">
+                    <h2 id="titulo-matriz-rol" class="text-base sm:text-lg font-semibold leading-snug text-zinc-900">Permisos del Rol</h2>
+                    <p id="subtitulo-matriz-rol" class="text-xs sm:text-[13px] leading-relaxed text-zinc-500 mt-1">Selecciona un rol en la tabla izquierda para editar sus permisos ejecutables.</p>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" id="btn-rol-marcar-todos" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                <div class="atlas-dock-tr shrink-0">
+                    <button type="button" id="btn-rol-marcar-todos" class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-atlas-card transition-[transform,background-color,color] duration-150 hover:bg-marca hover:text-white active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Todos
                     </button>
-                    <button type="button" id="btn-rol-desmarcar-todos" class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-[0_15px_30px_rgba(0,0,0,0.05)] transition-[transform,background-color,border-color,color,opacity] duration-200 hover:bg-slate-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
+                    <button type="button" id="btn-rol-desmarcar-todos" class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-atlas-card transition-[transform,background-color,color] duration-150 hover:bg-grafito-950 hover:text-white active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">
                         Ninguno
                     </button>
                 </div>
             </header>
 
+            <div class="px-5 sm:px-6 pt-5 space-y-5 flex-1">
             @component('components.alerta_formulario')
             @endcomponent
 
@@ -161,8 +162,9 @@
                     </article>
                 @endforeach
             </div>
+            </div>
 
-            <div class="atlas-dock-br-wrap -mx-6 -mb-6 mt-6 pt-2">
+            <div class="atlas-dock-br-wrap mt-6 pt-2">
             <footer class="atlas-dock-br">
                 <label class="flex items-center gap-2.5 text-xs font-medium text-zinc-700 cursor-pointer">
                     <input type="checkbox" id="sincronizar_usuarios" name="sincronizar_usuarios" checked class="h-4 w-4 rounded border-slate-300 text-marca focus:ring-marca-500" />

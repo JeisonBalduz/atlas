@@ -42,7 +42,9 @@ final class EloquentModelsTest extends TestCase
             'App\Model\Personas\FamiliaresModel' => ['familiares', 'familia_id', 3],
             'App\Model\Personas\TallaPersonasModel' => ['talla_personas', 'talla_persona_id', 1],
             'App\Model\Personas\TelefonoPersonasModel' => ['telefono_personas', 'telefono_id', 1],
-            'App\Model\Personas\DocumentosModel' => ['documentos', 'documentos_id', 3],
+            'App\Model\Personas\DocumentosModel' => ['documentos', 'documentos_id', 6],
+            'App\Model\Personas\CarpetaArchivoModel' => ['carpetas_archivo', 'carpeta_id', 7],
+            'App\Model\Personas\CarpetaEmpleadoModel' => ['carpeta_empleado', 'carpeta_empleado_id', 3],
             'App\Model\Seguridad\UsuariosModel' => ['usuarios', 'usuario_id', 7],
             'App\Model\Seguridad\RolModel' => ['rol', 'rol_id', 2],
             'App\Model\Seguridad\PermisosModel' => ['permisos', 'permisos_id', 2],
@@ -119,7 +121,7 @@ final class EloquentModelsTest extends TestCase
 
     public function testManifestCoversSixtyModels(): void
     {
-        self::assertCount(65, self::manifest());
+        self::assertCount(67, self::manifest());
     }
 
     /**

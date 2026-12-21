@@ -21,14 +21,14 @@
 
     {{-- Card 1 (Bento Hero Oscura): Cabecera del módulo de ausencias justificadas --}}
     <header class="atlas-bento-card col-span-full lg:col-span-6 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="clock" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center rounded-md bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Control de Ausencias <span class="text-red-400 font-bold">INCES</span></span>
+            <span class="inline-flex w-fit items-center rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Control de Ausencias <span class="font-bold text-red-500">INCES</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Registro de Ausencias Justificadas</h1>
             <p class="text-sm text-slate-300">Gestiona permisos administrativos y reposos médicos con historial de prórrogas, soportes documentales y control vacacional</p>
@@ -361,13 +361,15 @@
         'titulo' => 'Ausencias Justificadas <span class="text-red-600">INCES</span>',
         'subtitulo' => 'Filtra rápidamente entre permisos y reposos médicos.',
     ])
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center mb-4">
-            <div class="sm:col-span-2 inline-flex w-fit rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Filtrar por tipo">
-                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-lg bg-marca px-3 py-1.5 text-xs font-medium text-white transition-[transform,background-color,border-color,color,opacity] duration-200 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Todos</button>
-                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Permiso</button>
-                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-[transform,background-color,border-color,color,opacity] duration-200 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2 cursor-pointer">Reposo</button>
+        @slot('acciones')
+            <div class="inline-flex items-center gap-1 rounded-lg bg-white p-0.5 shadow-atlas-card" role="group" aria-label="Filtrar por tipo">
+                <button type="button" data-filtro-tipo="todos" class="btn-filtro-ausencia rounded-md bg-marca px-2.5 py-1.5 text-xs font-semibold text-white transition-[transform,background-color,color] duration-150 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Todos</button>
+                <button type="button" data-filtro-tipo="Permiso" class="btn-filtro-ausencia rounded-md px-2.5 py-1.5 text-xs font-semibold text-zinc-500 transition-[transform,background-color,color] duration-150 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Permiso</button>
+                <button type="button" data-filtro-tipo="Reposo" class="btn-filtro-ausencia rounded-md px-2.5 py-1.5 text-xs font-semibold text-zinc-500 transition-[transform,background-color,color] duration-150 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-1 cursor-pointer">Reposo</button>
             </div>
+        @endslot
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center mb-4">
             <div class="relative">
                 <input
                     id="filtro-aus-fecha-inicio"

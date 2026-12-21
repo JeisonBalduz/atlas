@@ -15,10 +15,7 @@
 @php
     $prefijoId = $id ?? 'opciones';
     $textoBoton = $etiqueta ?? 'Opciones';
-    $varianteBoton = $variante ?? 'marca';
-    $clasesVariante = $varianteBoton === 'negro'
-        ? 'bg-grafito-950 text-white hover:bg-grafito-800 focus:ring-grafito-700'
-        : 'bg-marca text-white hover:bg-marca-700 focus:ring-marca-500';
+    $clasesVariante = 'bg-grafito-950 text-white hover:bg-grafito-800 focus:ring-grafito-700';
     $claseAncho = $anchoMenu ?? 'w-64 sm:w-72';
     $claseAlineacion = ($alineacion ?? 'right') === 'left'
         ? 'left-0 origin-top-left'

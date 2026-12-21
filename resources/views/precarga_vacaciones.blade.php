@@ -21,14 +21,14 @@
 
     {{-- Card 1 (Bento Hero Oscura): Título de Precarga de vacaciones colectivas --}}
     <header class="atlas-bento-card col-span-full lg:col-span-8 relative">
-        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-linear-to-br from-grafito-950 via-grafito-900 to-marca-950 shadow-atlas overflow-hidden"></div>
+        <div class="atlas-scoop-tr absolute inset-0 rounded-[28px] bg-grafito-950 shadow-atlas overflow-hidden"></div>
         <div class="absolute top-0 right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-marca shadow-atlas-card">
             <i data-lucide="calendar-range" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div class="relative z-10 p-6 sm:p-7 pr-16 text-white flex flex-col justify-between gap-4 h-full">
         <div class="space-y-2">
-            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                <span>Período <span id="precarga-vac-anio" class="font-bold text-red-600">{{ date('Y') }}</span></span>
+            <span class="inline-flex w-fit items-center gap-1.5 rounded-md bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider leading-none text-white">
+                <span>Período <span id="precarga-vac-anio" class="font-bold text-red-500">{{ date('Y') }}</span></span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Precarga de vacaciones colectivas</h1>
             <p id="subtitulo-precarga-vacaciones" class="text-sm text-slate-300">

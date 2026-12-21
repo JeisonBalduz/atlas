@@ -101,10 +101,14 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 class="cursor-pointer flex items-center gap-2 p-1 pr-2 transition-[background-color,transform] duration-150 rounded-xl hover:bg-marca-50/70 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
-                <div class="overflow-hidden rounded-full w-9 h-9 bg-marca-50 shrink-0">
-                    <img src="/assets/icons/avatar_default.svg" width="36" height="36" decoding="async"
-                        class="object-cover w-full h-full shrink-0" alt="Avatar de usuario">
-                </div>
+                @php
+                    $nombreHeader = trim((string) ($usuario->username ?? $usuario->empleado_nombre ?? $usuario->nombre_usuario ?? 'U'));
+                    $partesHeader = preg_split('/\s+/', $nombreHeader, -1, PREG_SPLIT_NO_EMPTY) ?: ['U'];
+                    $inicialesHeader = strtoupper(mb_substr($partesHeader[0], 0, 1) . (isset($partesHeader[1]) ? mb_substr($partesHeader[1], 0, 1) : mb_substr($partesHeader[0], 1, 1)));
+                @endphp
+                <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white" aria-hidden="true">
+                    {{ $inicialesHeader !== '' ? $inicialesHeader : 'U' }}
+                </span>
                 <i data-lucide="chevron-down" class="hidden w-4 h-4 text-zinc-500 md:block"></i>
             </button>
 

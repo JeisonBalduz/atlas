@@ -722,6 +722,55 @@ const inicializarObservadorTablasGlobal = () => {
 };
 
 /**
+ * Revela carpetas de forma horizontal escalonada (izquierda -> derecha) usando
+ * únicamente propiedades compuestas en GPU (`transform` y `opacity`, 60fps).
+ *
+ * @param {HTMLElement|null} contenedor
+ * @param {string} [selector='[data-carpeta-animada]']
+ * @param {{ pasoMs?: number, duracionMs?: number, maxEscalonadas?: number }} [opciones]
+ */
+export const animarCarpetasHorizontalmente = (
+  contenedor,
+  selector = '[data-carpeta-animada]',
+  opciones = {},
+) => {
+  if (!(contenedor instanceof HTMLElement)) return;
+  if (prefiereMovimientoReducido()) return;
+
+  const elementos = Array.from(contenedor.querySelectorAll(selector));
+  if (elementos.length === 0) return;
+
+  const pasoMs = Number(opciones.pasoMs ?? 70);
+  const duracionMs = Number(opciones.duracionMs ?? 500);
+  const maxEscalonadas = Number(opciones.maxEscalonadas ?? 24);
+
+  elementos.forEach((el, indice) => {
+    if (!(el instanceof HTMLElement) || typeof el.animate !== 'function') return;
+    el.getAnimations().forEach((a) => a.cancel());
+
+    const delay = indice < maxEscalonadas ? indice * pasoMs : maxEscalonadas * pasoMs;
+    el.animate(
+      [
+        {
+          opacity: 0,
+          transform: 'translate3d(-26px, 0, 0) scale(0.97)',
+        },
+        {
+          opacity: 1,
+          transform: 'translate3d(0, 0, 0) scale(1)',
+        },
+      ],
+      {
+        duration: duracionMs,
+        delay,
+        easing: CURVA_ENTRADA_SUAVE,
+        fill: 'both',
+      },
+    );
+  });
+};
+
+/**
  * Actualiza el texto de un contador o métrica dentro de una card con una
  * micro-animación suave (solo cuando el valor realmente cambia).
  *
